@@ -6,7 +6,7 @@ require_once __DIR__.'/rollback-policy.php';
 function releaseQualificationSources(): array {
     return [
         'staging_passed'=>['approved-history-rehearsal.php','production-upgrade/catalog.json'],
-        'production_executor_qualified'=>['production-upgrade-runtime.php','production-upgrade.php','production-schema-gate.php','production-upgrade/catalog.json'],
+        'production_executor_qualified'=>['production-upgrade-runtime.php','production-upgrade.php','upgrade-failure.php','production-schema-gate.php','production-upgrade/catalog.json'],
         'write_fence_qualified'=>['release-fence.php','release-fence-evidence.php','release-process-fence.php','writer-signoff-policy.php','writer-window-policy.php','release-site-runtime.php'],
         'deployment_backup_restore_qualified'=>['release-backup.php','backup-receipt.php','asset-backup.php','history-stage.py','run-private-backup-check.php'],
         'production_derived_balance_executor_qualified'=>['production-derived.php','approved-history-rehearsal.php'],

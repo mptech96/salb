@@ -1,16 +1,16 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "GO",
-  "deployment_authorized": true,
-  "production_deployment_owner_authorization": {
+  "release_decision": "NO-GO",
+  "deployment_authorized": false,
+  "prior_production_deployment_owner_authorization_05bc07b": {
     "authority": "Explicit system-owner instruction in the release conversation",
     "decision_date": "2026-11-23",
     "qualified_commit": "d72b77d1196537dc7474a20619bc101f97584c1a",
     "scope": "Resume only the fenced pre-backup attempt sulb-release-backup.a744a4784d95555a through --recover-prebackup, with live renewal, preserved prior evidence, encrypted backup, isolated restore, 18 ordered migrations and full production Backend and Frontend publication"
   },
   "prebackup_recovery": {
-    "authorized": true,
+    "authorized": false,
     "from_commit": "90058f64b48452577dfa89f2afb19b8555e8178d",
     "backup_directory": "/home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a",
     "authorization": "Explicit owner approval recorded on 2026-11-23 for recovery commit d72b77d1196537dc7474a20619bc101f97584c1a"
@@ -715,7 +715,7 @@
     "profile_authorized": true,
     "profile_file": "/home/mgye-api-sulb/sulb-writer-signoff-330e13362e20f1e0/profile-window-private.json",
     "profile_sha256": "b587599b9d365a0ed0ae04ac4774f48f772ce96d1d1d039cc0d1b6f7bfd29b88",
-    "temporary_account_lock_authorized": true
+    "temporary_account_lock_authorized": false
   },
   "one_shot_closure_20261029": {
     "reference_commit": "e5416f46d75348ab8bbc8c60e002b773d7d34607",
@@ -772,7 +772,7 @@
     "code_rollback_authorized": false
   },
   "production_backup": {
-    "creation_authorized": true
+    "creation_authorized": false
   },
   "technical_pipeline_closure": {
     "code_implemented": true,
@@ -1041,7 +1041,8 @@
         ],
         "source_sha256": {
           "production-upgrade-runtime.php": "c59a382cbbfc24eaa5da3b631b1606b9c462180abfb57035bd380ad982df3fce",
-          "production-upgrade.php": "28ee9931c508081e1168c10e5a7671bc33fecbfa37e6f574d597b99ec590ff19",
+          "upgrade-failure.php": "dee387a22db44c58a53cb4aa04dd88c8c27861851c73b05497dbfd29b557699e",
+          "production-upgrade.php": "b5fe78cbb5b7fd2e254810df5f849bf86cbb44aeaa562fd54d69890a625c4a31",
           "production-schema-gate.php": "c83d0ad82e16ca6be180007f28d7830d6bac097e9ce7cd8a9242187d5b03c2fe",
           "production-upgrade/catalog.json": "f1ce948b9936a865f6cdee52ad2b64b2a85c5122fcfcca90263a42060880904c"
         }
@@ -1129,7 +1130,7 @@
       "current schema fingerprint and financial source drift validation before DDL"
     ],
     "runtime_window_evidence_created": false,
-    "remaining_approval_records": {},
+    "remaining_approval_records": {"postbackup_recovery": "Actual unmasked pre-DDL failure and valid backup/source revalidation are required; original evidence must not be re-dated."},
     "window_authorization_fields_pending": []
   },
   "security_review_closure_20261108": {

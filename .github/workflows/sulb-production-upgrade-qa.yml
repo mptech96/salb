@@ -52,6 +52,8 @@ on:
       - 'ops/sulb-rc/release-prebackup-recovery.php'
       - 'ops/sulb-rc/test-prebackup-recovery.php'
       - 'ops/sulb-rc/deploy-reviewed-release.sh'
+      - 'ops/sulb-rc/upgrade-failure.php'
+      - 'ops/sulb-rc/test-upgrade-failure.php'
       - 'ops/sulb-rc/production-upgrade*'
       - 'ops/sulb-rc/production-upgrade/**'
       - 'ops/sulb-rc/test-production-upgrade*'
@@ -102,7 +104,7 @@ jobs:
           semantic_allowed={'backend/app/Http/Controllers/Api/DriverController.php','backend/app/Http/Controllers/Api/FinancialYearController.php','backend/app/Http/Controllers/Api/AccountingReportController.php','ops/sulb-rc/release-qualification.php','ops/sulb-rc/test-release-qualification.php','ops/sulb-rc/test-semantic-security.php','ops/sulb-rc/source-writer-scope.json','ops/sulb-rc/full-release-scope.json','ops/sulb-rc/release.json','docs/erp-baseline/release-readiness-20261024.md','.github/workflows/sulb-production-upgrade-qa.yml'}
           semantic_only=result.returncode==0 and bool(files) and files<=semantic_allowed and not (only or delegate_only or window_only or qualification_only or security_only)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('semantic_only='+str(semantic_only).lower()+'\n')
-          runtime_allowed={'ops/sulb-rc/release-prebackup-recovery.php','ops/sulb-rc/test-prebackup-recovery.php','ops/sulb-rc/deploy-reviewed-release.sh','ops/sulb-rc/release-fence.php','ops/sulb-rc/release-process-fence.php','ops/sulb-rc/release-site-runtime.php','ops/sulb-rc/release-app-control.php','ops/sulb-rc/release-qualification.php','ops/sulb-rc/release.json','ops/sulb-rc/test-release-qualification.php','ops/sulb-rc/test-site-runtime.php','ops/sulb-rc/test-site-fcgi.py','ops/sulb-rc/test-deployment-orchestration.py','docs/erp-baseline/release-readiness-20261024.md','.github/workflows/sulb-production-upgrade-qa.yml'}
+          runtime_allowed={'ops/sulb-rc/production-upgrade.php','ops/sulb-rc/upgrade-failure.php','ops/sulb-rc/test-upgrade-failure.php','ops/sulb-rc/release-prebackup-recovery.php','ops/sulb-rc/test-prebackup-recovery.php','ops/sulb-rc/deploy-reviewed-release.sh','ops/sulb-rc/release-fence.php','ops/sulb-rc/release-process-fence.php','ops/sulb-rc/release-site-runtime.php','ops/sulb-rc/release-app-control.php','ops/sulb-rc/release-qualification.php','ops/sulb-rc/release.json','ops/sulb-rc/test-release-qualification.php','ops/sulb-rc/test-site-runtime.php','ops/sulb-rc/test-site-fcgi.py','ops/sulb-rc/test-deployment-orchestration.py','docs/erp-baseline/release-readiness-20261024.md','.github/workflows/sulb-production-upgrade-qa.yml'}
           runtime_only=result.returncode==0 and bool(files) and files<=runtime_allowed and not (only or delegate_only or window_only or qualification_only or security_only or semantic_only)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('runtime_fix_only='+str(runtime_only).lower()+'\n')
           binding_allowed={'ops/sulb-rc/release.json','ops/sulb-rc/release-qualification.php','ops/sulb-rc/check-approval.php','ops/sulb-rc/test-site-runtime-binding.php','docs/erp-baseline/release-readiness-20261024.md','.github/workflows/sulb-production-upgrade-qa.yml'}
@@ -379,6 +381,7 @@ jobs:
           coverage: none
       - name: Changed native-runtime and final-unlock contracts only
         run: |
+          php ops/sulb-rc/test-upgrade-failure.php
           bash -n ops/sulb-rc/deploy-reviewed-release.sh
           php -l ops/sulb-rc/release-prebackup-recovery.php
           php ops/sulb-rc/test-prebackup-recovery.php

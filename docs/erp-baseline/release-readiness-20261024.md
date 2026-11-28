@@ -2728,3 +2728,29 @@ Any partial backup or DDL evidence rejects this narrow recovery path.
 The modified executor remains NO-GO until the owner approves its exact recovery commit.
 The November 10 decision is preserved as historical evidence. Real renewal and restore remain
 VPS runtime requirements. Local tests use synthetic receipts and fake executable tools only.
+
+
+### Stopped upgrade after verified backup, 2026-11-29
+
+The operator reports encrypted backup/isolated restore PASS at 05bc07b and an
+UPGRADE_PRIVATE_FAILURE before any ordered-upgrade journal or application publication.
+This generic catch preserves only UPGRADE-prefixed messages, hiding RELEASE, TRUSTED,
+LIVE, DERIVED, CURRENT_BACKUP and other exception families. Expiry checks in the
+backup receipt validator instead emit UPGRADE_BACKUP_WINDOW_REQUIRED directly.
+Therefore the supplied failure alone does not prove expiry was the original cause.
+
+The executor now emits a sanitized reason, exception class and named stage, without
+raw exception messages, SQL, credentials or financial values. Its --inspect-stopped
+mode reads the existing attempt, validates current exact encrypted backup hashes and
+expiry rules, reports trusted-candidate/environment checks, verifies current account/
+session and process drain, checks the schema and all 18 repository names, and checks
+the upgrade lock. It never boots Laravel or issues DDL, changes dates, renews permits,
+copies applications, invokes Composer, unlocks accounts, or starts/stops services.
+No original exception absent from the retained summary is reconstructed or invented.
+
+Post-backup renewal cannot use the pre-backup recovery path or rewrite capture time.
+It requires the actual masked-failure evidence plus a reviewed implementation that
+binds current source equality and archive/restore evidence to a new authorization.
+That execution implementation is pending the focused VPS inspection. Modified code
+remains NO-GO. Historical accounting, Writer Signoff, migration order and backups stay
+preserved. Only focused failure-classification tests are required for this change.
