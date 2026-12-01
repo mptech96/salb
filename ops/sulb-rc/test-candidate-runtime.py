@@ -9,6 +9,8 @@ class CandidateRoots(unittest.TestCase):
         (root/'backend').mkdir(mode=0o775)
         (root/'ops/sulb-rc').mkdir(parents=True,mode=0o775)
         (root/'ops').chmod(0o775)
+        (root/'backend').chmod(0o775)
+        (root/'ops/sulb-rc').chmod(0o775)
         (root/'backend/a.php').write_text('UNCHANGED')
         (root/'backend/a.php').chmod(0o644)
     def test_only_candidate_directory_write_bits_are_removed(self):
