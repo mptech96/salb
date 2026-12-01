@@ -2799,3 +2799,17 @@ unlock order remain unchanged. Failure retains the fence and the fresh directory
 Any evidence of DDL/copy or a changed server/schema/grant/process state blocks continuation.
 Actual live renewal, capture, restore and domain readiness are execution-time requirements;
 CI is synthetic acceptance and cannot attest to their completion.
+
+
+The focused final acceptance at 2baf013 passed on PHP 8.4 and 8.5
+(run 46603126674), including 22 retained-backup/partial-DDL policy checks,
+five POSIX candidate/dependency checks and twenty fake-toolchain deployment ordering
+and failure scenarios. The affected encrypted-history tooling run 46602774311 passed
+against unchanged runtime code from 17621f8. Initial CI exposed only an umask-dependent
+test fixture; explicit 775 setup corrected it. No financial/accounting source changed.
+
+The owner explicitly requested a GO commit and the guarded final execution command in
+the December 1 instruction. The authorization records that instruction and the accepted
+source commit. It does not claim that the new backup, restore, DDL, HTTP checks or final
+unlock have run on production. The pre-backup recovery authorization stays disabled;
+the authorized continuation is --recover-postbackup with the exact old attempt.

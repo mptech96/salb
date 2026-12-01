@@ -1,8 +1,24 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "NO-GO",
-  "deployment_authorized": false,
+  "release_decision": "GO",
+  "deployment_authorized": true,
+  "production_deployment_owner_authorization": {
+    "authority": "System owner explicitly requested a GO commit and guarded completion in the release conversation",
+    "decision_date": "2026-12-01",
+    "qualified_commit": "2baf0136dc9a6538b4c5e708d5f95cddde8bacaf",
+    "scope": "Recover the fenced a744a4784d95555a attempt using --recover-postbackup, secure candidate roots only, preserve original evidence, create and restore a fresh encrypted backup, apply the approved 18 migrations, publish Backend and Frontend, and unlock only after operational readiness",
+    "runtime_conditions_remain_required": true
+  },
+  "postbackup_recovery_acceptance": {
+    "technical_source_commit": "17621f8bc0de5778953faecbe707dac5d4a21273",
+    "fixture_correction_commit": "2baf0136dc9a6538b4c5e708d5f95cddde8bacaf",
+    "runtime_ci": "https://github.com/mptech96/salb/actions/runs/46603126674",
+    "runtime_ci_result": "PASS_PHP84_AND_PHP85",
+    "affected_history_tools_ci": "https://github.com/mptech96/salb/actions/runs/46602774311",
+    "affected_history_tools_ci_result": "PASS_SYNTHETIC_TOOLS_ONLY",
+    "actual_new_backup_or_deployment_performed_by_codex": false
+  },
   "prior_production_deployment_owner_authorization_05bc07b": {
     "authority": "Explicit system-owner instruction in the release conversation",
     "decision_date": "2026-11-23",
@@ -10,7 +26,7 @@
     "scope": "Resume only the fenced pre-backup attempt sulb-release-backup.a744a4784d95555a through --recover-prebackup, with live renewal, preserved prior evidence, encrypted backup, isolated restore, 18 ordered migrations and full production Backend and Frontend publication"
   },
   "postbackup_recovery": {
-    "authorized": false,
+    "authorized": true,
     "from_commit": "05bc07baf0209fef919f6267011b2c464716fed7",
     "source_backup_directory": "/home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a",
     "fresh_backup_required": true,
@@ -722,7 +738,7 @@
     "profile_authorized": true,
     "profile_file": "/home/mgye-api-sulb/sulb-writer-signoff-330e13362e20f1e0/profile-window-private.json",
     "profile_sha256": "b587599b9d365a0ed0ae04ac4774f48f772ce96d1d1d039cc0d1b6f7bfd29b88",
-    "temporary_account_lock_authorized": false
+    "temporary_account_lock_authorized": true
   },
   "one_shot_closure_20261029": {
     "reference_commit": "e5416f46d75348ab8bbc8c60e002b773d7d34607",
@@ -779,7 +795,7 @@
     "code_rollback_authorized": false
   },
   "production_backup": {
-    "creation_authorized": false
+    "creation_authorized": true
   },
   "technical_pipeline_closure": {
     "code_implemented": true,
@@ -1139,7 +1155,7 @@
       "current schema fingerprint and financial source drift validation before DDL"
     ],
     "runtime_window_evidence_created": false,
-    "remaining_approval_records": {"postbackup_recovery": "Confirmed ownership blocker fixed in the scoped recovery; fresh live renewal and new backup/restore remain required inside execution."},
+    "remaining_approval_records": {},
     "window_authorization_fields_pending": []
   },
   "security_review_closure_20261108": {
