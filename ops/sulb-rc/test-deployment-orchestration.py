@@ -25,18 +25,25 @@ if cmd=='php':
  elif name=='release-app-control.php':event('manifest'if mode=='--prepare-candidate'else'cache')
  elif name=='release-process-fence.php':event('site_runtime')
  elif name=='release-prebackup-recovery.php':event('recovery_check' if mode=='--check' else 'recovery_renew')
+ elif name=='release-postbackup-recovery.php':event({'--check':'postbackup_check','--renew':'postbackup_renew','--renew-after-restore':'postrestore_renew'}[mode])
  elif name=='release-fence.php':
   key={'--acquire':'fence','--refresh-workers':'refresh','--release':'release','--resume-workers':'resume','--verify-readiness':'http_ready'}[mode];event(key)
   if mode=='--acquire':(root/'fence').mkdir();(root/'fence/permit.json').write_text('SYNTHETIC ONLY')
   if mode=='--release':(root/'fence/permit.json').unlink();(root/'fence').rmdir()
- elif name=='release-backup.php':event('capture'if mode=='--capture'else'receipt')
+ elif name=='release-backup.php':
+  if case.get('postbackup') and mode=='--capture':
+   old=root/'api/sulb-release-backup.a744a4784d95555a'
+   if inside(args[2])==old or (old/'snapshot.enc').read_text()!='OLD SYNTHETIC ENCRYPTED':raise RuntimeError('OLD_BACKUP_REUSED')
+  event('capture'if mode=='--capture'else'receipt')
  elif name=='production-upgrade.php':event('migration')
  elif name=='release-postcheck.php':event('postcheck')
  elif name=='release-activate.php':event('activation')
  else:raise RuntimeError('UNMODELED_PHP_HELPER')
 elif cmd=='python3':
- if pathlib.Path(args[0]).name!='history-stage.py':raise RuntimeError('UNMODELED_PYTHON')
- event('restore')
+ name=pathlib.Path(args[0]).name
+ if name=='candidate-runtime.py':event('secure_candidate')
+ elif name=='history-stage.py':event('restore')
+ else:raise RuntimeError('UNMODELED_PYTHON')
 elif cmd=='runuser':
  args=args[args.index('--')+1:]
  if args[:2]==['test','-x']:inside(args[2]);raise SystemExit(0)
@@ -83,10 +90,12 @@ else:raise RuntimeError('UNMODELED_COMMAND:'+cmd)
 '''
 @unittest.skipUnless(sys.platform=='linux','Relocated fake-toolchain integration requires Linux Bash')
 class DeploymentOrdering(unittest.TestCase):
- def run_case(self,failure='',preexisting='',recovery=False):
+ def run_case(self,failure='',preexisting='',recovery=False,postbackup=False):
+  if postbackup:recovery=True
   with tempfile.TemporaryDirectory()as temporary:
-   root=pathlib.Path(temporary);(root/'bin').mkdir();(root/'site-bin').mkdir();(root/'proc/123').mkdir(parents=True);(root/'proc/123/environ').write_bytes(b'OTHER=private\0PATH='+os.fsencode(root/'site-bin')+b'\0');(root/'case.json').write_text(json.dumps({'fail':failure,'recovery':recovery}))
+   root=pathlib.Path(temporary);(root/'bin').mkdir();(root/'site-bin').mkdir();(root/'proc/123').mkdir(parents=True);(root/'proc/123/environ').write_bytes(b'OTHER=private\0PATH='+os.fsencode(root/'site-bin')+b'\0');(root/'case.json').write_text(json.dumps({'fail':failure,'recovery':recovery,'postbackup':postbackup}))
    for name in ['php','python3','runuser','env','composer','npm','node','rsync','systemctl','curl','mkdir','id','uname','stat','git','dirname','realpath','sha256sum','cut','awk','df','chown','chmod','find','tar','flock','cmp']:
+    if postbackup and name=='composer':continue
     file=root/('site-bin' if name in ('node','npm') else 'bin')/name;file.write_text(SHIM.replace('__PYTHON__',sys.executable));file.chmod(0o700)
    if preexisting=='missing-npm':(root/'site-bin/npm').unlink()
    if preexisting=='fence':(root/'fence').mkdir()
@@ -95,16 +104,31 @@ class DeploymentOrdering(unittest.TestCase):
     (root/'fence').mkdir();(root/'fence/permit.json').write_text('OLD SYNTHETIC PERMIT')
     prior=root/'api/sulb-release-backup.a744a4784d95555a';(prior/'runtime-bin').mkdir(parents=True)
     (prior/'runtime-bin/php').write_text('SYNTHETIC PHP SHIM')
+    if postbackup:(prior/'snapshot.enc').write_text('OLD SYNTHETIC ENCRYPTED')
    if preexisting=='partial':
     prior=root/'api/sulb-release-backup.incomplete';prior.mkdir();(prior/'ordered-upgrade-events.jsonl').touch()
    text=pathlib.Path(__file__).with_name('deploy-reviewed-release.sh').read_text();
    for old,new in [('/home/mgye-sulb/.nvm/versions/node/v22.23.2/bin',str(root/'site-bin')),('/home/sulb-release',str(checkout)),('/home/mgye-api-sulb',str(root/'api')),('/home/mgye-sulb',str(root/'front')),('/run/sulb-release.fence',str(root/'fence')),('/run/sulb-release.execution.lock',str(root/'lock')),('/proc/$pid',str(root/'proc')+'/$pid')]:text=text.replace(old,new)
    script=checkout/'ops/sulb-rc/deploy.sh';script.write_text(text)
    env={'PATH':str(root/'bin'),'SULB_PHP_BIN':str(root/'bin/php'),'SULB_APPROVED_COMMIT':'b'*40,'SULB_APPROVED_DERIVED_ARTIFACT':str(root/'SYNTHETIC_ONLY')}
-   arguments=['--recover-prebackup',str(root/'api/sulb-release-backup.a744a4784d95555a')] if recovery else ['--execute']
+   arguments=[('--recover-postbackup' if postbackup else '--recover-prebackup'),str(root/'api/sulb-release-backup.a744a4784d95555a')] if recovery else ['--execute']
    r=subprocess.run(['/bin/bash',str(script)]+arguments,cwd=checkout,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
    self.last_stderr=r.stderr.decode()
    events=[json.loads(line)for line in (root/'events.jsonl').read_text().splitlines()];return r.returncode,events,(root/'fence').exists()
+ def test_postbackup_fresh_capture_reuses_vendor_without_composer(self):
+  code,e,fence=self.run_case(postbackup=True);self.assertEqual(code,0,self.last_stderr);self.assertFalse(fence)
+  self.assertNotIn('composer',e);self.assertNotIn('npm_ci',e);self.assertNotIn('fence',e)
+  order=['postbackup_check','secure_candidate','npm_run','manifest','postbackup_renew','capture','restore','postrestore_renew','receipt','migration','copy','http_ready','release']
+  self.assertEqual([e.index(v)for v in order],sorted(e.index(v)for v in order));self.assertEqual(e[-1],'release')
+ def test_postbackup_ownership_failure_keeps_fence_before_capture(self):
+  code,e,fence=self.run_case('secure_candidate',postbackup=True);self.assertNotEqual(code,0);self.assertTrue(fence)
+  self.assertNotIn('capture',e);self.assertNotIn('migration',e);self.assertNotIn('release',e)
+ def test_postbackup_restore_failure_keeps_fence_without_ddl(self):
+  code,e,fence=self.run_case('restore',postbackup=True);self.assertNotEqual(code,0);self.assertTrue(fence)
+  self.assertNotIn('receipt',e);self.assertNotIn('migration',e);self.assertNotIn('release',e)
+ def test_postbackup_postrestore_renewal_failure_blocks_ddl(self):
+  code,e,fence=self.run_case('postrestore_renew',postbackup=True);self.assertNotEqual(code,0);self.assertTrue(fence)
+  self.assertNotIn('receipt',e);self.assertNotIn('migration',e);self.assertNotIn('release',e)
  def test_recovery_renews_before_capture_without_acquire_or_early_refresh(self):
   code,e,fence=self.run_case(recovery=True);self.assertEqual(code,0,self.last_stderr);self.assertFalse(fence)
   self.assertNotIn('fence',e);self.assertLess(e.index('recovery_check'),e.index('composer'))

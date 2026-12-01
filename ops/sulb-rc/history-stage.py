@@ -167,7 +167,9 @@ def main(argv):
             source=b.archive_source(pathlib.Path(__file__).resolve().parents[2],work,group)
             for name in ['composer-home','composer-cache']:(work/name).mkdir(mode=0o700)
             env=b.clean_env(work);env.update(COMPOSER_ALLOW_SUPERUSER='1',COMPOSER_HOME=str(work/'composer-home'),COMPOSER_CACHE_DIR=str(work/'composer-cache'),COMPOSER_MAX_PARALLEL_HTTP='2',COMPOSER_MAX_PARALLEL_PROCESSES='1')
-            b.private_command(group.wrap(['composer','--working-dir='+str(source/'backend'),'install','--no-interaction','--prefer-dist','--no-progress','--no-scripts','--no-plugins']),work/'dependencies-private.log',1800,env)
+            # The exact fresh-backup verifier uses PDO/sodium helpers and never bootstraps Laravel.
+            if mode!='--verify-release-backup':
+                b.private_command(group.wrap(['composer','--working-dir='+str(source/'backend'),'install','--no-interaction','--prefer-dist','--no-progress','--no-scripts','--no-plugins']),work/'dependencies-private.log',1800,env)
             launch={'data':data,'sockets':sockets,'logical':plan['selected_logical_datadir'],'socket':plan['selected_socket_path'],'token':token,'label':before[1],'host_net':os.readlink('/proc/self/ns/net'),'host_pid':os.readlink('/proc/self/ns/pid'),'cgroup_name':group.path.name,'approved_backfill':mode=='--approved-backfill','verify_release_backup':mode=='--verify-release-backup'}
             (work/'launch.json').write_text(json.dumps(launch));(work/'launch.json').chmod(0o600)
             try:b.private_command(group.wrap(['unshare','--mount','--net','--pid','--fork',sys.executable,str(source/'ops/sulb-rc/history-stage.py'),'--restore-child',str(work)]),work/'namespace-private.log',9000,b.clean_env(work))

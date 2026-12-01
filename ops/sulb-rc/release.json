@@ -9,6 +9,13 @@
     "qualified_commit": "d72b77d1196537dc7474a20619bc101f97584c1a",
     "scope": "Resume only the fenced pre-backup attempt sulb-release-backup.a744a4784d95555a through --recover-prebackup, with live renewal, preserved prior evidence, encrypted backup, isolated restore, 18 ordered migrations and full production Backend and Frontend publication"
   },
+  "postbackup_recovery": {
+    "authorized": false,
+    "from_commit": "05bc07baf0209fef919f6267011b2c464716fed7",
+    "source_backup_directory": "/home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a",
+    "fresh_backup_required": true,
+    "original_evidence_preserved": true
+  },
   "prebackup_recovery": {
     "authorized": false,
     "from_commit": "90058f64b48452577dfa89f2afb19b8555e8178d",
@@ -1075,7 +1082,7 @@
           "release-backup.php": "c7963d1e835a0e1399f0743de2ac5372a95417649d5e72720dca0db83ab99f26",
           "backup-receipt.php": "64a61a41e11c83855854b683452b2ba9a606231dda58ce4e774f8b007dbee21d",
           "asset-backup.php": "424095883eb66ba9b57b7dc334d79eec2f4f0c902580db6b444e0bec70d1f087",
-          "history-stage.py": "168e1ba281d8ab8e3def1b93d4ca6e7a6d5fecd9901fd53acbd7110469aa36d0",
+          "history-stage.py": "47594ec8964f9bd15852c7f3bef4ed700019654a1fb8f56cfae0c3405bfc4e8f",
           "run-private-backup-check.php": "ee2fd338461fe93c19f6f42e11507ab51527fd3a47fe155a06719bc87857d7e4"
         }
       },
@@ -1101,7 +1108,9 @@
         ],
         "source_sha256": {
           "release-prebackup-recovery.php": "5a0e091db7f7b3c08e4eceb2c4c9cbfa102b84c61e2de93c8527ea1ed1a19ea5",
-          "deploy-reviewed-release.sh": "bc4675c26fe5e313bcd8febbb458d5919ac572638fa5718013224e1791b43e2e",
+          "release-postbackup-recovery.php": "dc714dd1e835508d4d6c2cc7b6ee60d73e128bdd9513486e58e33ac385f49f55",
+          "candidate-runtime.py": "d30c120101f973e182735f0859501389a390c0f880da7480de0d18b4063ec2f7",
+          "deploy-reviewed-release.sh": "2aa25653cce45614d61a2c678826ddecf4abd2c59e815877e32b675cd510a3e3",
           "release-app-control.php": "4c02a3aee8c869b7debf4ebdd47b4418cd10b0a6be3d46aa15effb54f71d53d5",
           "release-postcheck.php": "4ec77bf25ce1d00d8b23a9f61295a371f877fe4e340cddf0fa03a37f3a441681",
           "release-activate.php": "9156542d053d51d2845d9746082d0002ae8f40d3cde210764a5c54eae251c9f0",
@@ -1130,7 +1139,7 @@
       "current schema fingerprint and financial source drift validation before DDL"
     ],
     "runtime_window_evidence_created": false,
-    "remaining_approval_records": {"postbackup_recovery": "Actual unmasked pre-DDL failure and valid backup/source revalidation are required; original evidence must not be re-dated."},
+    "remaining_approval_records": {"postbackup_recovery": "Confirmed ownership blocker fixed in the scoped recovery; fresh live renewal and new backup/restore remain required inside execution."},
     "window_authorization_fields_pending": []
   },
   "security_review_closure_20261108": {

@@ -149,8 +149,15 @@ if [ "${1:---plan}" = --plan ]; then
   exit 78
 fi
 recovery_backup=
+postbackup_source=
+recovery_tool="$tools/release-prebackup-recovery.php"
 case "${1:-}" in
   --execute) [[ $# == 1 ]] || blocked RELEASE_ARGUMENTS_INVALID ;;
+  --recover-postbackup)
+    [[ $# == 2 && "$2" == /home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a ]] || blocked RECOVERY_EXACT_ATTEMPT_REQUIRED
+    recovery_backup=$2
+    postbackup_source=$2
+    recovery_tool="$tools/release-postbackup-recovery.php" ;;
   --recover-prebackup)
     [[ $# == 2 && "$2" == /home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a ]] || blocked RECOVERY_EXACT_ATTEMPT_REQUIRED
     recovery_backup=$2 ;;
@@ -186,7 +193,7 @@ id mgye-sulb >/dev/null
 backend_group=$(id -gn mgye-api-sulb)
 frontend_group=$(id -gn mgye-sulb)
 stage=REQUIRED_COMMANDS
-for command in composer rsync systemctl tar python3 runuser realpath find curl sha256sum flock; do
+for command in rsync systemctl tar python3 runuser realpath find curl sha256sum flock; do
   command -v "$command" >/dev/null || blocked "MISSING_COMMAND=$command"
 done
 # Serialize guarded executions on this host, including before acquiring the database fence.
@@ -195,7 +202,7 @@ exec 9>/run/sulb-release.execution.lock
 flock -n 9
 if [[ -n "$recovery_backup" ]]; then
   stage=RECOVERY_LIVE_CHECK
-  php "$tools/release-prebackup-recovery.php" --check "$recovery_backup"
+  php "$recovery_tool" --check "$recovery_backup"
 else
   check_previous_release
 fi
@@ -215,9 +222,12 @@ fi
 stage=PHP_COMPOSER_AND_POOL_BINDING
 # Check the PHP used by FPM, Composer and release entrypoints before maintenance.
 php -r 'if(PHP_MAJOR_VERSION!==8||PHP_MINOR_VERSION!==5||PHP_SAPI!=="cli")exit(78);'
+if [[ -z "$postbackup_source" ]]; then
+  command -v composer >/dev/null || blocked MISSING_COMMAND_COMPOSER
 composer_file=$(realpath "$(command -v composer)")
 test -f "$composer_file"
 php -r '$s=file_get_contents($argv[1],false,null,0,4096);if(!is_string($s)||!str_contains($s,"<?php"))exit(78);' "$composer_file"
+fi
 php -r 'require "ops/sulb-rc/release-process-fence.php";$r=json_decode(file_get_contents("ops/sulb-rc/release.json"),true,512,JSON_THROW_ON_ERROR);$r=releaseWithReviewedFencePlan($r);if(($r["write_fence_plan"]["php_fpm_unit"]??null)!=="php".PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION."-fpm.service")exit(78);'
 
 stage=SITE_RUNTIME
@@ -229,8 +239,12 @@ php <<'SULB_SCOPE_PHP'
 <?php
 $r=json_decode(file_get_contents('ops/sulb-rc/release.json'),true,512,JSON_THROW_ON_ERROR);$f='ops/sulb-rc/full-release-scope.json';if(($r['final_closure']['scope_sha256']??null)!==hash_file('sha256',$f))exit(78);$scope=json_decode(file_get_contents($f),true,512,JSON_THROW_ON_ERROR);foreach($scope['application_files']as$row)if(!is_file($row['path'])||is_link($row['path'])||!hash_equals($row['sha256_git_blob'],hash_file('sha256',$row['path'])))exit(78);
 SULB_SCOPE_PHP
+if [[ -n "$postbackup_source" ]]; then
+  stage=SECURE_CANDIDATE_ROOTS_AND_REUSE_LOCKED_VENDOR
+  python3 "$tools/candidate-runtime.py"
+fi
 stage=PRIVATE_BUILD_DIRECTORY
-if [[ -n "$recovery_backup" ]]; then
+if [[ -n "$recovery_backup" && -z "$postbackup_source" ]]; then
   backup=$recovery_backup
 else
   backup=/home/mgye-api-sulb/sulb-release-backup.$(php -r 'echo bin2hex(random_bytes(8));')
@@ -238,7 +252,7 @@ else
 fi
 printf 'Private build and execution evidence: %s\n' "$backup"
 # Root-private PATH shim also pins Python-launched PHP subprocesses.
-if [[ -n "$recovery_backup" ]]; then
+if [[ -n "$recovery_backup" && -z "$postbackup_source" ]]; then
   test ! -L "$backup/runtime-bin"
   test "$(stat -c %u "$backup/runtime-bin")" = 0
   test "$(stat -c %a "$backup/runtime-bin")" = 700
@@ -247,7 +261,7 @@ if [[ -n "$recovery_backup" ]]; then
 else
   mkdir -m 700 "$backup/runtime-bin"
 fi
-if [[ -z "$recovery_backup" ]]; then
+if [[ -z "$recovery_backup" || -n "$postbackup_source" ]]; then
   printf '#!/bin/bash\nexec %q "$@"\n' "$runtime_php" > "$backup/runtime-bin/php"
 fi
 chmod 700 "$backup/runtime-bin/php"
@@ -256,7 +270,7 @@ export SULB_CURRENT_BACKUP_DIR="$backup"
 export LOG_CHANNEL=null
 # Backend and privileged tools must remain root-owned and not writable by site users.
 stage=PROTECTED_RELEASE_FILES
-php -r '$roots=["backend","ops/sulb-rc"];foreach($roots as$root){$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST);foreach($it as$f){if(str_contains($f->getPathname(),"/storage/")||str_contains($f->getPathname(),"/vendor/"))continue;if($f->isLink()||fileowner($f->getPathname())!==0||(fileperms($f->getPathname())&0022)!==0)exit(78);}}'
+php -r '$roots=["backend","ops/sulb-rc"];foreach($roots as$root){if(is_link($root)||fileowner($root)!==0||(fileperms($root)&0022)!==0)exit(78);$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST);foreach($it as$f){if(str_contains($f->getPathname(),"/storage/")||str_contains($f->getPathname(),"/vendor/"))continue;if($f->isLink()||fileowner($f->getPathname())!==0||(fileperms($f->getPathname())&0022)!==0)exit(78);}}'
 if [ -d .git ]; then chmod 700 .git; else chmod 600 .git; fi
 stage=BUILD_RESOURCES
 test "$(awk '/MemAvailable:/{print $2}' /proc/meminfo)" -ge 4194304
@@ -274,17 +288,28 @@ else
   recovery_build=$backup
 fi
 stage=CANDIDATE_BACKEND_BUILD
-(cd backend && "$runtime_php" "$composer_file" check-platform-reqs --lock --no-dev && "$runtime_php" "$composer_file" install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --no-plugins) > "$recovery_build/candidate-backend-build-private.log" 2>&1
+if [[ -z "$postbackup_source" ]]; then
+  (cd backend && "$runtime_php" "$composer_file" check-platform-reqs --lock --no-dev && "$runtime_php" "$composer_file" install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --no-plugins) > "$recovery_build/candidate-backend-build-private.log" 2>&1
+else
+  # Existing locked vendor was verified without Composer; autoload also enforces platform requirements.
+  php -r 'require "backend/vendor/autoload.php";$v=\Dotenv\Dotenv::parse(file_get_contents("/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech/.env"));if(($v["APP_ENV"]??"production")!=="production")throw new RuntimeException("LIVE_PRODUCTION_ENV_REQUIRED");' > "$recovery_build/reused-backend-platform-private.log" 2>&1
+fi
 stage=CANDIDATE_FRONTEND_BUILD
-(cd frontend; frontend_run "$frontend_npm" ci --include=dev --no-audit --no-fund; frontend_run "$frontend_npm" run build) > "$recovery_build/candidate-frontend-build-private.log" 2>&1
+(cd frontend; if [[ -z "$postbackup_source" ]]; then frontend_run "$frontend_npm" ci --include=dev --no-audit --no-fund; fi; frontend_run "$frontend_npm" run build) > "$recovery_build/candidate-frontend-build-private.log" 2>&1
 stage=CANDIDATE_INTEGRITY
 test -z "$(git status --porcelain)"
 # Dependency platform checks use the actual installed vendor, not config.platform.
-(cd backend && "$runtime_php" "$composer_file" check-platform-reqs --no-dev) > "$recovery_build/candidate-platform-private.log" 2>&1
+if [[ -z "$postbackup_source" ]]; then
+  (cd backend && "$runtime_php" "$composer_file" check-platform-reqs --no-dev) > "$recovery_build/candidate-platform-private.log" 2>&1
+fi
 php "$tools/release-app-control.php" --prepare-candidate > "$recovery_build/candidate-manifest-private.json"
 if [[ -n "$recovery_backup" ]]; then
   stage=RECOVERY_LIVE_RENEWAL
-  php "$tools/release-prebackup-recovery.php" --renew "$backup" > "$recovery_build/recovery-summary.json"
+  if [[ -n "$postbackup_source" ]]; then
+    php "$recovery_tool" --renew "$postbackup_source" > "$recovery_build/recovery-summary.json"
+  else
+    php "$recovery_tool" --renew "$backup" > "$recovery_build/recovery-summary.json"
+  fi
 else
   check_previous_release
   stage=ACQUIRE_WRITE_FENCE
@@ -296,6 +321,11 @@ stage=ENCRYPTED_BACKUP
 php "$tools/release-backup.php" --capture "$backup" > "$backup/backup-summary.json"
 stage=ISOLATED_RESTORE
 python3 "$tools/history-stage.py" --verify-release-backup "$backup" > "$backup/restore-summary.json"
+if [[ -n "$postbackup_source" ]]; then
+  stage=POST_RESTORE_LIVE_RENEWAL
+  php "$recovery_tool" --renew-after-restore "$postbackup_source" > "$backup/post-restore-renewal-summary.json"
+  export SULB_RELEASE_PERMIT_SHA256=$(sha256sum /run/sulb-release.fence/permit.json | cut -d ' ' -f1)
+fi
 stage=UPGRADE_RECEIPT
 php "$tools/release-backup.php" --issue-upgrade-receipt "$backup" > "$backup/receipt-summary.json"
 export SULB_UPGRADE_AUTHORIZATION_FILE="$backup/upgrade-authorization.json"

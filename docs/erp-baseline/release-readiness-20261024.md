@@ -2754,3 +2754,48 @@ binds current source equality and archive/restore evidence to a new authorizatio
 That execution implementation is pending the focused VPS inspection. Modified code
 remains NO-GO. Historical accounting, Writer Signoff, migration order and backups stay
 preserved. Only focused failure-classification tests are required for this change.
+
+
+### Fresh-backup continuation and trusted candidate roots, 2026-12-01
+
+Actual VPS inspection reported exact pre-DDL schema PASS, no recorded scheduled
+migrations, no DDL/copy markers, no upgrade lock, account/session exclusion PASS and
+live process drain PASS. Old backup/process receipts are expired. Trusted candidate
+roots fail the ownership/mode contract; environment inspection was blocked by that
+dependency and did not prove a separate APP_ENV error.
+
+The original deployment checked descendants but omitted the candidate root directories
+which trustedReleaseApplication separately checks. The fixed post-backup path verifies
+the unchanged application scope and locked installed Backend packages, validates all
+protected descendants, then secures only /home/sulb-release/backend,
+/home/sulb-release/ops and /home/sulb-release/ops/sulb-rc. It changes owner to root and
+removes group/world write bits on these directories, without recursing into application
+data or changing production htdocs ownership. The original root guard remains intact.
+
+The existing executor's --recover-postbackup accepts only the stopped a744a4784d95555a
+attempt from 05bc07b. Original snapshot, restore proof, receipts, account-lock audit and
+worker state are retained and hashed. The original archive's validation is retention
+evidence only, never a current execution permit. Exact current schema, repository names,
+named-lock absence, process drain, account/session exclusion and stopped SULB services
+are checked before renewal. The new checkout may differ only in enumerated reviewed
+deployment helpers, tests, Manifest, report and CI, with no Backend/Frontend source change.
+
+A new private backup directory is created with copied original account/worker audit.
+The current process receipt and permit are freshly issued after live checks, and their
+old bytes are preserved. Fresh encrypted capture and exact isolated restore are mandatory.
+The process permit is renewed again from live checks after restore; old and new capture
+timestamps are never rewritten. The new backup's one-hour window remains enforced,
+including after restore. Only then can the existing backup issuer create a current
+commit-bound upgrade authorization and enter the guarded 18-step upgrade.
+
+Composer is not repeated: existing non-dev Backend vendor is verified against composer.lock
+and protected ownership; existing Frontend dependencies are used for a new build.
+The fresh-backup-only isolated verifier uses PDO/sodium and no Laravel bootstrap, so its
+unnecessary Composer install is skipped. Other historical modes keep their original
+dependency preparation. No historical Backfill, accounting or LOT=GL tests are rerun.
+
+Operational readiness, HTTP checks, natural site-only PHP cache refresh and the final
+unlock order remain unchanged. Failure retains the fence and the fresh directory path.
+Any evidence of DDL/copy or a changed server/schema/grant/process state blocks continuation.
+Actual live renewal, capture, restore and domain readiness are execution-time requirements;
+CI is synthetic acceptance and cannot attest to their completion.
