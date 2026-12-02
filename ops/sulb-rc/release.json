@@ -1,14 +1,15 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "NO-GO",
-  "deployment_authorized": false,
+  "release_decision": "GO",
+  "deployment_authorized": true,
   "production_deployment_owner_authorization": {
-    "authority": "Explicit system-owner authorization in the release conversation for this exact qualified commit",
+    "authority": "Explicit system-owner authorization in the release conversation for qualified commit 77b1982b8ac91082b8bac9a1846c145cadd63660",
     "decision_date": "2026-12-03",
-    "qualified_commit": "67f7afd93704024c0b858a9b7a61dd1d4c332151",
-    "scope": "Guarded continuation of the fenced SULB deployment, including verified private manifest isolation, fresh encrypted backup and isolated restore, 18 ordered migrations, Backend and Frontend publication, and operational readiness before unlocking",
-    "runtime_alias_and_safety_checks_required": true
+    "qualified_commit": "77b1982b8ac91082b8bac9a1846c145cadd63660",
+    "scope": "Guarded --recover-postbackup continuation of sulb-release-backup.a744a4784d95555a, including permission correction only for qualified candidate files, fresh encrypted backup and verified isolated restore, 18 approved ordered migrations, Backend and Frontend publication and final readiness",
+    "runtime_alias_and_safety_checks_required": true,
+    "write_fence_must_remain_on_failure": true
   },
   "manifest_isolation_acceptance": {
     "source_commit": "67f7afd93704024c0b858a9b7a61dd1d4c332151",
@@ -1426,5 +1427,12 @@
     "focused_candidate_tests": 11,
     "actual_rejected_vps_path_observed_by_codex": false,
     "actual_production_deployment_executed_by_codex": false
+  },
+  "prior_production_deployment_owner_authorization_8a4b53a": {
+    "authority": "Explicit system-owner authorization in the release conversation for this exact qualified commit",
+    "decision_date": "2026-12-03",
+    "qualified_commit": "67f7afd93704024c0b858a9b7a61dd1d4c332151",
+    "scope": "Guarded continuation of the fenced SULB deployment, including verified private manifest isolation, fresh encrypted backup and isolated restore, 18 ordered migrations, Backend and Frontend publication, and operational readiness before unlocking",
+    "runtime_alias_and_safety_checks_required": true
   }
 }
