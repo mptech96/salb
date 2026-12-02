@@ -1,8 +1,23 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "NO-GO",
-  "deployment_authorized": false,
+  "release_decision": "GO",
+  "deployment_authorized": true,
+  "production_deployment_owner_authorization": {
+    "authority": "Explicit system-owner authorization in the release conversation for this exact qualified commit",
+    "decision_date": "2026-12-03",
+    "qualified_commit": "67f7afd93704024c0b858a9b7a61dd1d4c332151",
+    "scope": "Guarded continuation of the fenced SULB deployment, including verified private manifest isolation, fresh encrypted backup and isolated restore, 18 ordered migrations, Backend and Frontend publication, and operational readiness before unlocking",
+    "runtime_alias_and_safety_checks_required": true
+  },
+  "manifest_isolation_acceptance": {
+    "source_commit": "67f7afd93704024c0b858a9b7a61dd1d4c332151",
+    "ci": "https://github.com/mptech96/salb/actions/runs/46953626289",
+    "ci_result": "PASS_PHP84_AND_PHP85",
+    "focused_manifest_tests": 12,
+    "actual_vps_alias_proven_by_codex": false,
+    "actual_production_deployment_executed_by_codex": false
+  },
   "prior_production_deployment_owner_authorization_3ff86d6": {
     "authority": "System owner explicitly requested a GO commit and guarded completion in the release conversation",
     "decision_date": "2026-12-01",
@@ -26,7 +41,7 @@
     "scope": "Resume only the fenced pre-backup attempt sulb-release-backup.a744a4784d95555a through --recover-prebackup, with live renewal, preserved prior evidence, encrypted backup, isolated restore, 18 ordered migrations and full production Backend and Frontend publication"
   },
   "postbackup_recovery": {
-    "authorized": false,
+    "authorized": true,
     "from_commit": "05bc07baf0209fef919f6267011b2c464716fed7",
     "source_backup_directory": "/home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a",
     "fresh_backup_required": true,
@@ -738,7 +753,7 @@
     "profile_authorized": true,
     "profile_file": "/home/mgye-api-sulb/sulb-writer-signoff-330e13362e20f1e0/profile-window-private.json",
     "profile_sha256": "b587599b9d365a0ed0ae04ac4774f48f772ce96d1d1d039cc0d1b6f7bfd29b88",
-    "temporary_account_lock_authorized": false
+    "temporary_account_lock_authorized": true
   },
   "one_shot_closure_20261029": {
     "reference_commit": "e5416f46d75348ab8bbc8c60e002b773d7d34607",
@@ -795,7 +810,7 @@
     "code_rollback_authorized": false
   },
   "production_backup": {
-    "creation_authorized": false
+    "creation_authorized": true
   },
   "technical_pipeline_closure": {
     "code_implemented": true,
