@@ -130,7 +130,9 @@ def inspect_vendor(root, owner=0):
                 'vendor_tree_sha256':digest,'composer_lock_sha256':lock_sha,
                 'files_checked':sum(x['type']=='file' for x in entries.values()),
                 'entries_checked':len(entries),'issues_count':len(issues),'issues':issues[:100],
-                'issues_truncated':len(issues)>100,'composer_executed':False,
+                'issues_truncated':len(issues)>100,
+                'repairable_write_permissions_only':bool(issues) and all(x['protection_failure']=='GROUP_OR_OTHER_WRITABLE' for x in issues),
+                'composer_executed':False,
                 'files_changed':False,'database_connections':0,
                 'content_hash_basis':'Observed file bytes; composer.lock does not attest every installed file'}
     lock_path=root/'backend/composer.lock'
@@ -299,7 +301,7 @@ def locked_vendor(root, owner=0, approval=None):
     issues=report['issues']
     if report['issues_count']:
         # A content digest is an observation, never an automatic trust decision.
-        if report['issues_truncated'] or any(x['protection_failure']!='GROUP_OR_OTHER_WRITABLE' for x in issues):
+        if not report['repairable_write_permissions_only']:
             raise VendorFailure(report)
         if not (isinstance(approval,dict) and approval.get('approved') is True
                 and approval.get('vendor_tree_sha256')==report['vendor_tree_sha256']

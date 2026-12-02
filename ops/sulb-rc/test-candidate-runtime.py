@@ -175,6 +175,18 @@ class VendorReuse(unittest.TestCase):
             self.assertEqual(result['vendor_tree_sha256'],approval['vendor_tree_sha256'])
             self.assertEqual((v/'a/b/code.php').read_bytes(),before)
             self.assertEqual((v/'a/b/code.php').stat().st_uid,os.getuid())
+    def test_large_writable_tree_is_fully_verified_beyond_output_limit(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);v=self.fixture(root)
+            for i in range(110):
+                p=v/'a/b'/('extra-'+str(i)+'.php');p.write_text('SYNTHETIC');p.chmod(0o664)
+            report=self.scan(root)
+            self.assertTrue(report['issues_truncated'])
+            self.assertEqual(report['issues_count'],110)
+            self.assertTrue(report['repairable_write_permissions_only'])
+            result=m.locked_vendor(root,os.getuid(),self.approval(root))
+            self.assertEqual(result['permission_repairs_count'],110)
+            self.assertEqual(result['issues_count'],0)
     def test_modified_content_invalidates_permission_approval(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);v=self.fixture(root);v.chmod(0o775)
