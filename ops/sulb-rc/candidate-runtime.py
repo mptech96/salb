@@ -115,7 +115,7 @@ def vendor_signature(info):
 def inspect_vendor(root, owner=0):
     root=pathlib.Path(root)
     vendor=root/'backend/vendor'
-    entries={}; issues=[]; saved={}; snapshots={}
+    entries={}; issues=[]; saved={}; snapshots={}; file_hashes={}
     def issue(path,cause,info=None):
         row={'relative_path':path.relative_to(root).as_posix(),'protection_failure':cause}
         if info is not None:
@@ -139,32 +139,32 @@ def inspect_vendor(root, owner=0):
     lock_sha=None
     if root.resolve()!=root or (root/'backend').resolve()!=root/'backend':
         issue(vendor,'PARENT_LINK_FORBIDDEN')
-        return result(),snapshots
+        return result(),(snapshots,file_hashes)
     try:
         lock_info=lock_path.lstat()
         if not stat.S_ISREG(lock_info.st_mode) or lock_info.st_uid!=owner or lock_info.st_mode&0o022 or lock_info.st_nlink!=1:
             issue(lock_path,'LOCK_NOT_PROTECTED',lock_info)
-            return result(),snapshots
+            return result(),(snapshots,file_hashes)
         fd=os.open(lock_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
         try:
             with os.fdopen(os.dup(fd),'rb') as stream: lock_bytes=stream.read()
             if vendor_signature(lock_info)!=vendor_signature(os.fstat(fd)):
                 issue(lock_path,'CHANGED_DURING_READ')
-                return result(),snapshots
+                return result(),(snapshots,file_hashes)
         finally: os.close(fd)
         lock_sha=hashlib.sha256(lock_bytes).hexdigest()
         lock=json.loads(lock_bytes)
     except (OSError,ValueError):
         issue(lock_path,'LOCK_UNREADABLE')
-        return result(),snapshots
+        return result(),(snapshots,file_hashes)
     try:
         info=vendor.lstat()
     except OSError:
         issue(vendor,'VENDOR_MISSING')
-        return result(),snapshots
+        return result(),(snapshots,file_hashes)
     if not stat.S_ISDIR(info.st_mode) or vendor.resolve()!=vendor:
         issue(vendor,'VENDOR_ROOT_LINK_OR_TYPE',info)
-        return result(),snapshots
+        return result(),(snapshots,file_hashes)
     def inspect_entry(path,info,kind):
         rel=path.relative_to(vendor).as_posix()
         if info.st_uid!=owner: issue(path,'OWNER_MISMATCH',info)
@@ -182,7 +182,7 @@ def inspect_vendor(root, owner=0):
         rootfd=os.open('vendor',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parentfd)
     except OSError:
         issue(vendor,'VENDOR_UNREADABLE',info)
-        return result(),snapshots
+        return result(),(snapshots,file_hashes)
     finally: os.close(parentfd)
     def walk(fd,path,before):
         row=inspect_entry(path,before,'directory')
@@ -228,6 +228,7 @@ def inspect_vendor(root, owner=0):
                                     digest.update(chunk)
                                     if capture is not None: capture.append(chunk)
                             r['sha256']=digest.hexdigest()
+                            file_hashes[child.relative_to(vendor).as_posix()]=digest.hexdigest()
                             if capture is not None: saved['installed']=b''.join(capture)
                         if vendor_signature(ci)!=vendor_signature(os.fstat(childfd)):
                             issue(child,'CHANGED_DURING_READ',ci)
@@ -298,10 +299,57 @@ def inspect_vendor(root, owner=0):
             if vendor_signature(before)!=vendor_signature((vendor/rel).lstat()):
                 issue(vendor/rel,'TREE_CHANGED_AFTER_READ',before)
         except OSError: issue(vendor/rel,'TREE_CHANGED_AFTER_READ',before)
-    return result(),snapshots
+    return result(),(snapshots,file_hashes)
 
-def locked_vendor(root, owner=0, approval=None):
-    report,snapshots=inspect_vendor(root,owner)
+def replace_vendor_file(fd,parentfd,name,before,expected_sha,auditfd,index,relative_path):
+    """Disconnect any pre-existing writable FD; retain an immutable private byte copy."""
+    import secrets
+    backup_name=str(index)+'.original'
+    backupfd=os.open(backup_name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=auditfd)
+    temporary='.sulb-vendor-'+secrets.token_hex(16)
+    newfd=None
+    try:
+        newfd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=parentfd)
+        digest=hashlib.sha256()
+        os.lseek(fd,0,os.SEEK_SET)
+        while True:
+            chunk=os.read(fd,1024*1024)
+            if not chunk: break
+            digest.update(chunk)
+            for output in (backupfd,newfd):
+                view=memoryview(chunk)
+                while view:
+                    written=os.write(output,view)
+                    if written<=0: fail('CANDIDATE_VENDOR_COPY_FAILED')
+                    view=view[written:]
+        if digest.hexdigest()!=expected_sha or vendor_signature(before)!=vendor_signature(os.fstat(fd)):
+            fail('CANDIDATE_VENDOR_CHANGED_DURING_COPY')
+        os.fsync(backupfd)
+        os.fchown(newfd,before.st_uid,before.st_gid)
+        os.fchmod(newfd,stat.S_IMODE(before.st_mode)&~0o022)
+        os.fsync(newfd)
+        # Persist retained bytes and original identity before replacing the candidate inode.
+        record={'relative_path':relative_path,'original_sha256':expected_sha,
+                'original_uid':before.st_uid,'original_gid':before.st_gid,
+                'original_mode':oct(stat.S_IMODE(before.st_mode)),
+                'original_device':before.st_dev,'original_inode':before.st_ino,
+                'scope':'CANDIDATE_VENDOR_ONLY','production_changed':False}
+        recordfd=os.open(str(index)+'.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=auditfd)
+        with os.fdopen(recordfd,'w',encoding='utf-8') as stream:
+            json.dump(record,stream);stream.flush();os.fsync(stream.fileno())
+        os.fsync(auditfd)
+        if vendor_signature(before)!=vendor_signature(os.stat(name,dir_fd=parentfd,follow_symlinks=False)):
+            fail('CANDIDATE_VENDOR_CHANGED_BEFORE_REPLACE')
+        os.replace(temporary,name,src_dir_fd=parentfd,dst_dir_fd=parentfd)
+        os.fsync(parentfd)
+    finally:
+        os.close(backupfd)
+        if newfd is not None: os.close(newfd)
+        try: os.unlink(temporary,dir_fd=parentfd)
+        except FileNotFoundError: pass
+
+def locked_vendor(root, owner=0, approval=None, audit_root=None):
+    report,(snapshots,file_hashes)=inspect_vendor(root,owner)
     issues=report['issues']
     if report['issues_count']:
         # A content digest is an observation, never an automatic trust decision.
@@ -319,7 +367,17 @@ def locked_vendor(root, owner=0, approval=None):
         candidates=[(rel,info) for rel,info in snapshots.items()
                     if not stat.S_ISLNK(info.st_mode) and info.st_mode&0o022]
         candidates.sort(key=lambda x:(not stat.S_ISDIR(x[1].st_mode),len(pathlib.PurePosixPath(x[0]).parts)))
-        for rel,before in candidates:
+        audit_dir=None
+        if any(stat.S_ISREG(info.st_mode) for rel,info in candidates):
+            if audit_root is None: fail('CANDIDATE_VENDOR_PRIVATE_AUDIT_ROOT_REQUIRED')
+            audit_root=pathlib.Path(audit_root)
+            ai=audit_root.lstat()
+            if audit_root.resolve()!=audit_root or not stat.S_ISDIR(ai.st_mode) or ai.st_uid!=owner or ai.st_mode&0o077:
+                fail('CANDIDATE_VENDOR_PRIVATE_AUDIT_ROOT_REQUIRED')
+            import tempfile
+            audit_dir=pathlib.Path(tempfile.mkdtemp(prefix='vendor-repair-',dir=audit_root))
+            audit_dir.chmod(0o700)
+        for index,(rel,before) in enumerate(candidates):
             parentfd=os.open(pathlib.Path(root)/'backend',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
             try:
                 parts=('vendor',)+(() if rel=='.' else pathlib.PurePosixPath(rel).parts)
@@ -335,14 +393,23 @@ def locked_vendor(root, owner=0, approval=None):
                 try:
                     if vendor_signature(before)!=vendor_signature(os.fstat(fd)):
                         fail('CANDIDATE_VENDOR_CHANGED_BEFORE_REPAIR')
-                    os.fchmod(fd,stat.S_IMODE(before.st_mode)&~0o022)
+                    if stat.S_ISREG(before.st_mode):
+                        auditfd=os.open(audit_dir,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+                        try:
+                            replace_vendor_file(fd,parentfd,parts[-1],before,file_hashes[rel],auditfd,index,rel)
+                        finally: os.close(auditfd)
+                    else:
+                        os.fchmod(fd,stat.S_IMODE(before.st_mode)&~0o022)
                 finally: os.close(fd)
             finally: os.close(parentfd)
         after,_=inspect_vendor(root,owner)
         if after['issues_count'] or after['vendor_tree_sha256']!=report['vendor_tree_sha256']:
             after['repair_requirement']='VENDOR_CHANGED_DURING_REPAIR'
             raise VendorFailure(after)
-        after['files_changed']=False
+        after['files_changed']=True
+        after['file_contents_changed']=False
+        after['ownership_changed']=False
+        if audit_dir is not None: after['private_candidate_repair_audit_directory']=str(audit_dir)
         after['permission_repairs_count']=len(candidates)
         return after
     if approval is not None and (approval.get('vendor_tree_sha256')!=report['vendor_tree_sha256']
@@ -386,7 +453,8 @@ def main():
             subprocess.check_output(['git','cat-file','blob',oid.decode('ascii')])).hexdigest()
     repaired=[]
     paths=inspect_roots(root,trusted=trusted,repaired=repaired)
-    vendor_report=locked_vendor(root,approval=release.get("candidate_vendor_content_approval"))
+    vendor_report=locked_vendor(root,approval=release.get("candidate_vendor_content_approval"),
+                                audit_root=release["postbackup_recovery"]["source_backup_directory"])
     # Only the three canonical candidate directories. Never recurse into production.
     secure_roots(paths)
     print(json.dumps({'candidate_roots':'SECURED','installed_backend_dependencies':'LOCK_MATCH',

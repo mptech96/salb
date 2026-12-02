@@ -119,6 +119,7 @@ class VendorReuse(unittest.TestCase):
     def fixture(self,root):
         import copy
         vendor=root/'backend/vendor'
+        (root/'audit').mkdir(mode=0o700)
         (vendor/'composer').mkdir(parents=True)
         (vendor/'a/b').mkdir(parents=True)
         (vendor/'autoload.php').write_text('SYNTHETIC AUTOLOAD - NEVER EXECUTED')
@@ -131,7 +132,7 @@ class VendorReuse(unittest.TestCase):
         installed=copy.deepcopy(row);installed['install-path']='../a/b'
         (vendor/'composer/installed.json').write_text(json.dumps({'packages':[installed],'dev':False}))
         for current,dirs,files in os.walk(root):
-            pathlib.Path(current).chmod(0o755)
+            pathlib.Path(current).chmod(0o700 if pathlib.Path(current)==root/'audit' else 0o755)
             for name in files:(pathlib.Path(current)/name).chmod(0o644)
         return vendor
     def scan(self,root):
@@ -170,11 +171,32 @@ class VendorReuse(unittest.TestCase):
             root=pathlib.Path(d);v=self.fixture(root)
             v.chmod(0o775);(v/'a').chmod(0o775);(v/'a/b/code.php').chmod(0o664)
             approval=self.approval(root);before=(v/'a/b/code.php').read_bytes()
-            result=m.locked_vendor(root,os.getuid(),approval)
+            result=m.locked_vendor(root,os.getuid(),approval,audit_root=root/'audit')
             self.assertEqual(result['permission_repairs_count'],3)
             self.assertEqual(result['vendor_tree_sha256'],approval['vendor_tree_sha256'])
             self.assertEqual((v/'a/b/code.php').read_bytes(),before)
             self.assertEqual((v/'a/b/code.php').stat().st_uid,os.getuid())
+    def test_old_writable_descriptor_cannot_change_repaired_candidate(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);v=self.fixture(root);path=v/'a/b/code.php'
+            path.chmod(0o666)
+            original=path.read_bytes();oldinode=path.stat().st_ino
+            approval=self.approval(root)
+            with path.open('r+b') as stale:
+                result=m.locked_vendor(root,os.getuid(),approval,audit_root=root/'audit')
+                stale.seek(0);stale.write(b'BAD');stale.flush()
+            self.assertNotEqual(path.stat().st_ino,oldinode)
+            self.assertEqual(path.read_bytes(),original)
+            audit=pathlib.Path(result['private_candidate_repair_audit_directory'])
+            self.assertEqual((audit/'0.original').read_bytes(),original)
+            self.assertEqual(stat.S_IMODE((audit/'0.original').stat().st_mode),0o600)
+    def test_file_repair_requires_private_audit_root(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);v=self.fixture(root);path=v/'a/b/code.php';path.chmod(0o664)
+            approval=self.approval(root)
+            with self.assertRaisesRegex(ValueError,'PRIVATE_AUDIT_ROOT_REQUIRED'):
+                m.locked_vendor(root,os.getuid(),approval)
+            self.assertTrue(path.stat().st_mode&0o020)
     def test_large_writable_tree_is_fully_verified_beyond_output_limit(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);v=self.fixture(root)
@@ -184,7 +206,7 @@ class VendorReuse(unittest.TestCase):
             self.assertTrue(report['issues_truncated'])
             self.assertEqual(report['issues_count'],110)
             self.assertTrue(report['repairable_write_permissions_only'])
-            result=m.locked_vendor(root,os.getuid(),self.approval(root))
+            result=m.locked_vendor(root,os.getuid(),self.approval(root),audit_root=root/'audit')
             self.assertEqual(result['permission_repairs_count'],110)
             self.assertEqual(result['issues_count'],0)
     def test_modified_content_invalidates_permission_approval(self):
@@ -192,19 +214,19 @@ class VendorReuse(unittest.TestCase):
             root=pathlib.Path(d);v=self.fixture(root);v.chmod(0o775)
             approval=self.approval(root)
             (v/'a/b/code.php').write_text('MODIFIED')
-            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),approval)
+            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),approval,audit_root=root/'audit')
             self.assertTrue(v.stat().st_mode&0o020)
     def test_protected_content_still_rejects_mismatched_accepted_digest(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);v=self.fixture(root);approval=self.approval(root)
             (v/'a/b/code.php').write_text('MODIFIED')
-            with self.assertRaises(m.VendorFailure) as caught:m.locked_vendor(root,os.getuid(),approval)
+            with self.assertRaises(m.VendorFailure) as caught:m.locked_vendor(root,os.getuid(),approval,audit_root=root/'audit')
             self.assertEqual(caught.exception.details['repair_requirement'],'APPROVED_VENDOR_CONTENT_CHANGED')
     def test_missing_explicit_authority_never_repairs(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);v=self.fixture(root);v.chmod(0o775)
             approval=self.approval(root);approval['owner_authorization_reference']=''
-            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),approval)
+            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),approval,audit_root=root/'audit')
             self.assertTrue(v.stat().st_mode&0o020)
     def test_hardlink_to_file_outside_vendor_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
@@ -212,7 +234,7 @@ class VendorReuse(unittest.TestCase):
             os.link(v/'a/b/code.php',root/'retained.php')
             r=self.scan(root)
             self.assertIn('MULTIPLE_LINKS',self.reasons(r))
-            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),self.approval(root))
+            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),self.approval(root),audit_root=root/'audit')
     def test_internal_file_symlink_is_bound_and_allowed(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);v=self.fixture(root)
@@ -305,13 +327,13 @@ class VendorReuse(unittest.TestCase):
             with patch.object(os,'stat',wrapper('stat')),patch.object(os,'lstat',wrapper('lstat')),patch.object(os,'fstat',wrapper('fstat')):
                 r=self.scan(root)
                 self.assertIn('OWNER_MISMATCH',self.reasons(r))
-                with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),self.approval(root))
+                with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),self.approval(root),audit_root=root/'audit')
     def test_setuid_file_is_rejected_even_with_digest_approval(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);v=self.fixture(root)
             (v/'a/b/code.php').chmod(0o4644)
             self.assertIn('SPECIAL_MODE_BITS',self.reasons(self.scan(root)))
-            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),self.approval(root))
+            with self.assertRaises(m.VendorFailure):m.locked_vendor(root,os.getuid(),self.approval(root),audit_root=root/'audit')
     def test_file_changed_while_scanning_is_rejected(self):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as d:
