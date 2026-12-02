@@ -1418,5 +1418,13 @@
     "verification_source": "Actual VPS PASS reported by release owner; raw private file is not available locally. Explicit read-only verifier and every executable GO guard require actual artifact bytes/provenance/full policy to match.",
     "reported_cache_wait_seconds": 6,
     "inspection_policy_git_commit_verified": "79f9d05c7f0fb0ecfac5a85aeb7694753b24588d"
+  },
+  "candidate_descendant_acceptance": {
+    "source_commit": "5fc6015c2dbab0f32e7bf11dcc4d8b31c9c43365",
+    "ci": "https://github.com/mptech96/salb/actions/runs/46989657877",
+    "ci_result": "PASS_PHP84_AND_PHP85",
+    "focused_candidate_tests": 11,
+    "actual_rejected_vps_path_observed_by_codex": false,
+    "actual_production_deployment_executed_by_codex": false
   }
 }
