@@ -1,8 +1,8 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "GO",
-  "deployment_authorized": true,
+  "release_decision": "NO-GO",
+  "deployment_authorized": false,
   "production_deployment_owner_authorization": {
     "authority": "Explicit system-owner authorization in the release conversation for qualified commit 77b1982b8ac91082b8bac9a1846c145cadd63660",
     "decision_date": "2026-12-03",
@@ -1143,7 +1143,7 @@
           "release-prebackup-recovery.php": "5a0e091db7f7b3c08e4eceb2c4c9cbfa102b84c61e2de93c8527ea1ed1a19ea5",
           "release-postbackup-recovery.php": "ad205350b1f948ca48387426eaba1e01a154d16abdc4b317df2eba78bba5fd72",
           "manifest-isolation.py": "619ac24de460f5248c2d57d180145bb00b41f3280de0c0d176f7bfbd3aa740db",
-          "candidate-runtime.py": "9a7ced2999b25c849e107272a91051ff5e3dab1881045ce903632a26ce151623",
+          "candidate-runtime.py": "00a91f196e42d24c6ba963e51783a30e32fd8c066f53b1f47406d91f4b44cf26",
           "deploy-reviewed-release.sh": "a6feae9d8fa6f94adf90df19ef438ec3590672d9a17db0d847e5bff757937652",
           "release-app-control.php": "4c02a3aee8c869b7debf4ebdd47b4418cd10b0a6be3d46aa15effb54f71d53d5",
           "release-postcheck.php": "4ec77bf25ce1d00d8b23a9f61295a371f877fe4e340cddf0fa03a37f3a441681",

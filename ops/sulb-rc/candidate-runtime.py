@@ -97,31 +97,260 @@ def secure_roots(paths, owner=0):
         if path.stat().st_uid!=owner or path.stat().st_mode&0o022:
             fail('CANDIDATE_ROOT_REPAIR_FAILED')
 
-def locked_vendor(root, owner=0):
+class VendorFailure(ValueError):
+    def __init__(self, report):
+        super().__init__('CANDIDATE_VENDOR_NOT_PROTECTED')
+        self.details = report
+
+def vendor_mount(fd):
+    for line in pathlib.Path('/proc/self/fdinfo/'+str(fd)).read_text().splitlines():
+        if line.startswith('mnt_id:'):
+            return line.split(':',1)[1].strip()
+    fail('CANDIDATE_VENDOR_MOUNT_UNPROVEN')
+
+def vendor_signature(info):
+    return (info.st_dev,info.st_ino,info.st_uid,info.st_gid,info.st_mode,
+            info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+
+def inspect_vendor(root, owner=0):
     root=pathlib.Path(root)
     vendor=root/'backend/vendor'
-    if vendor.is_symlink() or not vendor.is_dir() or vendor.resolve()!=vendor:
-        fail('CANDIDATE_INSTALLED_VENDOR_REQUIRED')
-    for current,dirs,files in os.walk(vendor,followlinks=False):
-        for path in [pathlib.Path(current)]+[pathlib.Path(current)/n for n in dirs+files]:
-            info=path.lstat()
-            if stat.S_ISLNK(info.st_mode):
-                if not path.resolve().is_relative_to(vendor):
-                    fail('CANDIDATE_VENDOR_LINK_ESCAPE')
-            elif info.st_uid!=owner or info.st_mode & 0o022:
-                fail('CANDIDATE_VENDOR_NOT_PROTECTED')
-    lock=json.loads((root/'backend/composer.lock').read_text())
-    installed=json.loads((vendor/'composer/installed.json').read_text())
-    packages=installed['packages'] if isinstance(installed,dict) else installed
-    expected={p['name']:p['version'] for p in lock['packages']}
-    actual={p['name']:p['version'] for p in packages}
-    if actual!=expected or not (vendor/'autoload.php').is_file():
-        fail('CANDIDATE_LOCKED_VENDOR_MISMATCH')
+    entries={}; issues=[]; saved={}; snapshots={}
+    def issue(path,cause,info=None):
+        row={'relative_path':path.relative_to(root).as_posix(),'protection_failure':cause}
+        if info is not None:
+            row.update(mode=oct(stat.S_IMODE(info.st_mode)),owner_matches=info.st_uid==owner,
+                       owner_uid=info.st_uid,group_gid=info.st_gid,expected_owner_uid=owner,links=info.st_nlink)
+        issues.append(row)
+    def result():
+        payload={'format':'SULB_VENDOR_TREE_V1','composer_lock_sha256':lock_sha,
+                 'entries':[entries[k] for k in sorted(entries)]}
+        digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        return {'vendor_review':'BLOCKED' if issues else 'CHECKED',
+                'vendor_tree_sha256':digest,'composer_lock_sha256':lock_sha,
+                'files_checked':sum(x['type']=='file' for x in entries.values()),
+                'entries_checked':len(entries),'issues_count':len(issues),'issues':issues[:100],
+                'issues_truncated':len(issues)>100,'composer_executed':False,
+                'files_changed':False,'database_connections':0,
+                'content_hash_basis':'Observed file bytes; composer.lock does not attest every installed file'}
+    lock_path=root/'backend/composer.lock'
+    lock_sha=None
+    if root.resolve()!=root or (root/'backend').resolve()!=root/'backend':
+        issue(vendor,'PARENT_LINK_FORBIDDEN')
+        return result(),snapshots
+    try:
+        lock_info=lock_path.lstat()
+        if not stat.S_ISREG(lock_info.st_mode) or lock_info.st_uid!=owner or lock_info.st_mode&0o022 or lock_info.st_nlink!=1:
+            issue(lock_path,'LOCK_NOT_PROTECTED',lock_info)
+            return result(),snapshots
+        fd=os.open(lock_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        try:
+            with os.fdopen(os.dup(fd),'rb') as stream: lock_bytes=stream.read()
+            if vendor_signature(lock_info)!=vendor_signature(os.fstat(fd)):
+                issue(lock_path,'CHANGED_DURING_READ')
+                return result(),snapshots
+        finally: os.close(fd)
+        lock_sha=hashlib.sha256(lock_bytes).hexdigest()
+        lock=json.loads(lock_bytes)
+    except (OSError,ValueError):
+        issue(lock_path,'LOCK_UNREADABLE')
+        return result(),snapshots
+    try:
+        info=vendor.lstat()
+    except OSError:
+        issue(vendor,'VENDOR_MISSING')
+        return result(),snapshots
+    if not stat.S_ISDIR(info.st_mode) or vendor.resolve()!=vendor:
+        issue(vendor,'VENDOR_ROOT_LINK_OR_TYPE',info)
+        return result(),snapshots
+    def inspect_entry(path,info,kind):
+        rel=path.relative_to(vendor).as_posix()
+        if info.st_uid!=owner: issue(path,'OWNER_MISMATCH',info)
+        if kind!='link' and info.st_mode&0o022: issue(path,'GROUP_OR_OTHER_WRITABLE',info)
+        if kind!='directory' and info.st_nlink!=1: issue(path,'MULTIPLE_LINKS',info)
+        if kind!='link' and info.st_mode&0o7000: issue(path,'SPECIAL_MODE_BITS',info)
+        row={'path':rel,'type':kind,'uid':info.st_uid,'gid':info.st_gid,
+             'mode':stat.S_IMODE(info.st_mode)&~0o022 if kind!='link' else None}
+        entries[rel]=row
+        snapshots[rel]=info
+        return row
+    parentfd=os.open(root/'backend',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        expected_mount=vendor_mount(parentfd)
+        rootfd=os.open('vendor',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parentfd)
+    except OSError:
+        issue(vendor,'VENDOR_UNREADABLE',info)
+        return result(),snapshots
+    finally: os.close(parentfd)
+    def walk(fd,path,before):
+        row=inspect_entry(path,before,'directory')
+        if vendor_mount(fd)!=expected_mount:
+            issue(path,'MOUNT_BOUNDARY',before)
+            return
+        try:
+            names=sorted(os.listdir(fd))
+            for name in names:
+                child=path/name
+                ci=os.stat(name,dir_fd=fd,follow_symlinks=False)
+                if len(entries)>=250000:
+                    issue(child,'ENTRY_LIMIT')
+                    return
+                if stat.S_ISLNK(ci.st_mode):
+                    r=inspect_entry(child,ci,'link')
+                    r['target']=os.readlink(name,dir_fd=fd)
+                    try:
+                        target=child.resolve(strict=True)
+                        if not target.is_relative_to(vendor): issue(child,'LINK_ESCAPE',ci)
+                        elif not target.is_file(): issue(child,'DIRECTORY_OR_SPECIAL_LINK',ci)
+                        else: r['resolved_target']=target.relative_to(vendor).as_posix()
+                    except (OSError,RuntimeError):
+                        issue(child,'BROKEN_OR_CYCLIC_LINK',ci)
+                elif stat.S_ISDIR(ci.st_mode) or stat.S_ISREG(ci.st_mode):
+                    flags=os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK
+                    if stat.S_ISDIR(ci.st_mode): flags|=os.O_DIRECTORY
+                    childfd=os.open(name,flags,dir_fd=fd)
+                    try:
+                        if vendor_signature(ci)!=vendor_signature(os.fstat(childfd)):
+                            issue(child,'CHANGED_DURING_READ',ci)
+                            continue
+                        if vendor_mount(childfd)!=expected_mount:
+                            issue(child,'MOUNT_BOUNDARY',ci)
+                            continue
+                        if stat.S_ISDIR(ci.st_mode): walk(childfd,child,ci)
+                        else:
+                            r=inspect_entry(child,ci,'file')
+                            digest=hashlib.sha256()
+                            capture=[] if child==vendor/'composer/installed.json' else None
+                            with os.fdopen(os.dup(childfd),'rb') as stream:
+                                for chunk in iter(lambda:stream.read(1024*1024),b''):
+                                    digest.update(chunk)
+                                    if capture is not None: capture.append(chunk)
+                            r['sha256']=digest.hexdigest()
+                            if capture is not None: saved['installed']=b''.join(capture)
+                        if vendor_signature(ci)!=vendor_signature(os.fstat(childfd)):
+                            issue(child,'CHANGED_DURING_READ',ci)
+                    finally: os.close(childfd)
+                else:
+                    issue(child,'UNSUPPORTED_TYPE',ci)
+                if vendor_signature(ci)!=vendor_signature(os.stat(name,dir_fd=fd,follow_symlinks=False)):
+                    issue(child,'PATH_CHANGED_DURING_READ',ci)
+            if vendor_signature(before)!=vendor_signature(os.fstat(fd)):
+                issue(path,'DIRECTORY_CHANGED_DURING_READ',before)
+        except OSError:
+            issue(path,'TREE_UNREADABLE',before)
+    try:
+        if vendor_signature(info)!=vendor_signature(os.fstat(rootfd)):
+            issue(vendor,'PATH_CHANGED_DURING_READ',info)
+        else: walk(rootfd,vendor,info)
+    finally: os.close(rootfd)
+    for rel,row in list(entries.items()):
+        if row['type']=='link' and 'resolved_target' in row:
+            if entries.get(row['resolved_target'],{}).get('type')!='file':
+                issue(vendor/rel,'LINK_TARGET_NOT_VERIFIED',snapshots[rel])
+    metadata=vendor/'composer/installed.json'
+    try:
+        installed=json.loads(saved['installed'])
+        packages=installed['packages'] if isinstance(installed,dict) else installed
+        expected=lock['packages']
+        if not isinstance(packages,list) or not isinstance(expected,list): raise ValueError()
+        def package_map(rows):
+            mapped={}
+            for row in rows:
+                name=row['name']
+                if name in mapped: raise ValueError()
+                mapped[name]=row
+            return mapped
+        a=package_map(packages); e=package_map(expected)
+        if a.keys()!=e.keys(): issue(metadata,'PACKAGE_SET_MISMATCH')
+        for name in a.keys()&e.keys():
+            actual=a[name]; expected=e[name]
+            if actual.get('version')!=expected.get('version'): issue(metadata,'PACKAGE_VERSION_MISMATCH')
+            for field in ('type','require','autoload','bin','provide','replace'):
+                if field in expected and actual.get(field)!=expected[field]:
+                    issue(metadata,'PACKAGE_METADATA_MISMATCH')
+            if expected.get('type','library')!='library':
+                issue(metadata,'UNSUPPORTED_PACKAGE_INSTALLER')
+            for source in ('source','dist'):
+                if source in expected:
+                    for key in ('type','url','reference','shasum'):
+                        if key in expected[source] and actual.get(source,{}).get(key)!=expected[source][key]:
+                            issue(metadata,'PACKAGE_'+source.upper()+'_MISMATCH')
+            install_path=actual.get('install-path')
+            if not isinstance(install_path,str):
+                issue(metadata,'PACKAGE_INSTALL_PATH_REQUIRED')
+            else:
+                target=(metadata.parent/install_path).resolve()
+                if target!=vendor/name or entries.get(target.relative_to(vendor).as_posix(),{}).get('type')!='directory':
+                    issue(metadata,'PACKAGE_INSTALL_PATH_NOT_VERIFIED')
+        if entries.get('autoload.php',{}).get('type')!='file':
+            issue(vendor/'autoload.php','AUTOLOAD_REGULAR_FILE_REQUIRED')
+    except (ValueError,KeyError,TypeError,OSError,RuntimeError):
+        issue(metadata,'INSTALLED_METADATA_INVALID_OR_MISSING')
+    # Recheck every inode after the full scan, not just while its bytes were read.
+    for rel,before in snapshots.items():
+        try:
+            if vendor_signature(before)!=vendor_signature((vendor/rel).lstat()):
+                issue(vendor/rel,'TREE_CHANGED_AFTER_READ',before)
+        except OSError: issue(vendor/rel,'TREE_CHANGED_AFTER_READ',before)
+    return result(),snapshots
+
+def locked_vendor(root, owner=0, approval=None):
+    report,snapshots=inspect_vendor(root,owner)
+    issues=report['issues']
+    if report['issues_count']:
+        # A content digest is an observation, never an automatic trust decision.
+        if report['issues_truncated'] or any(x['protection_failure']!='GROUP_OR_OTHER_WRITABLE' for x in issues):
+            raise VendorFailure(report)
+        if not (isinstance(approval,dict) and approval.get('approved') is True
+                and approval.get('vendor_tree_sha256')==report['vendor_tree_sha256']
+                and approval.get('composer_lock_sha256')==report['composer_lock_sha256']
+                and isinstance(approval.get('owner_authorization_reference'),str)
+                and approval['owner_authorization_reference'].strip()):
+            report['repair_requirement']='EXPLICIT_VENDOR_CONTENT_APPROVAL_REQUIRED'
+            raise VendorFailure(report)
+        vendor=pathlib.Path(root)/'backend/vendor'
+        # Restrict permissions through no-follow descriptors, parent directories first.
+        candidates=[(rel,info) for rel,info in snapshots.items()
+                    if not stat.S_ISLNK(info.st_mode) and info.st_mode&0o022]
+        candidates.sort(key=lambda x:(not stat.S_ISDIR(x[1].st_mode),len(pathlib.PurePosixPath(x[0]).parts)))
+        for rel,before in candidates:
+            parentfd=os.open(pathlib.Path(root)/'backend',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+            try:
+                parts=('vendor',)+(() if rel=='.' else pathlib.PurePosixPath(rel).parts)
+                for component in parts[:-1]:
+                    nxt=os.open(component,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=parentfd)
+                    os.close(parentfd);parentfd=nxt
+                    pi=os.fstat(parentfd)
+                    if pi.st_uid!=owner or pi.st_mode&0o022:
+                        fail('CANDIDATE_VENDOR_PARENT_NOT_PROTECTED')
+                flags=os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK
+                if stat.S_ISDIR(before.st_mode): flags|=os.O_DIRECTORY
+                fd=os.open(parts[-1],flags,dir_fd=parentfd)
+                try:
+                    if vendor_signature(before)!=vendor_signature(os.fstat(fd)):
+                        fail('CANDIDATE_VENDOR_CHANGED_BEFORE_REPAIR')
+                    os.fchmod(fd,stat.S_IMODE(before.st_mode)&~0o022)
+                finally: os.close(fd)
+            finally: os.close(parentfd)
+        after,_=inspect_vendor(root,owner)
+        if after['issues_count'] or after['vendor_tree_sha256']!=report['vendor_tree_sha256']:
+            after['repair_requirement']='VENDOR_CHANGED_DURING_REPAIR'
+            raise VendorFailure(after)
+        after['files_changed']=False
+        after['permission_repairs_count']=len(candidates)
+        return after
+    if approval is not None and (approval.get('vendor_tree_sha256')!=report['vendor_tree_sha256']
+                                or approval.get('composer_lock_sha256')!=report['composer_lock_sha256']):
+        report['repair_requirement']='APPROVED_VENDOR_CONTENT_CHANGED'
+        raise VendorFailure(report)
+    return report
 
 def main():
     if sys.platform!='linux' or os.geteuid()!=0 or pathlib.Path.cwd()!=pathlib.Path('/home/sulb-release'):
         fail('CANDIDATE_ROOT_CONTEXT_REQUIRED')
     root=pathlib.Path('/home/sulb-release')
+    inspect_only=sys.argv[1:]==['--inspect-vendor']
+    if sys.argv[1:] and not inspect_only: fail('CANDIDATE_UNKNOWN_MODE')
     head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if head!=os.environ.get('SULB_APPROVED_COMMIT') or subprocess.check_output(['git','status','--porcelain']):
         fail('CANDIDATE_PINNED_CLEAN_COMMIT_REQUIRED')
@@ -129,7 +358,7 @@ def main():
         fail('CANDIDATE_APPLICATION_CHANGED_REBUILD_REQUIRED')
     scope_file=root/'ops/sulb-rc/full-release-scope.json'
     release=json.loads((root/'ops/sulb-rc/release.json').read_text())
-    if release.get('deployment_authorized') is not True or release.get('release_decision')!='GO':
+    if not inspect_only and (release.get('deployment_authorized') is not True or release.get('release_decision')!='GO'):
         fail('CANDIDATE_OWNER_AUTHORIZATION_REQUIRED')
     if hashlib.sha256(scope_file.read_bytes()).hexdigest()!=release['final_closure']['scope_sha256']:
         fail('CANDIDATE_SCOPE_CHANGED')
@@ -137,6 +366,10 @@ def main():
         path=root/row['path']
         if path.is_symlink() or path.stat().st_nlink!=1 or hashlib.sha256(path.read_bytes()).hexdigest()!=row['sha256_git_blob']:
             fail('CANDIDATE_SOURCE_CHANGED')
+    if inspect_only:
+        report,_=inspect_vendor(root)
+        print(json.dumps(report))
+        return 78 if report['issues_count'] else 0
     trusted={}
     for entry in subprocess.check_output(['git','ls-tree','-r','-z','HEAD','--','backend','ops/sulb-rc']).split(b'\0'):
         if not entry: continue
@@ -147,18 +380,18 @@ def main():
             subprocess.check_output(['git','cat-file','blob',oid.decode('ascii')])).hexdigest()
     repaired=[]
     paths=inspect_roots(root,trusted=trusted,repaired=repaired)
-    locked_vendor(root)
+    vendor_report=locked_vendor(root,approval=release.get("candidate_vendor_content_approval"))
     # Only the three canonical candidate directories. Never recurse into production.
     secure_roots(paths)
     print(json.dumps({'candidate_roots':'SECURED','installed_backend_dependencies':'LOCK_MATCH',
                       'composer_executed':False,'production_paths_changed':False,
-                      'permission_repairs_count':len(repaired),'permission_repairs':repaired[:20]}))
+                      'vendor_verification':vendor_report,'permission_repairs_count':len(repaired),'permission_repairs':repaired[:20]}))
 
 if __name__=='__main__':
-    try:main()
+    try:sys.exit(main() or 0)
     except Exception as error:
         reason=str(error) if isinstance(error,ValueError) else 'CANDIDATE_PRIVATE_CHECK_FAILED'
-        details=error.details if isinstance(error,DescendantFailure) else {}
+        details=error.details if isinstance(error,(DescendantFailure,VendorFailure)) else {}
         print(json.dumps({'candidate_status':'BLOCKED','reason':reason,**details}))
         sys.exit(78)
 
