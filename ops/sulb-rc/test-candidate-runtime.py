@@ -243,6 +243,14 @@ class VendorReuse(unittest.TestCase):
                 root=pathlib.Path(d);v=self.fixture(root)
                 self.rewrite(v,lambda doc:doc['packages'][0][source].update(reference='b'*40))
                 self.assertIn('PACKAGE_'+source.upper()+'_MISMATCH',self.reasons(self.scan(root)))
+    def test_malformed_source_objects_report_metadata_path(self):
+        for value in (None,[],123):
+            with self.subTest(value=value),tempfile.TemporaryDirectory() as d:
+                root=pathlib.Path(d);v=self.fixture(root)
+                self.rewrite(v,lambda doc:doc['packages'][0].update(source=value))
+                report=self.scan(root)
+                source=[x for x in report['issues'] if x['protection_failure']=='PACKAGE_SOURCE_MISMATCH']
+                self.assertEqual(source[0]['relative_path'],'backend/vendor/composer/installed.json')
     def test_duplicate_extra_dev_and_missing_packages_reject(self):
         for mode in ('duplicate','extra','missing'):
             with self.subTest(mode=mode),tempfile.TemporaryDirectory() as d:

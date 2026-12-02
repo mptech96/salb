@@ -274,8 +274,12 @@ def inspect_vendor(root, owner=0):
                 issue(metadata,'UNSUPPORTED_PACKAGE_INSTALLER')
             for source in ('source','dist'):
                 if source in expected:
+                    wanted=expected[source]; observed=actual.get(source)
+                    if not isinstance(wanted,dict) or not isinstance(observed,dict):
+                        issue(metadata,'PACKAGE_'+source.upper()+'_MISMATCH')
+                        continue
                     for key in ('type','url','reference','shasum'):
-                        if key in expected[source] and actual.get(source,{}).get(key)!=expected[source][key]:
+                        if key in wanted and observed.get(key)!=wanted[key]:
                             issue(metadata,'PACKAGE_'+source.upper()+'_MISMATCH')
             install_path=actual.get('install-path')
             if not isinstance(install_path,str):
