@@ -2845,3 +2845,8 @@ The normal fresh encrypted capture, isolated restore, live permit renewal, exact
 schema/financial gates, 18 ordered migrations, full publication and final readiness
 before unlocking remain mandatory. The actual alias proof and deployment are VPS
 execution requirements, not local/CI claims.
+
+
+### Candidate descendant protection forward fix (2026-12-03)
+
+The prior VPS result did not include a path, so no actual offending descendant is asserted. Candidate failures now report a checkout-relative path, mode and typed protection reason without file contents. Only root-owned, single-link regular files matching the pinned Git blob, and root-owned directories containing tracked paths, qualify for removal of group/other write bits. Preflight rejects unknown writable files, ownership changes, links and unsupported types before repair. Parent directories are sealed first; descriptor-relative no-follow traversal and repeated inode/content checks protect normalization. No ownership changes or content edits are introduced for descendants; production paths, retained evidence, Composer dependencies and financial artifacts are excluded from this repair. Modified executor qualification hashes are rebound. The modified release stays NO-GO until its authorization is established. Focused Linux acceptance is recorded in the resulting CI run; Windows cannot prove POSIX permission behavior.
