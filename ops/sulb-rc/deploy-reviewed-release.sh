@@ -200,6 +200,10 @@ done
 stage=RELEASE_EXECUTION_LOCK
 exec 9>/run/sulb-release.execution.lock
 flock -n 9
+if [[ -n "$postbackup_source" ]]; then
+  stage=VERIFY_AND_ISOLATE_RETAINED_MANIFEST
+  python3 "$tools/manifest-isolation.py" --prepare "$postbackup_source"
+fi
 if [[ -n "$recovery_backup" ]]; then
   stage=RECOVERY_LIVE_CHECK
   php "$recovery_tool" --check "$recovery_backup"

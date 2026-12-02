@@ -2813,3 +2813,35 @@ the December 1 instruction. The authorization records that instruction and the a
 source commit. It does not claim that the new backup, restore, DDL, HTTP checks or final
 unlock have run on production. The pre-backup recovery authorization stays disabled;
 the authorized continuation is --recover-postbackup with the exact old attempt.
+
+
+### Retained manifest hardlink isolation, 2026-12-02
+
+The operator reports root/0600 manifest-private.json with nlink=2 in the retained
+a744a4784d95555a backup. Source inspection identifies the old history-stage.py os.link
+operation that linked this manifest into its private restore directory. This is a
+code-proven creation mechanism, not a claim that the actual second path was observed
+locally. The exact path must be proven on VPS using the hash-bound backup-verification
+private_work_directory. No filesystem-wide link search or raw financial export is used.
+
+Before the existing post-backup check, the serialized executor now prepares a narrowly
+scoped technical derivative. It verifies root-private source and restore directories,
+root-only file permissions, exactly two links, equal device/inode identity, and equal
+kernel mount IDs from /proc/self/fdinfo. The latter rejects bind-mounted views that
+would not account for both actual dentries. The original manifest and restore proof
+must match the retained upgrade receipt hashes. Any unknown third link, wrong inode,
+nonprivate directory, changed hash or unproven alias blocks execution.
+
+The tool then exclusively creates a byte-identical root/0600 single-link manifest
+copy and its private technical binding record. Both original paths, their bytes and
+their link count are preserved. The PHP reader keeps accountPrivate and
+recoveryPrivateJson unchanged, verifies the alias proof live and reads only this
+single-link derivative. It compares every canonical original backup hash again.
+The record is not a human approval and never changes capture/authorization timestamps.
+
+Future --verify-release-backup copies this small JSON metadata instead of hardlinking
+it. The encrypted bulk-file strategy and other historical modes remain unchanged.
+The normal fresh encrypted capture, isolated restore, live permit renewal, exact
+schema/financial gates, 18 ordered migrations, full publication and final readiness
+before unlocking remain mandatory. The actual alias proof and deployment are VPS
+execution requirements, not local/CI claims.

@@ -5,6 +5,8 @@ from native_rehearsal_resources import OwnedGroup
 from history_pressure import SourcePressureGuard,host_pressure
 spec=importlib.util.spec_from_file_location('base',pathlib.Path(__file__).with_name('rehearse-native-schema.py'))
 b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b)
+_manifest_spec=importlib.util.spec_from_file_location('manifest_isolation',pathlib.Path(__file__).with_name('manifest-isolation.py'))
+manifest_isolation=importlib.util.module_from_spec(_manifest_spec);_manifest_spec.loader.exec_module(manifest_isolation)
 BASE=pathlib.Path('/home/mgye-api-sulb')
 
 def secure_directory(path,prefix):
@@ -155,7 +157,11 @@ def main(argv):
             for name,path in files.items():
                 if path.is_symlink() or not path.is_file() or path.stat().st_uid!=0 or path.stat().st_mode&0o077:raise CheckBlocked('HISTORY_PRIVATE_BUNDLE_FILES_REQUIRED')
                 # Immutable authenticated bundles share the private filesystem; no unbounded bulk copy.
-                os.link(path,work/name,follow_symlinks=False)
+                if mode=='--verify-release-backup' and name=='manifest-private.json':
+                    # Small metadata is copied; encrypted bulk files retain the proven private link strategy.
+                    manifest_isolation.copy_private_json(path,work/name)
+                else:
+                    os.link(path,work/name,follow_symlinks=False)
             b.checked_capture(b.CAPTURE) # Pin existing proven baseline, never re-extract Schema.
             before=b.m.process_state();data,sockets,_=b.m.production_paths(before[0]);identities={p:b.identity(p) for p in [data,'/var/lib','/run']+sockets}
             if data!='/home/mysql':raise CheckBlocked('HISTORY_PROVEN_MAPPING_CHANGED')

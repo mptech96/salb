@@ -1,9 +1,9 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "GO",
-  "deployment_authorized": true,
-  "production_deployment_owner_authorization": {
+  "release_decision": "NO-GO",
+  "deployment_authorized": false,
+  "prior_production_deployment_owner_authorization_3ff86d6": {
     "authority": "System owner explicitly requested a GO commit and guarded completion in the release conversation",
     "decision_date": "2026-12-01",
     "qualified_commit": "2baf0136dc9a6538b4c5e708d5f95cddde8bacaf",
@@ -26,7 +26,7 @@
     "scope": "Resume only the fenced pre-backup attempt sulb-release-backup.a744a4784d95555a through --recover-prebackup, with live renewal, preserved prior evidence, encrypted backup, isolated restore, 18 ordered migrations and full production Backend and Frontend publication"
   },
   "postbackup_recovery": {
-    "authorized": true,
+    "authorized": false,
     "from_commit": "05bc07baf0209fef919f6267011b2c464716fed7",
     "source_backup_directory": "/home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a",
     "fresh_backup_required": true,
@@ -738,7 +738,7 @@
     "profile_authorized": true,
     "profile_file": "/home/mgye-api-sulb/sulb-writer-signoff-330e13362e20f1e0/profile-window-private.json",
     "profile_sha256": "b587599b9d365a0ed0ae04ac4774f48f772ce96d1d1d039cc0d1b6f7bfd29b88",
-    "temporary_account_lock_authorized": true
+    "temporary_account_lock_authorized": false
   },
   "one_shot_closure_20261029": {
     "reference_commit": "e5416f46d75348ab8bbc8c60e002b773d7d34607",
@@ -795,7 +795,7 @@
     "code_rollback_authorized": false
   },
   "production_backup": {
-    "creation_authorized": true
+    "creation_authorized": false
   },
   "technical_pipeline_closure": {
     "code_implemented": true,
@@ -1098,7 +1098,8 @@
           "release-backup.php": "c7963d1e835a0e1399f0743de2ac5372a95417649d5e72720dca0db83ab99f26",
           "backup-receipt.php": "64a61a41e11c83855854b683452b2ba9a606231dda58ce4e774f8b007dbee21d",
           "asset-backup.php": "424095883eb66ba9b57b7dc334d79eec2f4f0c902580db6b444e0bec70d1f087",
-          "history-stage.py": "47594ec8964f9bd15852c7f3bef4ed700019654a1fb8f56cfae0c3405bfc4e8f",
+          "manifest-isolation.py": "619ac24de460f5248c2d57d180145bb00b41f3280de0c0d176f7bfbd3aa740db",
+          "history-stage.py": "30439bd96037560e52341f86d6a4e697f34a57270a855e376189dfbdd5570639",
           "run-private-backup-check.php": "ee2fd338461fe93c19f6f42e11507ab51527fd3a47fe155a06719bc87857d7e4"
         }
       },
@@ -1124,9 +1125,10 @@
         ],
         "source_sha256": {
           "release-prebackup-recovery.php": "5a0e091db7f7b3c08e4eceb2c4c9cbfa102b84c61e2de93c8527ea1ed1a19ea5",
-          "release-postbackup-recovery.php": "dc714dd1e835508d4d6c2cc7b6ee60d73e128bdd9513486e58e33ac385f49f55",
+          "release-postbackup-recovery.php": "ad205350b1f948ca48387426eaba1e01a154d16abdc4b317df2eba78bba5fd72",
+          "manifest-isolation.py": "619ac24de460f5248c2d57d180145bb00b41f3280de0c0d176f7bfbd3aa740db",
           "candidate-runtime.py": "d30c120101f973e182735f0859501389a390c0f880da7480de0d18b4063ec2f7",
-          "deploy-reviewed-release.sh": "2aa25653cce45614d61a2c678826ddecf4abd2c59e815877e32b675cd510a3e3",
+          "deploy-reviewed-release.sh": "a6feae9d8fa6f94adf90df19ef438ec3590672d9a17db0d847e5bff757937652",
           "release-app-control.php": "4c02a3aee8c869b7debf4ebdd47b4418cd10b0a6be3d46aa15effb54f71d53d5",
           "release-postcheck.php": "4ec77bf25ce1d00d8b23a9f61295a371f877fe4e340cddf0fa03a37f3a441681",
           "release-activate.php": "9156542d053d51d2845d9746082d0002ae8f40d3cde210764a5c54eae251c9f0",

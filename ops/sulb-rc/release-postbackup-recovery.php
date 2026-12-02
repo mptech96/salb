@@ -25,10 +25,31 @@ function postbackupAssertRetainedBackup(array $proof,array $meta,array $manifest
     }
 }
 
+function postbackupReadManifest(string $dir):array {
+    $source=$dir.'/manifest-private.json';
+    accountPrivate($source);
+    if(lstat($source)['nlink']===1)return recoveryPrivateJson($source);
+    $pipes=[];
+    $command=['python3',__DIR__.'/manifest-isolation.py','--verify',$dir];
+    $p=proc_open($command,[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes);
+    if(!is_resource($p))throw new RuntimeException('RECOVERY_MANIFEST_VERIFIER_REQUIRED');
+    $text=stream_get_contents($pipes[1],8193);fclose($pipes[1]);$status=proc_close($p);
+    if(strlen($text)>8192)throw new RuntimeException('RECOVERY_MANIFEST_VERIFIER_SIZE');
+    $result=json_decode($text,true,512,JSON_THROW_ON_ERROR);
+    if($status!==0||($result['manifest_isolation']??null)!=='PASS') {
+        $reason=$result['reason']??'RECOVERY_MANIFEST_ISOLATION_REQUIRED';
+        throw new RuntimeException(preg_match('/^RECOVERY_[A-Z0-9_]+$/D',$reason)?$reason:'RECOVERY_MANIFEST_ISOLATION_REQUIRED');
+    }
+    $file=$dir.'/manifest-recovery-singlelink-private.json';
+    if(($result['manifest_file']??null)!==$file||($result['sha256']??null)!==hash_file('sha256',$source)
+        ||($result['all_links_accounted_for']??null)!==true)throw new RuntimeException('RECOVERY_MANIFEST_ISOLATION_BINDING_MISMATCH');
+    return recoveryPrivateJson($file);
+}
+
 function postbackupPriorFiles(string $dir):array {
     $proof=recoveryPrivateJson($dir.'/upgrade-authorization.json');
     $meta=recoveryPrivateJson($dir.'/backup-metadata.json');
-    $manifest=recoveryPrivateJson($dir.'/manifest-private.json');
+    $manifest=postbackupReadManifest($dir);
     $verified=recoveryPrivateJson($dir.'/backup-verification.json');
     // This validates retained evidence only. It cannot issue a current upgrade receipt.
     postbackupAssertRetainedBackup($proof,$meta,$manifest,$verified,hash('sha256',recoveryGit(['show',SULB_POSTBACKUP_FROM.':ops/sulb-rc/release-backup.php'])));
@@ -48,6 +69,7 @@ function postbackupInspect(string $old,string $head,array $release):array {
     if(trim(recoveryGit(['status','--porcelain']))!=='')throw new RuntimeException('RECOVERY_CLEAN_COMMIT_REQUIRED');
     recoveryGit(['merge-base','--is-ancestor',SULB_POSTBACKUP_FROM,$head]);
     $allowed=['ops/sulb-rc/release-postbackup-recovery.php','ops/sulb-rc/test-postbackup-recovery.php',
+        'ops/sulb-rc/manifest-isolation.py','ops/sulb-rc/test-manifest-isolation.py',
         'ops/sulb-rc/candidate-runtime.py','ops/sulb-rc/test-candidate-runtime.py',
         'ops/sulb-rc/deploy-reviewed-release.sh','ops/sulb-rc/test-deployment-orchestration.py',
         'ops/sulb-rc/release.json','ops/sulb-rc/release-qualification.php','ops/sulb-rc/history-stage.py',

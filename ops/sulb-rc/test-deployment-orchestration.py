@@ -41,7 +41,8 @@ if cmd=='php':
  else:raise RuntimeError('UNMODELED_PHP_HELPER')
 elif cmd=='python3':
  name=pathlib.Path(args[0]).name
- if name=='candidate-runtime.py':event('secure_candidate')
+ if name=='manifest-isolation.py':event('manifest_isolation')
+ elif name=='candidate-runtime.py':event('secure_candidate')
  elif name=='history-stage.py':event('restore')
  else:raise RuntimeError('UNMODELED_PYTHON')
 elif cmd=='runuser':
@@ -118,8 +119,11 @@ class DeploymentOrdering(unittest.TestCase):
  def test_postbackup_fresh_capture_reuses_vendor_without_composer(self):
   code,e,fence=self.run_case(postbackup=True);self.assertEqual(code,0,self.last_stderr);self.assertFalse(fence)
   self.assertNotIn('composer',e);self.assertNotIn('npm_ci',e);self.assertNotIn('fence',e)
-  order=['postbackup_check','secure_candidate','npm_run','manifest','postbackup_renew','capture','restore','postrestore_renew','receipt','migration','copy','http_ready','release']
+  order=['manifest_isolation','postbackup_check','secure_candidate','npm_run','manifest','postbackup_renew','capture','restore','postrestore_renew','receipt','migration','copy','http_ready','release']
   self.assertEqual([e.index(v)for v in order],sorted(e.index(v)for v in order));self.assertEqual(e[-1],'release')
+ def test_unproven_manifest_alias_blocks_before_recovery_or_backup(self):
+  code,e,fence=self.run_case('manifest_isolation',postbackup=True);self.assertNotEqual(code,0);self.assertTrue(fence)
+  self.assertNotIn('postbackup_check',e);self.assertNotIn('capture',e);self.assertNotIn('migration',e);self.assertNotIn('release',e)
  def test_postbackup_ownership_failure_keeps_fence_before_capture(self):
   code,e,fence=self.run_case('secure_candidate',postbackup=True);self.assertNotEqual(code,0);self.assertTrue(fence)
   self.assertNotIn('capture',e);self.assertNotIn('migration',e);self.assertNotIn('release',e)
