@@ -1,8 +1,8 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "GO",
-  "deployment_authorized": true,
+  "release_decision": "NO-GO",
+  "deployment_authorized": false,
   "production_deployment_owner_authorization": {
     "authority": "Explicit system-owner authorization in the release conversation on 2026-12-21",
     "qualified_commit": "73fceeec6648827d00084cd8c8f1b1a7b264b170",
@@ -1476,16 +1476,23 @@
     "tests_rerun_for_authorization": false
   },
   "post_ddl_completion": {
-    "authorized": true,
+    "authorized": false,
     "source_commit": "e5880a90a060277ea0bf68ef447d4c8081aad6a8",
     "backup_directory": "/home/mgye-api-sulb/sulb-release-backup.5e10041ed1ab9325",
-    "postcheck_sha256": "07c992f2ecf5e9632f9265513d9e8b414647cb65abc950a7320c2911811d8c22",
+    "postcheck_sha256": "07c992f2ecf5e9632f9265513d9e8b414647cb65abc950a7320e2911811d8c22",
     "journal_sha256": "ab2cc57994db790517af9de526c321d28d1de30b315e3a442523c434dd069bbd",
     "scope": "Complete only the already copied, activated and postchecked release. No backup, migrations, application copy or shared service operations. Explicit approval of the corrected commit is required.",
     "observed_on": "2026-12-21",
     "api_readiness_probe": "https://api.sulb.mgye.tech/api/test",
     "original_receipts_preserved": true,
-    "owner_authorization_reference": "production_deployment_owner_authorization"
+    "owner_authorization_reference": "production_deployment_owner_authorization",
+    "postcheck_pin_correction": {
+      "observed_on": "2026-12-21",
+      "reason": "Correct one-character transcription error in manifest only; live VPS comparison proved the corrected pin equals the unchanged original PASS postcheck. Journal pin independently matched.",
+      "original_evidence_modified": false,
+      "qualification_code_unchanged": true,
+      "successor_owner_authorization_required": true
+    }
   },
   "prior_production_deployment_owner_authorization_e5880a90": {
     "authority": "Explicit owner authorization in the release conversation for the tested vendor repair and the exact observed vendor/lock digests",
