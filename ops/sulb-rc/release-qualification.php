@@ -7,7 +7,7 @@ function releaseQualificationSources(): array {
     return [
         'staging_passed'=>['approved-history-rehearsal.php','production-upgrade/catalog.json'],
         'production_executor_qualified'=>['production-upgrade-runtime.php','production-upgrade.php','upgrade-failure.php','production-schema-gate.php','production-upgrade/catalog.json'],
-        'write_fence_qualified'=>['release-fence.php','release-fence-evidence.php','release-process-fence.php','writer-signoff-policy.php','writer-window-policy.php','release-site-runtime.php'],
+        'write_fence_qualified'=>['release-completion.php','release-fence.php','release-fence-evidence.php','release-process-fence.php','writer-signoff-policy.php','writer-window-policy.php','release-site-runtime.php'],
         'deployment_backup_restore_qualified'=>['release-backup.php','backup-receipt.php','asset-backup.php','history-stage.py','run-private-backup-check.php','manifest-isolation.py'],
         'production_derived_balance_executor_qualified'=>['production-derived.php','approved-history-rehearsal.php'],
         'deployment_pipeline_qualified'=>['deploy-reviewed-release.sh','release-app-control.php','release-postcheck.php','release-activate.php','release-site-runtime.php','release-prebackup-recovery.php','release-postbackup-recovery.php','candidate-runtime.py','manifest-isolation.py'],

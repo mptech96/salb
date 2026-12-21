@@ -4,6 +4,18 @@ umask 077
 tools=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 blocked() { printf 'BLOCKED: %s\n' "$1" >&2; exit 78; }
 
+# Completion never reaches backup, Composer, copy, activation or any migration entrypoint.
+complete_after_ddl() {
+  local target=$1
+  stage=COMPLETION_LIVE_RENEWAL
+  php "$tools/release-fence.php" --prepare-completion "$target" > "$target/completion-preparation-summary.json"
+  export SULB_RELEASE_PERMIT_SHA256=$(sha256sum /run/sulb-release.fence/permit.json | cut -d ' ' -f1)
+  stage=COMPLETION_FENCED_HTTP_READINESS
+  php "$tools/release-fence.php" --verify-readiness "$target" > "$target/completion-readiness-summary.json"
+  stage=COMPLETION_RELEASE_WRITE_FENCE
+  php "$tools/release-fence.php" --release "$target" > "$target/release-summary.json"
+}
+
 check_previous_release() {
   local backup receipt
   [[ ! -e /run/sulb-release.fence && ! -L /run/sulb-release.fence ]] || blocked WRITE_FENCE_ALREADY_PRESENT
@@ -148,10 +160,14 @@ if [ "${1:---plan}" = --plan ]; then
     'No automatic database restore or migration rollback.'
   exit 78
 fi
+completion_backup=
 recovery_backup=
 postbackup_source=
 recovery_tool="$tools/release-prebackup-recovery.php"
 case "${1:-}" in
+  --complete-after-ddl)
+    [[ $# == 2 && "$2" == /home/mgye-api-sulb/sulb-release-backup.5e10041ed1ab9325 ]] || blocked COMPLETION_EXACT_ATTEMPT_REQUIRED
+    completion_backup=$2 ;;
   --execute) [[ $# == 1 ]] || blocked RELEASE_ARGUMENTS_INVALID ;;
   --recover-postbackup)
     [[ $# == 2 && "$2" == /home/mgye-api-sulb/sulb-release-backup.a744a4784d95555a ]] || blocked RECOVERY_EXACT_ATTEMPT_REQUIRED
@@ -200,6 +216,22 @@ done
 stage=RELEASE_EXECUTION_LOCK
 exec 9>/run/sulb-release.execution.lock
 flock -n 9
+if [[ -n "$completion_backup" ]]; then
+  stage=COMPLETION_DEPLOYED_PAYLOAD
+  cmp -s frontend/.next/BUILD_ID "$frontend/.next/BUILD_ID"
+  for side in backend frontend; do
+    target=$backend; [[ "$side" != frontend ]] || target=$frontend
+    differences=$(rsync -rlnc --out-format='%n' --exclude='.git/' --exclude='.env*' --exclude='storage/' --exclude='bootstrap/cache/' --exclude='vendor/' --exclude='tests/' --exclude='public/storage' --exclude='public/uploads/' --exclude='.next*/' --exclude='node_modules/' --exclude='next-env.d.ts' "$side/" "$target/")
+    [[ -z "$differences" ]] || blocked COMPLETION_DEPLOYED_PAYLOAD_CHANGED
+  done
+  for pair in "backend/vendor:$backend/vendor" "frontend/node_modules:$frontend/node_modules" "frontend/.next:$frontend/.next"; do
+    differences=$(rsync -rlnc --delete --out-format='%n' "${pair%%:*}/" "${pair#*:}/")
+    [[ -z "$differences" ]] || blocked COMPLETION_GENERATED_PAYLOAD_CHANGED
+  done
+  complete_after_ddl "$completion_backup"
+  printf '%s\n' "Approved post-DDL completion succeeded; original 18 migrations were not repeated."
+  exit 0
+fi
 if [[ -n "$postbackup_source" ]]; then
   stage=VERIFY_AND_ISOLATE_RETAINED_MANIFEST
   python3 "$tools/manifest-isolation.py" --prepare "$postbackup_source"

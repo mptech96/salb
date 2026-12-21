@@ -7,6 +7,8 @@ on:
       - 'backend/app/Http/Middleware/EnforceReleaseWriteFence.php'
       - 'backend/app/Providers/AppServiceProvider.php'
       - 'backend/bootstrap/app.php'
+      - 'ops/sulb-rc/release-completion.php'
+      - 'ops/sulb-rc/test-release-completion.*'
       - 'ops/sulb-rc/release-site-runtime.php'
       - 'ops/sulb-rc/test-site-*'
       - 'ops/sulb-rc/test-semantic-security.php'
@@ -70,6 +72,7 @@ jobs:
   changed-scope:
     runs-on: ubuntu-24.04
     outputs:
+      completion_only: ${{ steps.scope.outputs.completion_only }}
       pool_only: ${{ steps.scope.outputs.pool_only }}
       delegate_only: ${{ steps.scope.outputs.delegate_only }}
       window_only: ${{ steps.scope.outputs.window_only }}
@@ -116,10 +119,13 @@ jobs:
           binding_allowed={'ops/sulb-rc/release.json','ops/sulb-rc/release-qualification.php','ops/sulb-rc/check-approval.php','ops/sulb-rc/test-site-runtime-binding.php','docs/erp-baseline/release-readiness-20261024.md','.github/workflows/sulb-production-upgrade-qa.yml'}
           binding_only=result.returncode==0 and bool(files) and files<=binding_allowed and not (only or delegate_only or window_only or qualification_only or security_only or semantic_only or runtime_only)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('site_binding_only='+str(binding_only).lower()+'\n')
+          completion_allowed={'ops/sulb-rc/release-completion.php','ops/sulb-rc/test-release-completion.php','ops/sulb-rc/test-release-completion.py','ops/sulb-rc/release-fence.php','ops/sulb-rc/deploy-reviewed-release.sh','ops/sulb-rc/release-qualification.php','ops/sulb-rc/release.json','ops/sulb-rc/post-ddl-completion.md','.github/workflows/sulb-production-upgrade-qa.yml'}
+          completion_only=result.returncode==0 and bool(files) and files<=completion_allowed
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('completion_only='+str(completion_only).lower()+'\n')
           PY
   upgrade:
     needs: changed-scope
-    if: needs.changed-scope.outputs.pool_only != 'true' && needs.changed-scope.outputs.delegate_only != 'true' && needs.changed-scope.outputs.window_only != 'true' && needs.changed-scope.outputs.qualification_only != 'true' && needs.changed-scope.outputs.import_security_only != 'true' && needs.changed-scope.outputs.semantic_only != 'true' && needs.changed-scope.outputs.runtime_fix_only != 'true' && needs.changed-scope.outputs.site_binding_only != 'true'
+    if: needs.changed-scope.outputs.pool_only != 'true' && needs.changed-scope.outputs.delegate_only != 'true' && needs.changed-scope.outputs.window_only != 'true' && needs.changed-scope.outputs.qualification_only != 'true' && needs.changed-scope.outputs.import_security_only != 'true' && needs.changed-scope.outputs.semantic_only != 'true' && needs.changed-scope.outputs.runtime_fix_only != 'true' && needs.changed-scope.outputs.site_binding_only != 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -199,7 +205,7 @@ jobs:
 
   deployment-runtime85:
     needs: changed-scope
-    if: needs.changed-scope.outputs.pool_only != 'true' && needs.changed-scope.outputs.delegate_only != 'true' && needs.changed-scope.outputs.window_only != 'true' && needs.changed-scope.outputs.qualification_only != 'true' && needs.changed-scope.outputs.import_security_only != 'true' && needs.changed-scope.outputs.semantic_only != 'true' && needs.changed-scope.outputs.runtime_fix_only != 'true' && needs.changed-scope.outputs.site_binding_only != 'true'
+    if: needs.changed-scope.outputs.pool_only != 'true' && needs.changed-scope.outputs.delegate_only != 'true' && needs.changed-scope.outputs.window_only != 'true' && needs.changed-scope.outputs.qualification_only != 'true' && needs.changed-scope.outputs.import_security_only != 'true' && needs.changed-scope.outputs.semantic_only != 'true' && needs.changed-scope.outputs.runtime_fix_only != 'true' && needs.changed-scope.outputs.site_binding_only != 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -229,7 +235,7 @@ jobs:
 
   pool-include-guard-only:
     needs: changed-scope
-    if: needs.changed-scope.outputs.pool_only == 'true'
+    if: needs.changed-scope.outputs.pool_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -249,7 +255,7 @@ jobs:
 
   financial-delegate-only:
     needs: changed-scope
-    if: needs.changed-scope.outputs.delegate_only == 'true'
+    if: needs.changed-scope.outputs.delegate_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -267,7 +273,7 @@ jobs:
 
   writer-window-only:
     needs: changed-scope
-    if: needs.changed-scope.outputs.window_only == 'true'
+    if: needs.changed-scope.outputs.window_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     strategy:
@@ -295,7 +301,7 @@ jobs:
 
   qualification:
     needs: changed-scope
-    if: needs.changed-scope.outputs.qualification_only == 'true'
+    if: needs.changed-scope.outputs.qualification_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -323,7 +329,7 @@ jobs:
 
   import-security:
     needs: changed-scope
-    if: needs.changed-scope.outputs.import_security_only == 'true'
+    if: needs.changed-scope.outputs.import_security_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -343,7 +349,7 @@ jobs:
 
   semantic-security:
     needs: changed-scope
-    if: needs.changed-scope.outputs.semantic_only == 'true'
+    if: needs.changed-scope.outputs.semantic_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -372,7 +378,7 @@ jobs:
 
   runtime-fixes:
     needs: changed-scope
-    if: needs.changed-scope.outputs.runtime_fix_only == 'true'
+    if: needs.changed-scope.outputs.runtime_fix_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -415,7 +421,7 @@ jobs:
 
   site-runtime-binding:
     needs: changed-scope
-    if: needs.changed-scope.outputs.site_binding_only == 'true'
+    if: needs.changed-scope.outputs.site_binding_only == 'true' && needs.changed-scope.outputs.completion_only != 'true'
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -438,3 +444,33 @@ jobs:
           result=$?
           set -e
           test "$result" -eq 78
+
+  post-ddl-completion:
+    needs: changed-scope
+    if: needs.changed-scope.outputs.completion_only == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, sodium, bcmath, mbstring
+          coverage: none
+      - name: Only corrected completion acceptance tests
+        run: |
+          php -l ops/sulb-rc/release-completion.php
+          php -l ops/sulb-rc/release-fence.php
+          bash -n ops/sulb-rc/deploy-reviewed-release.sh
+          php ops/sulb-rc/test-release-completion.php
+          python3 ops/sulb-rc/test-release-completion.py
+          set +e
+          php ops/sulb-rc/check-approval.php --status > /tmp/completion-guard.json
+          result=$?
+          set -e
+          test "$result" = 78
+          python3 -c 'import json; r=json.load(open("/tmp/completion-guard.json")); assert r["qualification_bindings"]=="PASS" and r["pending_gates"]==["deployment_authorized"] and r["release_decision"]=="NO-GO"'

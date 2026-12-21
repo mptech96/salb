@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/release-process-fence.php';require_once __DIR__.'/release-site-runtime.php';require_once __DIR__.'/writer-review-context.php';require_once __DIR__.'/writer-linkage.php';
+require_once __DIR__.'/release-completion.php';require_once __DIR__.'/release-process-fence.php';require_once __DIR__.'/release-site-runtime.php';require_once __DIR__.'/writer-review-context.php';require_once __DIR__.'/writer-linkage.php';
 function releaseOperationPolicy(array $cmd):void {if(basename($cmd[0]??'')==='systemctl'&&(!in_array($cmd[1]??null,['start','stop'],true)||($cmd[2]??null)!=='sulb-frontend.service'||count($cmd)!==3))throw new RuntimeException('RELEASE_SHARED_SERVICE_OPERATION_FORBIDDEN');}
 function releaseOp(array $cmd,string $log):void {releaseOperationPolicy($cmd);$p=proc_open($cmd,[0=>['file','/dev/null','r'],1=>['file',$log,'a'],2=>['file',$log,'a']],$pipes);if(!is_resource($p)||proc_close($p)!==0)throw new RuntimeException('RELEASE_FENCE_OPERATION_FAILED');}
 function reviewReleaseWriterProfile():int {
@@ -13,21 +13,46 @@ function releaseFenceCli(array $argv):int {
     ini_set('display_errors','0');ini_set('log_errors','0');umask(0077);
     try{
         if(count($argv)===2&&$argv[1]==='--review-profile')return reviewReleaseWriterProfile();
-        if(count($argv)!==3||!in_array($argv[1],['--acquire','--refresh-workers','--verify-readiness','--release','--resume-workers'],true))throw new RuntimeException('RELEASE_FENCE_MODE_REQUIRED');passthru(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/check-approval.php'),$gate);if($gate!==0)return 78;
+        if(count($argv)!==3||!in_array($argv[1],['--acquire','--prepare-completion','--refresh-workers','--verify-readiness','--release','--resume-workers'],true))throw new RuntimeException('RELEASE_FENCE_MODE_REQUIRED');passthru(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/check-approval.php'),$gate);if($gate!==0)return 78;
         if(PHP_OS_FAMILY!=='Linux'||posix_geteuid()!==0||!posix_setrlimit(POSIX_RLIMIT_CORE,0,0)||getcwd()!=='/home/sulb-release')throw new RuntimeException('RELEASE_FENCE_APPROVED_OPERATOR_REQUIRED');require_once __DIR__.'/release-backup.php';$backup=$argv[2];releaseBackupPath($backup);$release=releaseWithReviewedFencePlan(json_decode(file_get_contents(__DIR__.'/release.json'),true,512,JSON_THROW_ON_ERROR));$marker='/run/sulb-release.fence';$backend='/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech';$log=$backup.'/fence-operations-private.log';$admin=releaseAdminConnection();
+        if($argv[1]==='--prepare-completion'){
+            $head=trim(releaseCompletionGit(['rev-parse','HEAD']));
+            $evidence=releaseCompletionEvidence($release,$backup,$head);
+            $plan=\Sulb\Release\ProductionUpgradeExecutor::plan(dirname(__DIR__,2));
+            $query=$admin->prepare('SELECT COUNT(*) FROM migrations WHERE migration IN ('.implode(',',array_fill(0,count($plan),'?')).')');
+            $query->execute(array_column($plan,'repository_name'));
+            if((int)$query->fetchColumn()!==18)throw new RuntimeException('RELEASE_COMPLETION_MIGRATION_DRIFT');
+            verifyReleaseFence($admin,$release);
+            if(!is_file($backend.'/storage/framework/down')||is_link($backend.'/storage/framework/down'))throw new RuntimeException('RELEASE_MAINTENANCE_FILE_REQUIRED');
+            if(($release['write_fence_plan']['writer_units']??null)!==[])throw new RuntimeException('RELEASE_SITE_WORKER_RESUME_REVIEW_REQUIRED');
+            $runtime=inspectReleaseSiteRuntime($release);$before=releaseProcessSnapshot($release,true);
+            retainReleaseCompletionReceipt($marker.'/processes.json',$backup);
+            historyPrivateJson($marker.'/processes.json',$before+['created_unix'=>time()]);
+            $until=time()+180;$done=false;
+            while(time()<$until){try{verifyReleaseFence($admin,$release);verifyReleaseProcessFence($release);$done=true;break;}
+                catch(RuntimeException $e){if(!in_array($e->getMessage(),['RELEASE_OLD_PHP_WRITER_STILL_ALIVE','RELEASE_UNREGISTERED_LIVE_CLI_WRITER','RELEASE_OLD_DATABASE_CLIENTS_NOT_DRAINED','RELEASE_OTHER_PRIVILEGED_CLIENT'],true))throw $e;sleep(1);}}
+            if(!$done)throw new RuntimeException('RELEASE_WRITERS_NOT_DRAINED');
+            retainReleaseCompletionReceipt($marker.'/permit.json',$backup);
+            historyPrivateJson($marker.'/permit.json',['deployment_authorized'=>true,'database'=>'sulbprod','created_unix'=>time(),'approved_commit'=>$head,
+                'phase'=>'POST_DDL_COMPLETION_ONLY','allowed_entry_sha256'=>[__FILE__=>hash_file('sha256',__FILE__)]]);
+            retainReleaseCompletionReceipt($backup.'/operational-readiness-private.json',$backup);
+            retainReleaseCompletionReceipt($backup.'/completion-live-private.json',$backup);
+            historyPrivateJson($backup.'/completion-live-private.json',$evidence+['approved_commit'=>$head,'created_unix'=>time(),'live_account_session_and_process_fence'=>'PASS','site_runtime'=>$runtime['site_runtime'],'ddl_permitted'=>false]);
+            echo json_encode(['completion_preparation'=>'PASS','fence_retained'=>true,'migrations_repeated'=>false]).PHP_EOL;return 0;
+        }
         if($argv[1]==='--resume-workers'){
             if(file_exists($marker)||is_file($backend.'/storage/framework/down'))throw new RuntimeException('RELEASE_STILL_IN_MAINTENANCE');$file=$backup.'/postcheck-private.json';accountPrivate($file);$post=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);if(($post['release_postcheck']??'')!=='PASS'||($post['approved_commit']??null)!==trim((string)shell_exec('git -C /home/sulb-release rev-parse HEAD')))throw new RuntimeException('RELEASE_RESUME_SOURCE_BINDING');$book=$backup.'/worker-status-private.json';accountPrivate($book);$states=json_decode(file_get_contents($book),true,512,JSON_THROW_ON_ERROR);foreach($states as$unit=>$active)if($active===true){if(!in_array($unit,$release['write_fence_plan']['writer_units']??[],true))throw new RuntimeException('RELEASE_WRITER_UNIT_DRIFT');releaseOp(['systemctl','start',$unit],$log);}echo json_encode(['workers_resumed'=>true]).PHP_EOL;return 0;
         }
         if($argv[1]==='--verify-readiness'){
             $file=$backup.'/postcheck-private.json';accountPrivate($file);$post=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
             $head=trim((string)shell_exec('git -C /home/sulb-release rev-parse HEAD'));
-            if(($post['release_postcheck']??null)!=='PASS'||($post['approved_commit']??null)!==$head)throw new RuntimeException('RELEASE_POSTCHECK_REQUIRED_BEFORE_HTTP');
+            requireReleasePostcheckBinding($release,$backup,$post,$head);
             verifyReleaseFence($admin,$release);verifyReleaseProcessFence($release);
             if(($release['write_fence_plan']['writer_units']??null)!==[])throw new RuntimeException('RELEASE_SITE_WORKER_RESUME_REVIEW_REQUIRED');
             if(releaseService('sulb-frontend.service','ActiveState')!=='active'||releaseService('sulb-frontend.service','User')!=='mgye-sulb')throw new RuntimeException('RELEASE_FRONTEND_NOT_READY');
             $runtime=inspectReleaseSiteRuntime($release);
             $http=verifyReleaseHttpReadiness(static function(string $url,bool $backend):array{
-                $pipes=[];$command=['curl','--silent','--show-error','--max-time','30','--header','Accept: application/json','--header','Accept-Encoding: identity','--write-out',"\n%{http_code}",$url];
+                $pipes=[];$command=releaseReadinessHttpCommand($url,$backend);
                 $p=proc_open($command,[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes);if(!is_resource($p))throw new RuntimeException('RELEASE_HTTP_PROBE_FAILED');$body=stream_get_contents($pipes[1],1048577);fclose($pipes[1]);if(proc_close($p)!==0||strlen($body)>1048576||!preg_match('/\n([0-9]{3})$/D',$body,$match))throw new RuntimeException('RELEASE_HTTP_PROBE_FAILED');$status=(int)$match[1];$payload=$backend?json_decode(substr($body,0,-4),true):[];return ['status'=>$status,'message'=>$payload['message']??null];
             });
             verifyReleaseFence($admin,$release);verifyReleaseProcessFence($release);
@@ -36,7 +61,7 @@ function releaseFenceCli(array $argv):int {
         }
         if($argv[1]==='--release'){
             $ready=$backup.'/operational-readiness-private.json';accountPrivate($ready);requireReleaseOperationalProof(json_decode(file_get_contents($ready),true,512,JSON_THROW_ON_ERROR),trim((string)shell_exec('git -C /home/sulb-release rev-parse HEAD')),hash_file('sha256',$backup.'/postcheck-private.json'));
-            $file=$backup.'/postcheck-private.json';accountPrivate($file);$post=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);if(($post['approved_commit']??null)!==trim((string)shell_exec('git -C /home/sulb-release rev-parse HEAD')))throw new RuntimeException('RELEASE_POSTCHECK_SOURCE_BINDING');verifyReleaseFence($admin,$release);verifyReleaseProcessFence($release);$journal=$backup.'/account-lock-audit.json';accountPrivate($journal);$original=json_decode(file_get_contents($journal),true,512,JSON_THROW_ON_ERROR);if(count(array_filter($original['original']??[],fn($row)=>!$row['locked']))!==1)throw new RuntimeException('RELEASE_SINGLE_FINAL_UNLOCK_REQUIRED');
+            $file=$backup.'/postcheck-private.json';accountPrivate($file);$post=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);requireReleasePostcheckBinding($release,$backup,$post,trim((string)shell_exec('git -C /home/sulb-release rev-parse HEAD')));verifyReleaseFence($admin,$release);verifyReleaseProcessFence($release);$journal=$backup.'/account-lock-audit.json';accountPrivate($journal);$original=json_decode(file_get_contents($journal),true,512,JSON_THROW_ON_ERROR);if(count(array_filter($original['original']??[],fn($row)=>!$row['locked']))!==1)throw new RuntimeException('RELEASE_SINGLE_FINAL_UNLOCK_REQUIRED');
             $down=$backend.'/storage/framework/down';if(is_link($down)||!is_file($down)||realpath($down)!==$down)throw new RuntimeException('RELEASE_MAINTENANCE_FILE_REQUIRED');
             $saved=$backup.'/maintenance-down-private.json';if(is_file($saved)||!rename($down,$saved))throw new RuntimeException('RELEASE_MAINTENANCE_RETAIN_FAILED');
             $destination='/run/sulb-release-completed-'.bin2hex(random_bytes(8));
