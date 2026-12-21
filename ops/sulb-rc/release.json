@@ -1,16 +1,16 @@
 {
   "release_id": "sulb-complete-rc-20261027",
   "source_base": "db2b9d63ccda67aadaa0f49e087cc9e0137b42e7",
-  "release_decision": "NO-GO",
-  "deployment_authorized": false,
+  "release_decision": "GO",
+  "deployment_authorized": true,
   "production_deployment_owner_authorization": {
-    "authority": "Explicit owner authorization in the release conversation for the tested vendor repair and the exact observed vendor/lock digests",
-    "decision_date": "2026-12-11",
-    "qualified_commit": "04f1361e8a60dc3c57f25bdb936c07dd7b1a03b5",
-    "vendor_authorization_reference": "SULB-VENDOR-CONTENT-20261211-47d827e54d447d4b",
-    "scope": "Guarded --recover-postbackup continuation of sulb-release-backup.a744a4784d95555a: repair only qualified candidate vendor permissions, fresh encrypted backup and verified isolated restore, 18 approved ordered migrations, Backend and Frontend, and readiness before releasing the write fence",
-    "runtime_alias_and_safety_checks_required": true,
-    "write_fence_must_remain_on_failure": true
+    "authority": "Explicit system-owner authorization in the release conversation on 2026-12-21",
+    "qualified_commit": "73fceeec6648827d00084cd8c8f1b1a7b264b170",
+    "decision_date": "2026-12-21",
+    "scope": "Only guarded --complete-after-ddl for sulb-release-backup.5e10041ed1ab9325; verify the already deployed Backend/Frontend and live readiness, then end maintenance and release the fence through the official tool. No migration replay, additional backup or shared service operation.",
+    "write_fence_must_remain_on_failure": true,
+    "accepted_focused_ci": "https://github.com/mptech96/salb/actions/runs/50791213099",
+    "accepted_focused_ci_result": "PASS_PHP84_AND_PHP85"
   },
   "manifest_isolation_acceptance": {
     "source_commit": "67f7afd93704024c0b858a9b7a61dd1d4c332151",
@@ -1476,7 +1476,7 @@
     "tests_rerun_for_authorization": false
   },
   "post_ddl_completion": {
-    "authorized": false,
+    "authorized": true,
     "source_commit": "e5880a90a060277ea0bf68ef447d4c8081aad6a8",
     "backup_directory": "/home/mgye-api-sulb/sulb-release-backup.5e10041ed1ab9325",
     "postcheck_sha256": "07c992f2ecf5e9632f9265513d9e8b414647cb65abc950a7320c2911811d8c22",
@@ -1484,6 +1484,16 @@
     "scope": "Complete only the already copied, activated and postchecked release. No backup, migrations, application copy or shared service operations. Explicit approval of the corrected commit is required.",
     "observed_on": "2026-12-21",
     "api_readiness_probe": "https://api.sulb.mgye.tech/api/test",
-    "original_receipts_preserved": true
+    "original_receipts_preserved": true,
+    "owner_authorization_reference": "production_deployment_owner_authorization"
+  },
+  "prior_production_deployment_owner_authorization_e5880a90": {
+    "authority": "Explicit owner authorization in the release conversation for the tested vendor repair and the exact observed vendor/lock digests",
+    "decision_date": "2026-12-11",
+    "qualified_commit": "04f1361e8a60dc3c57f25bdb936c07dd7b1a03b5",
+    "vendor_authorization_reference": "SULB-VENDOR-CONTENT-20261211-47d827e54d447d4b",
+    "scope": "Guarded --recover-postbackup continuation of sulb-release-backup.a744a4784d95555a: repair only qualified candidate vendor permissions, fresh encrypted backup and verified isolated restore, 18 approved ordered migrations, Backend and Frontend, and readiness before releasing the write fence",
+    "runtime_alias_and_safety_checks_required": true,
+    "write_fence_must_remain_on_failure": true
   }
 }
