@@ -14,6 +14,16 @@ class HistorySafety(unittest.TestCase):
         with mock.patch.object(h.pathlib.Path,'read_text',return_value='{}'),mock.patch.object(h,'OwnedGroup') as group,contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(h.main(['--verify-reset-plan','unused']),78)
         group.assert_not_called();self.assertEqual(json.loads(out.getvalue())['reason'],'RELEASE_BACKUP_RESTORE_NOT_AUTHORIZED')
+    def test_reset_source_archive_includes_exact_reviewed_folder(self):
+        class Group:
+            def wrap(self,cmd):return cmd
+        source_root=pathlib.Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory(dir=FIX) as d:
+            # Use the real Git archive command, with no namespace/server or production access.
+            with mock.patch.object(h.b,'clean_env',return_value=None):
+                source=h.b.archive_source(source_root,pathlib.Path(d),Group(),include_reset=True)
+            self.assertTrue((source/'ops/sulb-reset/run-private-check.php').is_file())
+            self.assertFalse((source/'backend/.env').exists())
     def test_new_backfill_requires_two_decisions_before_any_resources(self):
         for policy in [{},{'legacy_allocation_accounting_approval':{'authorized':True}}]:
             with mock.patch.object(h.pathlib.Path,'read_text',return_value=json.dumps(policy)),mock.patch.object(h,'OwnedGroup') as group,contextlib.redirect_stdout(io.StringIO()) as out:

@@ -146,7 +146,7 @@ def main(argv):
         else:
             key=original/'snapshot.key' if mode=='--approved-backfill' else BASE/'sulb-history-keys'/(original.name[len('sulb-release-backup.') if mode in ['--verify-release-backup','--verify-reset-plan'] else len('sulb-history-ready-'):]+'.key')
             files={'snapshot.enc':original/'snapshot.enc','manifest-private.json':original/'manifest-private.json','snapshot.key':key}
-            if mode in ['--verify-release-backup','--verify-reset-plan']:
+            if mode=='--verify-release-backup':
                 files.update({name:original/name for name in ['backend.assets.enc','frontend.assets.enc']})
             if mode=='--approved-backfill':
                 policy=json.loads(pathlib.Path(__file__).with_name('release.json').read_text())
@@ -172,7 +172,8 @@ def main(argv):
             (group.path/'memory.max').write_text('805306368')
             if (group.path/'memory.max').read_text().strip()!='805306368':raise CheckBlocked('HISTORY_RESTORE_MEMORY_LIMIT_NOT_ENFORCED')
             group.controls['memory.max']='805306368'
-            source=b.archive_source(pathlib.Path(__file__).resolve().parents[2],work,group)
+            source=b.archive_source(pathlib.Path(__file__).resolve().parents[2],work,group,include_reset=mode=='--verify-reset-plan')
+            if mode=='--verify-reset-plan' and not (source/'ops/sulb-reset/run-private-check.php').is_file():raise CheckBlocked('RESET_REHEARSAL_SOURCE_REQUIRED')
             for name in ['composer-home','composer-cache']:(work/name).mkdir(mode=0o700)
             env=b.clean_env(work);env.update(COMPOSER_ALLOW_SUPERUSER='1',COMPOSER_HOME=str(work/'composer-home'),COMPOSER_CACHE_DIR=str(work/'composer-cache'),COMPOSER_MAX_PARALLEL_HTTP='2',COMPOSER_MAX_PARALLEL_PROCESSES='1')
             # The exact fresh-backup verifier uses PDO/sodium helpers and never bootstraps Laravel.

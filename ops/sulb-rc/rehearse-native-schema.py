@@ -40,10 +40,10 @@ def checked_capture(path):
     if counts!={'TABLE':111,'VIEW':0,'TRIGGER':0,'PROCEDURE':0,'FUNCTION':0,'EVENT':0}:raise CheckBlocked('REVIEWED_CAPTURE_COUNTS_CHANGED')
     return raw
 
-def archive_source(root,work,group):
+def archive_source(root,work,group,include_reset=False):
     target=work/'source';target.mkdir(mode=0o700)
     archive=work/'source.tar'
-    subprocess.run(group.wrap(['git','-c','safe.directory='+str(root),'-C',str(root),'archive','--output='+str(archive),'HEAD','backend','ops/sulb-rc','docs/erp-baseline/proposed-migrations']),check=True,timeout=120,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=clean_env(work))
+    subprocess.run(group.wrap(['git','-c','safe.directory='+str(root),'-C',str(root),'archive','--output='+str(archive),'HEAD','backend','ops/sulb-rc','docs/erp-baseline/proposed-migrations']+(['ops/sulb-reset'] if include_reset else [])),check=True,timeout=120,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=clean_env(work))
     with tarfile.open(archive) as tar:
         for member in tar.getmembers():
             parts=pathlib.PurePosixPath(member.name).parts
