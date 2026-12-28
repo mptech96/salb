@@ -1,0 +1,28 @@
+name: SULB reset preparation safety
+on:
+  push:
+    branches: [codex/sulb-complete-rc-20261027]
+    paths: ['ops/sulb-reset/**', 'ops/sulb-rc/history-stage.py', '.github/workflows/sulb-reset-preparation.yml']
+permissions:
+  contents: read
+jobs:
+  isolated-policy:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: |
+          php -l ops/sulb-reset/prepare.php
+          php -l ops/sulb-reset/plan.php
+          php -l ops/sulb-reset/policy.php
+          php -l ops/sulb-reset/run-private-check.php
+          php ops/sulb-reset/test-policy.php
+          python3 ops/sulb-rc/test-history-stage.py
