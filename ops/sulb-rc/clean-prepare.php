@@ -16,10 +16,15 @@ function cleanRun(array $cmd,string $log,?string $cwd=null):void {
         ['PATH'=>'/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C.UTF-8']);
     if(!is_resource($p)||proc_close($p)!==0)throw new RuntimeException('CLEAN_PRIVATE_COMMAND_FAILED');
 }
+function cleanSourceIncluded(string $rel):bool {
+    return !preg_match('#^(?:vendor|node_modules|\.next|storage|tests|bootstrap/cache)/#',$rel)
+        &&!preg_match('#^(?:public/(?:storage|uploads|\.well-known)|\.well-known)(?:/|$)#',$rel)
+        &&!preg_match('#(?:^|/)\.env[^/]*$#',$rel)&&$rel!=='next-env.d.ts';
+}
 function cleanHashes(string $root):array {
     $out=[];$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS));
     foreach($it as$f){$rel=str_replace('\\','/',substr($f->getPathname(),strlen($root)+1));
-        if(preg_match('#^(?:vendor|node_modules|\.next|storage|bootstrap/cache)/#',$rel)||preg_match('#(?:^|/)\.env[^/]*$#',$rel)||$rel==='next-env.d.ts')continue;
+        if(!cleanSourceIncluded($rel))continue;
         if($f->isLink())throw new RuntimeException('CLEAN_SOURCE_LINK_REVIEW_REQUIRED');
         if($f->isFile())$out[$rel]=hash_file('sha256',$f->getPathname());
     }ksort($out);return $out;

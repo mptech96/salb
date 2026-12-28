@@ -5,6 +5,8 @@ on:
     paths:
       - 'ops/sulb-rc/clean-prepare.php'
       - 'ops/sulb-rc/test-clean-prepare.php'
+      - 'ops/sulb-rc/clean-switch.php'
+      - 'ops/sulb-rc/test-clean-switch.php'
       - '.github/workflows/sulb-clean-preparation.yml'
 permissions:
   contents: read
@@ -25,3 +27,5 @@ jobs:
       - run: |
           php -l ops/sulb-rc/clean-prepare.php
           php ops/sulb-rc/test-clean-prepare.php
+          php -l ops/sulb-rc/clean-switch.php
+          php ops/sulb-rc/test-clean-switch.php
