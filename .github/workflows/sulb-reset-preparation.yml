@@ -24,5 +24,8 @@ jobs:
           php -l ops/sulb-reset/plan.php
           php -l ops/sulb-reset/policy.php
           php -l ops/sulb-reset/run-private-check.php
+          php -l ops/sulb-reset/inspect-current.php
+          php -l ops/sulb-reset/execute-production.php
+          php ops/sulb-reset/test-executor.php
           php ops/sulb-reset/test-policy.php
           python3 ops/sulb-rc/test-history-stage.py

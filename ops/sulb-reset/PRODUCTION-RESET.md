@@ -1,0 +1,13 @@
+# Owner-approved operational reset adapter
+
+The owner approved the exact 522 target rows from plan 8b5c195, declared them experimental, and required preservation of 1,142 remaining rows. The immutable plan is not edited or marked signed. The new executor records this explicit chat approval separately with its actual recording time and makes no signature claim.
+
+The live read-only check on VPS returned PASS: exact target PKs, target bytes, preserved bytes, all counts, schema and stored objects match the verified encrypted snapshot. No production change occurred during that check.
+
+`execute-production.php --execute-owner-approved REVIEW_DIR TOOL_COMMIT` is a root-only, pinned-clean-tool, single-attempt adapter. It validates the original snapshot, independent identity archive and actual isolated restore/rehearsal proofs. It reuses the reviewed account inventory, temporary A04 lock, A05 exclusive administrative channel and process/session drain checks. Unknown writers, changed grants, other administrative sessions or incomplete drain block execution. No shared service operations, DDL, queue restart, Composer or migration commands are included.
+
+After maintenance and a reset-only application fence, all table rows/gaps are locked in one InnoDB transaction. The exact scope and source bytes are checked again. Each ordered PK DELETE must affect one row. FK checks stay enabled. Counts, protected bytes and relationships are verified before COMMIT and again afterward. An error before commit rolls back; a postcommit error retains isolation and never restores an old database automatically. A started execution cannot be blindly repeated.
+
+The reset-only finalizer requires complete data/process/HTTP checks before archiving maintenance/fence evidence and restoring only the original A04 lock state. HTTP failure during final activation restores isolation. The preserved A06-A08 accounts remain locked. Existing counters, schema, stored objects, signed financial/writer evidence and backups remain unchanged.
+
+Focused callback tests cover explicit approval/scope binding, exact delete counts, row-count drift, transaction rollback, failed postchecks/commit, and final-release prerequisites. The original native Percona reset rehearsal already exercised the exact deletion DAG with all 53 restored triggers and FK checks, then rolled it back; it is not replayed here. Browser login and new invoice/voucher acceptance must be reported separately from byte-identical preservation of authentication data; neither is fabricated by this adapter. Attachments are not removed: the approved inventory contains zero linked operational attachment rows.
