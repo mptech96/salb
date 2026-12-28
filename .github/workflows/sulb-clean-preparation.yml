@@ -1,0 +1,27 @@
+name: SULB clean application preparation
+on:
+  push:
+    branches: [codex/sulb-complete-rc-20261027]
+    paths:
+      - 'ops/sulb-rc/clean-prepare.php'
+      - 'ops/sulb-rc/test-clean-prepare.php'
+      - '.github/workflows/sulb-clean-preparation.yml'
+permissions:
+  contents: read
+jobs:
+  preparation-only:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: |
+          php -l ops/sulb-rc/clean-prepare.php
+          php ops/sulb-rc/test-clean-prepare.php
