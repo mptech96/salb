@@ -4,6 +4,7 @@ const CLEAN_SOURCE_COMMIT='9d799a03eccfc05b70581fc61aa92f2cca05464e';
 const CLEAN_BASE='/home/sulb-release';
 const CLEAN_BACK='/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech';
 const CLEAN_FRONT='/home/mgye-sulb/htdocs/sulb.mgye.tech';
+function cleanRootToolEnvironment():array {return ['PATH'=>'/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C.UTF-8'];}
 function cleanPreparationPolicy(string $mode,string $commit,bool $fenced,bool $maintenance):void {
     if($mode!=='--prepare')throw new RuntimeException('CLEAN_PREPARATION_ONLY');
     if($commit!==CLEAN_SOURCE_COMMIT)throw new RuntimeException('CLEAN_SOURCE_COMMIT_REQUIRED');
@@ -13,7 +14,7 @@ function cleanRun(array $cmd,string $log,?string $cwd=null):void {
     // All output remains private. No shell interpolation, secrets in argv or production service commands.
     $p=proc_open(array_merge(['/usr/bin/timeout','--kill-after=30','3600'],$cmd),
         [0=>['file','/dev/null','r'],1=>['file',$log,'a'],2=>['file',$log,'a']],$pipes,$cwd,
-        ['PATH'=>'/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C.UTF-8']);
+        cleanRootToolEnvironment());
     if(!is_resource($p)||proc_close($p)!==0)throw new RuntimeException('CLEAN_PRIVATE_COMMAND_FAILED');
 }
 function cleanSourceIncluded(string $rel):bool {
@@ -60,7 +61,7 @@ function cleanFrontendProbe(array $runWeb,string $node,string $front,string $log
     $port=random_int(20000,45000);$socket=@stream_socket_server('tcp://127.0.0.1:'.$port,$errno,$error);
     if(!$socket)throw new RuntimeException('CLEAN_PRIVATE_PROBE_PORT_REQUIRED');fclose($socket);
     $p=proc_open(array_merge(['/usr/bin/timeout','--kill-after=5','120'],$runWeb,[$node.'/node',$front.'/node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',(string)$port]),
-        [0=>['file','/dev/null','r'],1=>['file',$log,'a'],2=>['file',$log,'a']],$pipes,$front,['PATH'=>'/usr/bin:/bin']);
+        [0=>['file','/dev/null','r'],1=>['file',$log,'a'],2=>['file',$log,'a']],$pipes,$front,cleanRootToolEnvironment());
     if(!is_resource($p))throw new RuntimeException('CLEAN_PRIVATE_FRONTEND_START_FAILED');
     try{$until=time()+60;$ctx=stream_context_create(['http'=>['timeout'=>2,'ignore_errors'=>true]]);$html=false;
         while(time()<$until){$html=@file_get_contents('http://127.0.0.1:'.$port.'/login',false,$ctx);if($html!==false&&str_contains($http_response_header[0]??'',' 200 '))break;if(!proc_get_status($p)['running'])break;sleep(1);}

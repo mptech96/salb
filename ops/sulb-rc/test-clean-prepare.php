@@ -16,4 +16,6 @@ $ok(str_contains($source,"historyCapture(")&&str_contains($source,"--verify-rele
 $ok(str_contains($source,"--no-scripts")&&str_contains($source,"--no-plugins")&&str_contains($source,"runuser"));
 $s=['uid'=>1003,'gid'=>1005,'mode'=>0100664,'nlink'=>1];cleanEnvSourcePolicy($s,1003,1005,true);$ok(true);
 foreach(['world'=>['mode'=>0100666],'wrong_group'=>['gid'=>999],'shared_group'=>[],'wrong_owner'=>['uid'=>999],'hardlink'=>['nlink'=>2]]as$case=>$changes){$bad=array_replace($s,$changes);$reject(fn()=>cleanEnvSourcePolicy($bad,1003,1005,$case!=='shared_group'),'CLEAN_PRIVATE_ENV_SOURCE_REQUIRED');}
+$ok(cleanRootToolEnvironment()['PATH']==='/usr/sbin:/usr/bin:/sbin:/bin');
+if(PHP_OS_FAMILY==='Linux'){$p=proc_open(['/bin/sh','-c','command -v runuser'],[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','w']],$pipes,null,cleanRootToolEnvironment());$path=trim(stream_get_contents($pipes[1]));fclose($pipes[1]);$ok(proc_close($p)===0&&preg_match('#^/(?:usr/)?sbin/runuser$#D',$path)===1);}
 echo "PASS $n clean preparation acceptance checks; production_connections=0\n";
