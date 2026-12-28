@@ -34,7 +34,7 @@ the post-DDL snapshot and checks configuration/tree drift. It retains the old co
 separately, replaces application code and only exact generated dependency/build
 directories, preserving existing `.env*`, storage, uploads, public/storage and ACME.
 This is a controlled replacement under the write fence, not an atomic multi-site
-filesystem transaction. Unmanaged files are not deleted. Shared PHP-FPM, Cron and
+filesystem transaction. The review pins every unmanaged source file by exact path and SHA-256. After verified old-code preservation, these files are retained again as private non-executable archives outside web roots and removed from live code only during the approved switch. Persistent files remain excluded and untouched. Changed, linked or unpreserved files block the switch. Each unsigned review is versioned by tool commit; prior reviews are retained unchanged. Shared PHP-FPM, Cron and
 Deal are never stopped or reloaded. Only SULB Frontend is restarted. The reviewed
 natural OPcache refresh policy and existing readiness/fence tools remain mandatory.
 
