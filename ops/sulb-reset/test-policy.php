@@ -3,6 +3,7 @@ require __DIR__.'/plan.php';require __DIR__.'/../sulb-rc/history-archive.php';$n
 $ok=function($x)use(&$n){if(!$x)throw new RuntimeException('RESET_TEST_'.$n);$n++;};
 $reject=function(callable $f,string $code)use($ok){try{$f();$ok(false);}catch(RuntimeException $e){$ok(str_starts_with($e->getMessage(),$code));}};
 foreach(['users','companies','branches','subscriptions','subscription_invoices','subscription_payments','roles','permissions','personal_access_tokens']as$t)$ok(resetClasses([$t])[$t]==='PRESERVE');
+foreach(['road_waybills','uom_document_snapshots','uom_processing_recipes','vouchers']as$t)$ok(resetClasses([$t])[$t]==='CLEAR_OPERATIONAL');
 $reject(fn()=>resetClasses(['unknown_future_table']),'RESET_UNCLASSIFIED_TABLE');
 $def=fn($cols)=>['ddl'=>'CREATE TABLE `fixture` ('.implode(',',array_map(fn($c)=>'`'.$c.'` bigint',$cols)).",\n PRIMARY KEY (`id`)\n) ENGINE=InnoDB",'columns'=>array_map(fn($c)=>['COLUMN_NAME'=>$c,'DATA_TYPE'=>'bigint','GENERATION_EXPRESSION'=>'','EXTRA'=>''],$cols)];
 $defs=['users'=>$def(['id','company_id']),'companies'=>$def(['id']),'customers'=>$def(['id','company_id']),'sales_invoices'=>$def(['id','customer_id','company_id'])];
