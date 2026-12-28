@@ -29,11 +29,24 @@ function cleanHashes(string $root):array {
         if($f->isFile())$out[$rel]=hash_file('sha256',$f->getPathname());
     }ksort($out);return $out;
 }
+function cleanEnvSourcePolicy(array $s,int $uid,int $gid,bool $exclusiveGroup):void {
+    if(($s['nlink']??0)!==1||!in_array($s['uid']??-1,[0,$uid],true)||(($s['mode']??0)&0002)!==0
+        ||((($s['mode']??0)&0020)!==0&&(($s['gid']??-1)!==$gid||!$exclusiveGroup)))throw new RuntimeException('CLEAN_PRIVATE_ENV_SOURCE_REQUIRED');
+}
+function cleanExclusiveSiteGroup(int $uid,int $gid):bool {
+    $g=posix_getgrgid($gid);if(!$g)return false;
+    foreach($g['members']as$name){$u=posix_getpwnam($name);if(!$u||!in_array($u['uid'],[0,$uid],true))return false;}
+    foreach(file('/etc/passwd',FILE_IGNORE_NEW_LINES)as$line){$parts=explode(':',$line);if(count($parts)>=4&&(int)$parts[3]===$gid&&!in_array((int)$parts[2],[0,$uid],true))return false;}return true;
+}
 function cleanEnvCopy(string $source,string $target,int $uid,int $gid):bool {
     if(!file_exists($source))return false;$st=lstat($source);
-    if(is_link($source)||!is_file($source)||realpath($source)!==$source||$st['nlink']!==1||($st['mode']&0022)!==0||!in_array($st['uid'],[0,$uid],true))throw new RuntimeException('CLEAN_PRIVATE_ENV_SOURCE_REQUIRED');
-    if(file_exists($target)||is_link($target))throw new RuntimeException('CLEAN_NEW_ENV_TARGET_REQUIRED');
-    if(!copy($source,$target)||!chown($target,$uid)||!chgrp($target,$gid)||!chmod($target,0600))throw new RuntimeException('CLEAN_PRIVATE_ENV_COPY_FAILED');return true;
+    if(is_link($source)||!is_file($source)||realpath($source)!==$source||$st['size']>1048576)throw new RuntimeException('CLEAN_PRIVATE_ENV_SOURCE_REQUIRED');
+    cleanEnvSourcePolicy($st,$uid,$gid,cleanExclusiveSiteGroup($uid,$gid));$bytes=file_get_contents($source);clearstatcache(true,$source);$after=lstat($source);
+    foreach(['dev','ino','uid','gid','mode','nlink','size']as$key)if($st[$key]!==$after[$key])throw new RuntimeException('CLEAN_ENV_SOURCE_CHANGED');
+    if(!hash_equals(hash('sha256',$bytes),hash_file('sha256',$source)))throw new RuntimeException('CLEAN_ENV_SOURCE_CHANGED');
+    if(file_exists($target)||is_link($target)){$t=lstat($target);if(is_link($target)||!is_file($target)||$t['nlink']!==1||($t['mode']&0077)!==0||!in_array($t['uid'],[0,$uid],true)||!hash_equals(hash('sha256',$bytes),hash_file('sha256',$target)))throw new RuntimeException('CLEAN_EXISTING_PRIVATE_ENV_MISMATCH');return true;}
+    $f=fopen($target,'xb');if(!$f)throw new RuntimeException('CLEAN_NEW_ENV_TARGET_REQUIRED');try{if(!chmod($target,0600)||fwrite($f,$bytes)!==strlen($bytes)||!fflush($f)||!fsync($f))throw new RuntimeException('CLEAN_PRIVATE_ENV_COPY_FAILED');}finally{fclose($f);}
+    if(!chown($target,$uid)||!chgrp($target,$gid))throw new RuntimeException('CLEAN_PRIVATE_ENV_COPY_FAILED');return true;
 }
 function cleanSeal(string $root,int $gid):void {
     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::SELF_FIRST);

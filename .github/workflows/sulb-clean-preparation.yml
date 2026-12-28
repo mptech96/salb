@@ -7,6 +7,7 @@ on:
       - 'ops/sulb-rc/test-clean-prepare.php'
       - 'ops/sulb-rc/clean-switch.php'
       - 'ops/sulb-rc/test-clean-switch.php'
+      - 'ops/sulb-rc/clean-build.php'
       - '.github/workflows/sulb-clean-preparation.yml'
 permissions:
   contents: read
@@ -29,3 +30,4 @@ jobs:
           php ops/sulb-rc/test-clean-prepare.php
           php -l ops/sulb-rc/clean-switch.php
           php ops/sulb-rc/test-clean-switch.php
+          php -l ops/sulb-rc/clean-build.php

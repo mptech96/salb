@@ -14,4 +14,6 @@ foreach(['migrate:fresh','migrate:reset','artisan up','ACCOUNT UNLOCK','--recove
 $ok(str_contains($source,'START TRANSACTION')===false&&str_contains($source,"SET SESSION TRANSACTION READ ONLY"));
 $ok(str_contains($source,"historyCapture(")&&str_contains($source,"--verify-release-backup")&&str_contains($source,"historyInventoryHash($"));
 $ok(str_contains($source,"--no-scripts")&&str_contains($source,"--no-plugins")&&str_contains($source,"runuser"));
+$s=['uid'=>1003,'gid'=>1005,'mode'=>0100664,'nlink'=>1];cleanEnvSourcePolicy($s,1003,1005,true);$ok(true);
+foreach(['world'=>['mode'=>0100666],'wrong_group'=>['gid'=>999],'shared_group'=>[],'wrong_owner'=>['uid'=>999],'hardlink'=>['nlink'=>2]]as$case=>$changes){$bad=array_replace($s,$changes);$reject(fn()=>cleanEnvSourcePolicy($bad,1003,1005,$case!=='shared_group'),'CLEAN_PRIVATE_ENV_SOURCE_REQUIRED');}
 echo "PASS $n clean preparation acceptance checks; production_connections=0\n";
