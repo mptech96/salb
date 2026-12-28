@@ -2,8 +2,8 @@
 require __DIR__.'/execute-production.php';require_once __DIR__.'/../sulb-rc/history-archive.php';$n=0;
 $ok=function($b)use(&$n){if(!$b)throw new RuntimeException('RESET_EXECUTOR_TEST_'.$n);$n++;};
 $reject=function(callable $f,string $code)use($ok){try{$f();$ok(false);}catch(RuntimeException $e){$ok(str_starts_with($e->getMessage(),$code));}};
-$a=['format'=>'SULB_OWNER_RESET_APPROVAL_V1','owner'=>'محمد معاذ','source'=>'EXPLICIT_OWNER_CHAT_APPROVAL','plan_sha256'=>RESET_APPROVED_PLAN_SHA,'delete_rows'=>522,'preserved_rows'=>1142,'experimental_no_real_transactions_attested'=>true,'signature_claimed'=>false];
-$ok(strlen(RESET_APPROVED_PLAN_SHA)===64);resetRequireApproval($a,RESET_APPROVED_PLAN_SHA);$ok(true);
+$a=['format'=>'SULB_OWNER_RESET_APPROVAL_V1','owner'=>'ظ…ط­ظ…ط¯ ظ…ط¹ط§ط°','source'=>'EXPLICIT_OWNER_CHAT_APPROVAL','plan_sha256'=>RESET_APPROVED_PLAN_SHA,'delete_rows'=>522,'preserved_rows'=>1142,'experimental_no_real_transactions_attested'=>true,'signature_claimed'=>false];
+$ok(strlen(RESET_APPROVED_PLAN_SHA)===64);$ok(str_split(RESET_APPROVED_PLAN_SHA,8)===['6e8d9bcd','c2118914','4e6952b5','6c5e650b','d00baa5a','4e364ba5','83fadfdd','3cb8cd3a']);resetRequireApproval($a,RESET_APPROVED_PLAN_SHA);$ok(true);
 foreach(['owner'=>'other','source'=>'UNSIGNED_TEMPLATE','plan_sha256'=>str_repeat('0',64),'delete_rows'=>523,'preserved_rows'=>1141,'experimental_no_real_transactions_attested'=>false,'signature_claimed'=>true]as$k=>$v){$b=$a;$b[$k]=$v;$reject(fn()=>resetRequireApproval($b,RESET_APPROVED_PLAN_SHA),'RESET_EXACT_OWNER_APPROVAL_REQUIRED');}
 $reject(fn()=>resetRequireApproval($a,str_repeat('0',64)),'RESET_EXACT_OWNER_APPROVAL_REQUIRED');
 $plan=['delete_rows'=>522,'ordered_deletes'=>array_fill(0,522,['table'=>'customers','key'=>['id'=>'fixture']])];$events=[];$count=0;
