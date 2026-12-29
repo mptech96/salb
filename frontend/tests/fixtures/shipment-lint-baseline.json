@@ -1,0 +1,14 @@
+{
+  "source_commit": "ac85c56d2f8022eb11c2ff3bd8a3e4c11d83a692",
+  "emitted_handler_sha256": {
+    "startAllocation": "d0f8771def97a4e344e5bd0293edfe970b2ec8912e311839ba800b1e0aafee61",
+    "saveAllocation": "fda82861a41068232e17c1b1bc42767b7b0999a2f119180c7967d1042cdeefc4",
+    "editCurrent": "852fb43a92e699ce5e2dce8e5edbbc4233ad2ae04c5b2fd5884d086017414841",
+    "saveShipment": "ccfdc586b1be7eb01d7e77e1f516d05f5fdebb569ec5ffe33a73f53c8671a484",
+    "ready": "3a32ae276a208607dc4baa38ad7d1886eac471e7c90392aa7e0835e02a997caa",
+    "reopen": "f6da9fb3e67329535679b723d60d84d05963f670eba9eb049d2f455372fea760",
+    "startCost": "cc0f93d15bdab7011b9ef00d605e83aba2589b7c259ade61b546f7c2e97036e7",
+    "saveCost": "531ac3f30eff1ade83be985d4f132875c2c463d756bc56a2126ba6173a771a38",
+    "deleteCost": "e8632384ee7d1e9fdcd9e230dd6487f10d375788ae586da32c846a940038c55a"
+  }
+}

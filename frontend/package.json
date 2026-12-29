@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:shipment-transport": "node --test tests/shipment-transport.test.mjs"
+    "test:shipment-transport": "node --test tests/shipment-transport.test.mjs",
+    "test:shipment-lint": "node --test tests/shipment-transport.test.mjs tests/shipment-lint-parity.test.mjs"
   },
   "dependencies": {
     "axios": "^1.17.0",
