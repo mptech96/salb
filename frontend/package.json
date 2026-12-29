@@ -8,7 +8,8 @@
     "dev:memory": "next dev --webpack --disable-source-maps",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:shipment-transport": "node --test tests/shipment-transport.test.mjs"
   },
   "dependencies": {
     "axios": "^1.17.0",
@@ -23,6 +24,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
+    "jsdom": "26.1.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
