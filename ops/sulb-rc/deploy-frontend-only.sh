@@ -52,6 +52,8 @@ main(){
  UID_WEB=$(id -u mgye-sulb); GID_WEB=$(id -g mgye-sulb); HOME_WEB=$(getent passwd mgye-sulb | cut -d: -f6)
  [[ $HOME_WEB == "$ROOT" && $(stat -c %d "$LIVE") == "$(stat -c %d "$ROOT")" ]]
  [[ -d $LIVE/.next && ! -L $LIVE/.next ]]
+ STEP=DISK_HEADROOM
+ python3 -c 'import shutil,sys;sys.exit(0 if shutil.disk_usage("/home").free>=4294967296 else 78)'
  git -C "$REPO" cat-file -e "$SOURCE^{commit}"
  WORK=$(mktemp -d "$ROOT/sulb-ui-deploy.XXXXXXXXXXXX"); chmod 0710 "$WORK"; chgrp "$GID_WEB" "$WORK"
  cp -- "${BASH_SOURCE[0]}" "$HELPER" "$WORK/"; chmod 0600 "$WORK"/deploy-frontend-only.sh "$WORK"/frontend-release-files.py
@@ -89,10 +91,12 @@ main(){
  python3 "$HELPER" check "$WORK" "$LIVE"
  cat "$LIVE/.next/BUILD_ID" > "$WORK/deployed-build-id.txt"
  printf '%s\n' "$SOURCE" > "$WORK/deployed-commit.txt"; chmod 0700 "$WORK"; OK=1
+ printf 'rollback_command=bash %q --rollback %q\n' "$WORK/deploy-frontend-only.sh" "$WORK"
  printf 'frontend_deploy=PASS\nsource_commit=%s\nfrontend_http=200\napi_readonly_http=200\ncompiled_quick_add=VERIFIED\nrollback_directory=%s/previous\nprivate_evidence=%s\ndatabase_operations=0\n' "$SOURCE" "$WORK" "$WORK"
 }
 rollback_main(){
  [[ $EUID == 0 && $# == 2 && $1 == --rollback && $2 =~ ^/home/mgye-sulb/sulb-ui-deploy\.[a-zA-Z0-9]{12}$ ]] || { echo UI_REVIEWED_ROLLBACK_PATH_REQUIRED; exit 78; }
+ [[ ! -L $LIVE && $(realpath -e "$LIVE") == "$LIVE" ]] || { echo UI_CANONICAL_DOMAIN_PATH_REQUIRED; exit 78; }
  WORK=$2; [[ $(realpath -e "$WORK") == "$WORK" && $(stat -c %u "$WORK") == 0 && $(stat -c %a "$WORK") == 700 ]]
  [[ -d $WORK/previous && ! -L $WORK/previous && $(cat "$WORK/deployed-commit.txt") == "$SOURCE" ]]
  [[ $(cat "$LIVE/.next/BUILD_ID") == "$(cat "$WORK/deployed-build-id.txt")" ]]
