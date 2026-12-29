@@ -68,6 +68,31 @@ class PosixPolicy(unittest.TestCase):
   self.assertTrue(mod.private_env_stat(S(st_uid=0,st_gid=1005,st_mode=0o640),1005,1005))
   for mode in (0o600,0o640,0o644):self.assertTrue(mod.private_env_stat(S(st_uid=0,st_gid=99,st_mode=mode),1005,1005))
   for s in [S(st_uid=0,st_gid=1005,st_mode=0o666),S(st_uid=0,st_gid=1005,st_mode=0o660),S(st_uid=99,st_gid=1005,st_mode=0o600)]:self.assertFalse(mod.private_env_stat(s,1005,1005))
+class EnvRepair(unittest.TestCase):
+ def test_exact_664_repair_keeps_bytes_and_owner(self):
+  from types import SimpleNamespace as S
+  with tempfile.TemporaryDirectory() as tmp:
+   p=pathlib.Path(tmp).resolve()/'.env.production';p.write_bytes(b'fixture-only')
+   original=p.stat();before=S(st_mode=0o100664,st_nlink=1,st_uid=0,st_gid=1005,st_dev=original.st_dev,st_ino=original.st_ino)
+   after=S(**{**vars(before),'st_mode':0o100644})
+   with patch.object(os,'O_NOFOLLOW',getattr(os,'O_NOFOLLOW',0),create=True),patch.object(os,'O_NONBLOCK',getattr(os,'O_NONBLOCK',0),create=True),patch.object(os,'fstat',side_effect=[before,after]),patch.object(os,'fchmod',create=True) as chmod:
+    result=mod.repair_env_source(p,1005,1005,mod.digest(p));chmod.assert_called_once();self.assertEqual(chmod.call_args.args[1],0o644)
+   self.assertTrue(result['content_unchanged']);self.assertEqual(p.read_bytes(),b'fixture-only')
+ def test_foreign_owner_or_group_or_wrong_mode_never_chmod(self):
+  from types import SimpleNamespace as S
+  with tempfile.TemporaryDirectory() as tmp:
+   p=pathlib.Path(tmp).resolve()/'.env.production';p.write_bytes(b'fixture-only')
+   for uid,gid,mode,links in [(99,1005,0o100664,1),(0,99,0o100664,1),(0,1005,0o100666,1),(0,1005,0o100664,2)]:
+    with patch.object(os,'O_NOFOLLOW',getattr(os,'O_NOFOLLOW',0),create=True),patch.object(os,'O_NONBLOCK',getattr(os,'O_NONBLOCK',0),create=True),patch.object(os,'fstat',return_value=S(st_mode=mode,st_nlink=links,st_uid=uid,st_gid=gid)),patch.object(os,'fchmod',create=True) as chmod:
+     with self.assertRaisesRegex(RuntimeError,'UI_ENV_REPAIR_SCOPE_REQUIRED'):mod.repair_env_source(p,1005,1005,mod.digest(p))
+     chmod.assert_not_called()
+ def test_changed_content_never_chmod(self):
+  from types import SimpleNamespace as S
+  with tempfile.TemporaryDirectory() as tmp:
+   p=pathlib.Path(tmp).resolve()/'.env.production';p.write_bytes(b'fixture-only')
+   with patch.object(os,'O_NOFOLLOW',getattr(os,'O_NOFOLLOW',0),create=True),patch.object(os,'O_NONBLOCK',getattr(os,'O_NONBLOCK',0),create=True),patch.object(os,'fstat',return_value=S(st_mode=0o100664,st_nlink=1,st_uid=0,st_gid=1005)),patch.object(os,'fchmod',create=True) as chmod:
+    with self.assertRaisesRegex(RuntimeError,'UI_ENV_CONTENT_CHANGED'):mod.repair_env_source(p,1005,1005,'0'*64)
+    chmod.assert_not_called()
 class Shell(unittest.TestCase):
  def run_shell(self,body):
   source=(BASE/'deploy-frontend-only.sh').resolve().as_posix();return subprocess.run([BASH,'-c',f'source "{source}"\n'+body],capture_output=True,text=True)

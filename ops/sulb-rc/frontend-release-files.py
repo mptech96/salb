@@ -24,16 +24,43 @@ def private_env_stat(s,uid,gid):
     # Never modify the original. Reject foreign owners and non-owner writers.
     return s.st_uid in (0,uid) and not s.st_mode&0o022
 
-def require_env_source(p,uid,gid):
+def repair_env_source(p,uid,gid,expected):
+    # Only the reported 0664 case, in this canonical domain root. Never follow
+    # links, change owner/content, or accept a foreign owner/group.
+    if p.parent.resolve()!=p.parent or p.resolve()!=p:
+        raise RuntimeError('UI_ENV_CANONICAL_PATH_REQUIRED:'+p.name)
+    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        before=os.fstat(fd)
+        if (not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or
+            before.st_uid not in (0,uid) or before.st_gid not in (0,gid) or
+            stat.S_IMODE(before.st_mode)!=0o664):
+            raise RuntimeError('UI_ENV_REPAIR_SCOPE_REQUIRED:'+p.name)
+        with os.fdopen(os.dup(fd),'rb') as stream:
+            if hashlib.sha256(stream.read()).hexdigest()!=expected:
+                raise RuntimeError('UI_ENV_CONTENT_CHANGED:'+p.name)
+        os.fchmod(fd,0o644)  # Remove group write only; retain old runtime readability.
+        after=os.fstat(fd);current=p.lstat()
+        if ((after.st_dev,after.st_ino)!=(current.st_dev,current.st_ino) or
+            after.st_uid!=before.st_uid or after.st_gid!=before.st_gid or
+            after.st_nlink!=1 or stat.S_IMODE(after.st_mode)!=0o644 or digest(p)!=expected):
+            raise RuntimeError('UI_ENV_REPAIR_VERIFY_FAILED:'+p.name)
+    finally:os.close(fd)
+    return {'file':p.name,'before_mode':'0664','after_mode':'0644','content_unchanged':True}
+
+def require_env_source(p,uid,gid,expected):
     s=p.lstat()
     if not private_env_stat(s,uid,gid):
+        if stat.S_IMODE(s.st_mode)==0o664:
+            return repair_env_source(p,uid,gid,expected)
         raise RuntimeError('UI_ENV_SOURCE_UNTRUSTED:'+p.name+':mode='+oct(stat.S_IMODE(s.st_mode)))
+    return None
 
 def stage(repo,commit,live,work,uid,gid):
     candidate=work/'candidate'
     expected=files(candidate)
     original=files(live,('node_modules','.next','.git'))
-    persistent={}
+    persistent={};env_repairs=[]
     for rel,sha in original.items():
         if rel in expected:
             # App source changes are expected; public assets are unchanged by this patch.
@@ -42,15 +69,16 @@ def stage(repo,commit,live,work,uid,gid):
         if rel in ('next-env.d.ts','tsconfig.tsbuildinfo','AGENTS.md') or rel.startswith(('tests/','docs/')):continue
         if rel.startswith('.env') and '/' not in rel:
             p=live/rel
-            require_env_source(p,uid,gid)
+            repair=require_env_source(p,uid,gid,sha)
+            if repair:env_repairs.append(repair)
         elif not rel.startswith(('public/','.well-known/')):raise RuntimeError('UI_UNMANAGED_PATH_REVIEW_REQUIRED:'+rel)
         p=candidate/rel;p.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(live/rel,p);os.chown(p,uid,gid)
         if rel.startswith('.env'):p.chmod(0o600)
         persistent[rel]=sha
     envs=[r for r in persistent if r.startswith('.env')]
     if not envs:raise RuntimeError('UI_EXISTING_PRODUCTION_ENV_REQUIRED')
-    # Never print the private environment. The explicit build URL is fixed by the approved rollout.
-    data={'commit':commit,'source':expected,'original_source':original,'persistent':persistent,'old_build_id':(live/'.next/BUILD_ID').read_text().strip()}
+    # Never print private environment contents; Next uses the preserved files.
+    data={'env_permission_repairs':env_repairs,'commit':commit,'source':expected,'original_source':original,'persistent':persistent,'old_build_id':(live/'.next/BUILD_ID').read_text().strip()}
     (work/'files-private.json').write_text(json.dumps(data));(work/'files-private.json').chmod(0o600)
     for p in [candidate,*candidate.rglob('*')]:
         if p.is_symlink():raise RuntimeError('UI_CANDIDATE_LINK_FORBIDDEN')
