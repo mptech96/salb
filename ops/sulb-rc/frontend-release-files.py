@@ -19,7 +19,15 @@ def files(root,skip=()):
     return out
 
 def private_env_stat(s,uid,gid):
-    return s.st_uid in (0,uid) and not s.st_mode&0o007 and not s.st_mode&0o020 and not (s.st_mode&0o070 and s.st_gid not in (0,gid))
+    # Existing CloudPanel env files may be 0644. Reading them as root is not
+    # publication: copy exact bytes into the private candidate and seal to 0640.
+    # Never modify the original. Reject foreign owners and non-owner writers.
+    return s.st_uid in (0,uid) and not s.st_mode&0o022
+
+def require_env_source(p,uid,gid):
+    s=p.lstat()
+    if not private_env_stat(s,uid,gid):
+        raise RuntimeError('UI_ENV_SOURCE_UNTRUSTED:'+p.name+':mode='+oct(stat.S_IMODE(s.st_mode)))
 
 def stage(repo,commit,live,work,uid,gid):
     candidate=work/'candidate'
@@ -33,8 +41,8 @@ def stage(repo,commit,live,work,uid,gid):
             continue
         if rel in ('next-env.d.ts','tsconfig.tsbuildinfo','AGENTS.md') or rel.startswith(('tests/','docs/')):continue
         if rel.startswith('.env') and '/' not in rel:
-            p=live/rel;s=p.stat()
-            if not private_env_stat(s,uid,gid):raise RuntimeError('UI_PRIVATE_ENV_REQUIRED')
+            p=live/rel
+            require_env_source(p,uid,gid)
         elif not rel.startswith(('public/','.well-known/')):raise RuntimeError('UI_UNMANAGED_PATH_REVIEW_REQUIRED:'+rel)
         p=candidate/rel;p.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(live/rel,p);os.chown(p,uid,gid)
         if rel.startswith('.env'):p.chmod(0o600)

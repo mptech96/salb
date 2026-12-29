@@ -19,6 +19,16 @@ class Files(unittest.TestCase):
  def test_persistent_env_and_uploads_preserved(self):
   (self.live/'public/uploads').mkdir();(self.live/'public/uploads/x.txt').write_text('fixture attachment');self.stage();mod.check(self.work,self.candidate)
   self.assertEqual((self.candidate/'.env.production').read_text(),'FIXTURE=not-a-secret');self.assertEqual((self.candidate/'public/uploads/x.txt').read_text(),'fixture attachment')
+ def test_readable_existing_env_is_copied_privately_without_mutating_source(self):
+  from types import SimpleNamespace as S
+  with patch.object(mod,'private_env_stat',wraps=mod.private_env_stat) if os.name!='nt' else patch.object(mod,'private_env_stat',return_value=True):
+   p=self.live/'.env.production';p.chmod(0o644);before=p.read_bytes();before_mode=p.stat().st_mode
+   self.stage();self.assertEqual(p.read_bytes(),before);self.assertEqual(p.stat().st_mode,before_mode)
+   self.assertEqual((self.candidate/'.env.production').read_bytes(),before)
+   if os.name!='nt':self.assertEqual((self.candidate/'.env.production').stat().st_mode&0o777,0o600)
+ def test_env_error_is_actionable_without_contents(self):
+  with patch.object(mod,'private_env_stat',return_value=False):
+   with self.assertRaisesRegex(RuntimeError,r'UI_ENV_SOURCE_UNTRUSTED:\.env.production:mode='):self.stage()
  def test_unknown_file_blocks_before_switch(self):
   (self.live/'unreviewed.php').write_text('fixture')
   with self.assertRaisesRegex(RuntimeError,'UI_UNMANAGED_PATH'):self.stage()
@@ -56,7 +66,8 @@ class PosixPolicy(unittest.TestCase):
  def test_env_modes_fail_closed(self):
   from types import SimpleNamespace as S
   self.assertTrue(mod.private_env_stat(S(st_uid=0,st_gid=1005,st_mode=0o640),1005,1005))
-  for s in [S(st_uid=0,st_gid=1005,st_mode=0o644),S(st_uid=0,st_gid=1005,st_mode=0o660),S(st_uid=99,st_gid=1005,st_mode=0o600),S(st_uid=0,st_gid=99,st_mode=0o640)]:self.assertFalse(mod.private_env_stat(s,1005,1005))
+  for mode in (0o600,0o640,0o644):self.assertTrue(mod.private_env_stat(S(st_uid=0,st_gid=99,st_mode=mode),1005,1005))
+  for s in [S(st_uid=0,st_gid=1005,st_mode=0o666),S(st_uid=0,st_gid=1005,st_mode=0o660),S(st_uid=99,st_gid=1005,st_mode=0o600)]:self.assertFalse(mod.private_env_stat(s,1005,1005))
 class Shell(unittest.TestCase):
  def run_shell(self,body):
   source=(BASE/'deploy-frontend-only.sh').resolve().as_posix();return subprocess.run([BASH,'-c',f'source "{source}"\n'+body],capture_output=True,text=True)

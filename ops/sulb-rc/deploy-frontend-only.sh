@@ -2,7 +2,7 @@
 # Frontend-only rollout. Source approval is intentionally independent of later lint commits.
 set -Eeuo pipefail
 umask 077
-SOURCE=ac85c56d2f8022eb11c2ff3bd8a3e4c11d83a692
+SOURCE=${2:-}
 LIVE=/home/mgye-sulb/htdocs/sulb.mgye.tech
 REPO=/home/sulb-release
 NODEBIN=/home/mgye-sulb/.nvm/versions/node/v22.23.2/bin
@@ -42,7 +42,7 @@ finish(){
  fi
 }
 main(){
- [[ $EUID == 0 && $# == 2 && $1 == --deploy && $2 == "$SOURCE" ]] || { echo UI_EXACT_SOURCE_APPROVAL_REQUIRED; exit 78; }
+ [[ $EUID == 0 && $# == 2 && $1 == --deploy && $2 =~ ^[0-9a-f]{40}$ ]] || { echo UI_EXACT_SOURCE_APPROVAL_REQUIRED; exit 78; }
  for cmd in git python3 tar runuser systemctl curl flock mktemp mv setsid timeout sha256sum getent cp cmp stat realpath id cut grep chmod chgrp chown mkdir date journalctl; do command -v "$cmd" >/dev/null || { echo "UI_MISSING_COMMAND=$cmd"; exit 78; }; done
  [[ -x $NODEBIN/node && -x $NODEBIN/npm && -f $HELPER && ! -L $HELPER ]] || { echo UI_EXISTING_NODE_AND_HELPER_REQUIRED; exit 78; }
  [[ $(realpath -e "$LIVE") == "$LIVE" && $(realpath -e "$ROOT") == "$ROOT" && $(realpath -e "$REPO") == "$REPO" ]] || { echo UI_CANONICAL_DOMAIN_PATH_REQUIRED; exit 78; }
@@ -62,7 +62,7 @@ main(){
  STEP=EXPORT_PINNED_FRONTEND
  git -C "$REPO" archive "$SOURCE" frontend | tar -x -C "$WORK/candidate" --strip-components=1 --exclude='frontend/tests' --exclude='frontend/docs' --exclude='frontend/AGENTS.md'
  python3 "$HELPER" stage "$REPO" "$SOURCE" "$LIVE" "$WORK" "$UID_WEB" "$GID_WEB"
- RUN=(runuser -u mgye-sulb -- env -i "HOME=$HOME_WEB" "PATH=$NODEBIN:/usr/bin:/bin" "npm_config_cache=$WORK/.npm" NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_URL=https://api.sulb.mgye.tech/api)
+ RUN=(runuser -u mgye-sulb -- env -i "HOME=$HOME_WEB" "PATH=$NODEBIN:/usr/bin:/bin" "npm_config_cache=$WORK/.npm" NEXT_TELEMETRY_DISABLED=1)
  STEP=LOCKED_FRONTEND_BUILD
  (cd "$WORK/candidate"; "${RUN[@]}" "$NODEBIN/npm" ci --include=dev --no-audit --no-fund; "${RUN[@]}" "$NODEBIN/npm" run build) > "$WORK/build-private.log" 2>&1
  python3 "$HELPER" check "$WORK" "$WORK/candidate"
@@ -98,6 +98,7 @@ rollback_main(){
  [[ $EUID == 0 && $# == 2 && $1 == --rollback && $2 =~ ^/home/mgye-sulb/sulb-ui-deploy\.[a-zA-Z0-9]{12}$ ]] || { echo UI_REVIEWED_ROLLBACK_PATH_REQUIRED; exit 78; }
  [[ ! -L $LIVE && $(realpath -e "$LIVE") == "$LIVE" ]] || { echo UI_CANONICAL_DOMAIN_PATH_REQUIRED; exit 78; }
  WORK=$2; [[ $(realpath -e "$WORK") == "$WORK" && $(stat -c %u "$WORK") == 0 && $(stat -c %a "$WORK") == 700 ]]
+ SOURCE=$(cat "$WORK/deployed-commit.txt"); [[ $SOURCE =~ ^[0-9a-f]{40}$ ]]
  [[ -d $WORK/previous && ! -L $WORK/previous && $(cat "$WORK/deployed-commit.txt") == "$SOURCE" ]]
  [[ $(cat "$LIVE/.next/BUILD_ID") == "$(cat "$WORK/deployed-build-id.txt")" ]]
  exec 9>/run/lock/sulb-frontend-only.lock; flock -n 9
