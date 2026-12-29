@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 const compiled = ts.transpileModule(readFileSync(new URL('../lib/invoice-uom.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-const module = { exports: {} };
-new Function('exports', 'module', compiled)(module.exports, module);
-const { operationalInvoiceLine, storedInvoiceLine, lineQuantityText, lineUnitPrice } = module.exports;
+const compiledModule = { exports: {} };
+new Function('exports', 'module', compiled)(compiledModule.exports, compiledModule);
+const { operationalInvoiceLine, storedInvoiceLine, lineQuantityText, lineUnitPrice } = compiledModule.exports;
 
 test('operational invoice payload retains six-decimal strings and omits client base calculations', () => {
   const input = { item_id: '7', quantity: '0.123456', unit_code: 'CARTON', unit_price: '123.456789', qty_kg: '999', base_quantity: '999', unit_factor_to_base: '999', discount_amount: '0', vat_percent: '' };

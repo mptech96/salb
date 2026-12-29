@@ -2,24 +2,24 @@
 
 import { ReactNode } from "react";
 
-interface Column {
+interface Column<T extends object> {
   key: string;
   title: string;
   width?: string;
-  render?: (row: any) => ReactNode;
+  render?: (row: T) => ReactNode;
 }
 
-interface Props {
-  columns: Column[];
-  rows: any[];
+interface Props<T extends object> {
+  columns: Column<T>[];
+  rows: T[];
   emptyText?: string;
 }
 
-export default function ERPTable({
+export default function ERPTable<T extends object>({
   columns,
   rows,
   emptyText = "لا توجد بيانات",
-}: Props) {
+}: Props<T>) {
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
 
@@ -76,7 +76,7 @@ export default function ERPTable({
                     key={c.key}
                     className="px-5 py-4 text-sm"
                   >
-                    {c.render ? c.render(row) : row[c.key]}
+                    {c.render ? c.render(row) : (row as Record<string,ReactNode>)[c.key]}
                   </td>
 
                 ))}

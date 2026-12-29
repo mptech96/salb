@@ -9,10 +9,10 @@ function harness(fail=false){
  const hooks={...React,useState(initial){const i=cursor++;if(!(i in states))states[i]=initial;return[states[i],v=>states[i]=v];}};
  const data={notice:'المتبقي غير مثبت',driver:{driver_name:'Synthetic'},costs:{data:[{id:1,shipment_number:'SHIP-1',type_name:'نقل',amount:'1000',entry_date:'2026-03-02',journal_entry_id:2,evidence_status:'A_VERIFIED_ORIGINAL',category:'C_HISTORICAL_PAYMENT_UNKNOWN',original_account:{account_code:'210',account_name:'مستحقات'}}],current_page:1,last_page:2,per_page:25,total:26},totals:{original_liabilities:'26000',total:26},reconciliation:[]};
  const api={get:async(url,options)=>{calls.push({url,options});if(fail)throw Error('HTTP 403');return{data:{data:url.endsWith('-entities')?[{id:3,driver_name:'Synthetic'}]:data}};}};
- const module={exports:{}};
+ const compiledModule={exports:{}};
  const compiled=ts.transpileModule(fs.readFileSync(new URL('../components/finance/DriverShipmentStatement.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- new Function('require','module','exports',compiled)(n=>n==='react'?hooks:n==='react/jsx-runtime'?require(n):n==='@/app/api'?{default:api,__esModule:true}:{default:()=>null,__esModule:true},module,module.exports);
- return{calls,render(){cursor=0;return module.exports.default();}};
+ new Function('require','module','exports',compiled)(n=>n==='react'?hooks:n==='react/jsx-runtime'?require(n):n==='@/app/api'?{default:api,__esModule:true}:{default:()=>null,__esModule:true},compiledModule,compiledModule.exports);
+ return{calls,render(){cursor=0;return compiledModule.exports.default();}};
 }
 function find(node,predicate){if(!node||typeof node!=='object')return;if(Array.isArray(node)){for(const c of node){const v=find(c,predicate);if(v)return v;}return;}if(predicate(node))return node;return find(node.props?.children,predicate);}
 test('read-only report preserves unknown payment and requests server pagination/search',async()=>{

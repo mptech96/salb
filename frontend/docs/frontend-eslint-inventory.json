@@ -1,0 +1,6588 @@
+{
+  "scope": "Full Frontend source and tests; generated .next and .next-qa-uom output excluded, no ESLint rule disabled",
+  "production_source": "ac85c56d2f8022eb11c2ff3bd8a3e4c11d83a692",
+  "prior_cleanup": "c924540bd9640a490a191d2c6d42c8dcf884a12c",
+  "before_this_batch": {
+    "errors": 920,
+    "warnings": 60,
+    "files": 187
+  },
+  "after_this_batch": {
+    "errors": 890,
+    "warnings": 55,
+    "files": 188
+  },
+  "full_lint": "FAIL",
+  "new_diagnostics_by_file_rule_severity": 0,
+  "remaining_actions": {
+    "@typescript-eslint/no-explicit-any": "Specify actual API / document / component types; do not replace with a permissive alias or invented contract.",
+    "react-hooks/set-state-in-effect": "Review initialization/reset timing and event vs effect ownership, with lifecycle acceptance tests. Do not defer state updates to timers just to silence the rule.",
+    "react-hooks/exhaustive-deps": "Review stale closures and request restart/cancellation behavior before changing dependencies.",
+    "react-hooks/immutability": "Review payroll loader declaration and effect lifecycle together; do not change request timing mechanically.",
+    "@typescript-eslint/no-unused-vars": "Review unused state/derived calculations; preserve hook ordering and intentional payload field omission (commercial-uom).",
+    "@typescript-eslint/no-unsafe-function-type": "Type opening-balance update/delete setters against their actual row contracts.",
+    "@next/next/no-img-element": "Review dynamic logo/document/print images against Next Image sizing and URL policy; preserve printed output.",
+    "jsx-a11y/alt-text": "Provide an appropriate label for floating document images after confirming whether each is decorative or informative."
+  },
+  "files": [
+    {
+      "file": "app/accounting-integrity/page.tsx",
+      "errors": 4,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 3,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 6,
+          "column": 80,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 290,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 400,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 2298,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/accounting-reports/page.tsx",
+      "errors": 13,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 12,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 11,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 79,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 122,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 78,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 119,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 282,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 37,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 27,
+          "column": 337,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 67,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 79,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 261,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/accounting/page.tsx",
+      "errors": 3,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 3
+      },
+      "diagnostics": [
+        {
+          "line": 7,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 9,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 9,
+          "column": 85,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/accounts/AccountForm.tsx",
+      "errors": 9,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 9
+      },
+      "diagnostics": [
+        {
+          "line": 8,
+          "column": 84,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 80,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 80,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 47,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 48,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 56,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 64,
+          "column": 75,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/accounts/page.tsx",
+      "errors": 6,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 6
+      },
+      "diagnostics": [
+        {
+          "line": 30,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 34,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 34,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 44,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 69,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 118,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/audit-logs/page.tsx",
+      "errors": 4,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 3,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 7,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 33,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 201,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/branches/page.tsx",
+      "errors": 7,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 6,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 11,
+          "column": 599,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 70,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 416,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 42,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 42,
+          "column": 37,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 47,
+          "column": 997,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 48,
+          "column": 526,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/commercial-returns/page.tsx",
+      "errors": 28,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 27,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 5,
+          "column": 14,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 118,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 153,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 188,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 227,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 7,
+          "column": 256,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 7,
+          "column": 370,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 7,
+          "column": 382,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 9,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 9,
+          "column": 58,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 9,
+          "column": 250,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 9,
+          "column": 339,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 9,
+          "column": 380,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 9,
+          "column": 427,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 10,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 10,
+          "column": 45,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 10,
+          "column": 79,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 63,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 105,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 614,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 12,
+          "column": 135,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 272,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 282,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 128,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 1822,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 708,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 1508,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 1232,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/expenses/page.tsx",
+      "errors": 33,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 33,
+        "react-hooks/exhaustive-deps": 1
+      },
+      "diagnostics": [
+        {
+          "line": 11,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 12,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 54,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 80,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 83,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 107,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 118,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 129,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 136,
+          "column": 20,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 189,
+          "column": 26,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 224,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 247,
+          "column": 47,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 252,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 318,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 338,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 343,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 377,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 382,
+          "column": 29,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 441,
+          "column": 48,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 450,
+          "column": 48,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 458,
+          "column": 45,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 543,
+          "column": 50,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 594,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 595,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 600,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 608,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 630,
+          "column": 6,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 654,
+          "column": 6,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 656,
+          "column": 6,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 667,
+          "column": 20,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/financial-accounts/page.tsx",
+      "errors": 27,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 26,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 11,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 61,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 12,
+          "column": 12,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 40,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 63,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 68,
+          "column": 48,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 75,
+          "column": 54,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 110,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 113,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 118,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 125,
+          "column": 10,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 126,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 129,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 141,
+          "column": 20,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 164,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 194,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 200,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 216,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 223,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 233,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 270,
+          "column": 34,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 308,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 411,
+          "column": 39,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 466,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 528,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 660,
+          "column": 12,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/financial-setup/page.tsx",
+      "errors": 30,
+      "warnings": 2,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 29,
+        "@typescript-eslint/no-unused-vars": 1,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 12,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 290,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 39,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 147,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 282,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 570,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 717,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 524,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 630,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 638,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 17,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 171,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 614,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 8,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 20,
+          "column": 152,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 227,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 312,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 439,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 300,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 583,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 1705,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 348,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 384,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 1531,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 2766,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 387,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 660,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 711,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 1767,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 1938,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 2045,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/financial-years/page.tsx",
+      "errors": 4,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 3,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 19,
+          "column": 22,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 192,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 312,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 228,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/assets/components/AssetTable.tsx",
+      "errors": 2,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 2
+      },
+      "diagnostics": [
+        {
+          "line": 228,
+          "column": 24,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 233,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/assets/page.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 162,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/categories/page.tsx",
+      "errors": 11,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 11,
+        "react-hooks/exhaustive-deps": 1
+      },
+      "diagnostics": [
+        {
+          "line": 86,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 101,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 174,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 177,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 182,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 186,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 190,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 333,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 376,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 650,
+          "column": 24,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 659,
+          "column": 10,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 677,
+          "column": 10,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/workspace/components/DepreciationDialog.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 61,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/workspace/components/DisposeDialog.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 119,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/workspace/components/MaintenanceDialog.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 81,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/workspace/components/ReportsDrawer.tsx",
+      "errors": 2,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 2
+      },
+      "diagnostics": [
+        {
+          "line": 114,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 228,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/workspace/components/SellDialog.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 129,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/workspace/components/TransferDialog.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 64,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/fixed-assets/workspace/page.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 285,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/help/page.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 30,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/imports/page.tsx",
+      "errors": 15,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 14,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 18,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 84,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 203,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 46,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 232,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 38,
+          "column": 22,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 38,
+          "column": 30,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 53,
+          "column": 12,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 71,
+          "column": 12,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 76,
+          "column": 425,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 91,
+          "column": 596,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 94,
+          "column": 959,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 94,
+          "column": 1527,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 94,
+          "column": 1806,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 98,
+          "column": 800,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/inventory-operations/page.tsx",
+      "errors": 66,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 65,
+        "@typescript-eslint/no-unused-vars": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 12,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 33,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 34,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 54,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 48,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 40,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 43,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 44,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 70,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 72,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 75,
+          "column": 71,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 76,
+          "column": 93,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 78,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 80,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 84,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 90,
+          "column": 88,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 91,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 91,
+          "column": 58,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 97,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 97,
+          "column": 48,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 98,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 99,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 111,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 121,
+          "column": 60,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 125,
+          "column": 61,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 135,
+          "column": 48,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 135,
+          "column": 122,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 135,
+          "column": 168,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 136,
+          "column": 73,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 136,
+          "column": 124,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 141,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 152,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 159,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 165,
+          "column": 164,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 165,
+          "column": 259,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 165,
+          "column": 366,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 167,
+          "column": 859,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 201,
+          "column": 53,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 204,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 205,
+          "column": 76,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 205,
+          "column": 110,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 206,
+          "column": 87,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 206,
+          "column": 121,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 207,
+          "column": 91,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 207,
+          "column": 125,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 207,
+          "column": 253,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 208,
+          "column": 88,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 208,
+          "column": 122,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 209,
+          "column": 264,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 209,
+          "column": 298,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 210,
+          "column": 53,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 210,
+          "column": 90,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 236,
+          "column": 51,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 238,
+          "column": 63,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 238,
+          "column": 119,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 239,
+          "column": 197,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 240,
+          "column": 50,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 241,
+          "column": 198,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 242,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 242,
+          "column": 328,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 242,
+          "column": 396,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 244,
+          "column": 71,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 244,
+          "column": 115,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 248,
+          "column": 45,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 253,
+          "column": 230,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 254,
+          "column": 344,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/inventory-operations/recipes/page.tsx",
+      "errors": 15,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 14,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 12,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 12,
+          "column": 123,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 34,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 17,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 173,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 20,
+          "column": 130,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 418,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 660,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 1217,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 1260,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 402,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 413,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 441,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 901,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 968,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 1351,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/inventory/page.tsx",
+      "errors": 11,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 10,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 10,
+          "column": 12,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 77,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 110,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 155,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 260,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 162,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 22,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/items/page.tsx",
+      "errors": 29,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 28,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 16,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 18,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 65,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 23,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 23,
+          "column": 67,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 79,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 238,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 277,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 218,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 22,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 30,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 30,
+          "column": 50,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 46,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 34,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 99,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 161,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 209,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 34,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 936,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 259,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 406,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 38,
+          "column": 506,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 43,
+          "column": 854,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 44,
+          "column": 908,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 45,
+          "column": 1059,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 45,
+          "column": 1380,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 47,
+          "column": 395,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 47,
+          "column": 657,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/journal-entries/page.tsx",
+      "errors": 28,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 27,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 40,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 42,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 43,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 47,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 48,
+          "column": 54,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 71,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 79,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 101,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 101,
+          "column": 26,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 126,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 161,
+          "column": 10,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 163,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 183,
+          "column": 58,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 184,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 186,
+          "column": 39,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 197,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 199,
+          "column": 39,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 242,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 332,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 350,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 362,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 402,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 436,
+          "column": 247,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 437,
+          "column": 219,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 607,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 671,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 674,
+          "column": 39,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 695,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 896,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/legal/page.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 19,
+          "column": 57,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/login/page.tsx",
+      "errors": 2,
+      "warnings": 2,
+      "rules": {
+        "@next/next/no-img-element": 2,
+        "@typescript-eslint/no-explicit-any": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 61,
+          "column": 7,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 122,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 154,
+          "column": 15,
+          "rule": "@next/next/no-img-element",
+          "severity": 1
+        },
+        {
+          "line": 212,
+          "column": 17,
+          "rule": "@next/next/no-img-element",
+          "severity": 1
+        }
+      ]
+    },
+    {
+      "file": "app/official-documents/page.tsx",
+      "errors": 8,
+      "warnings": 3,
+      "rules": {
+        "@next/next/no-img-element": 1,
+        "@typescript-eslint/no-explicit-any": 7,
+        "@typescript-eslint/no-unused-vars": 1,
+        "jsx-a11y/alt-text": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 40,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 46,
+          "column": 60,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 9,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 83,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 198,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 213,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 562,
+          "column": 23,
+          "rule": "@next/next/no-img-element",
+          "severity": 1
+        },
+        {
+          "line": 562,
+          "column": 23,
+          "rule": "jsx-a11y/alt-text",
+          "severity": 1
+        },
+        {
+          "line": 653,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 662,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 671,
+          "column": 53,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/opening-balances/page.tsx",
+      "errors": 54,
+      "warnings": 3,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 51,
+        "@typescript-eslint/no-unsafe-function-type": 2,
+        "@typescript-eslint/no-unused-vars": 2,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 14,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 86,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 287,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 483,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 774,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 824,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 868,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 957,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 18,
+          "column": 82,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 398,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 540,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 649,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 657,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 20,
+          "column": 312,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 980,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 1216,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 2108,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 827,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 232,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 320,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 398,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 1768,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 1856,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 20,
+          "rule": "@typescript-eslint/no-unsafe-function-type",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 51,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 65,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 127,
+          "rule": "@typescript-eslint/no-unsafe-function-type",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 157,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 97,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 45,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 97,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 366,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 519,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 380,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 641,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 717,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 974,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 1224,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 1300,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 1889,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 320,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 695,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 1204,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 333,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 565,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 2207,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 2460,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 2706,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 700,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 35,
+          "column": 717,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 869,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 647,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 680,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 845,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/page.tsx",
+      "errors": 2,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 17,
+          "column": 169,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/payroll/[runId]/salary-slip/[workerId]/page.tsx",
+      "errors": 12,
+      "warnings": 2,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 11,
+        "@typescript-eslint/no-unused-vars": 1,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/immutability": 1
+      },
+      "diagnostics": [
+        {
+          "line": 11,
+          "column": 13,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 12,
+          "column": 12,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 52,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 34,
+          "column": 5,
+          "rule": "react-hooks/immutability",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 60,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 114,
+          "column": 9,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 357,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 391,
+          "column": 10,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 413,
+          "column": 13,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 414,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 455,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 462,
+          "column": 24,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 467,
+          "column": 29,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/payroll/page.tsx",
+      "errors": 31,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 30,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/immutability": 1
+      },
+      "diagnostics": [
+        {
+          "line": 85,
+          "column": 52,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 91,
+          "column": 50,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 93,
+          "column": 52,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 105,
+          "column": 5,
+          "rule": "react-hooks/immutability",
+          "severity": 2
+        },
+        {
+          "line": 107,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 124,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 149,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 205,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 256,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 270,
+          "column": 72,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 271,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 291,
+          "column": 62,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 328,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 666,
+          "column": 71,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 691,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 719,
+          "column": 4,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 747,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 758,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 759,
+          "column": 93,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 796,
+          "column": 4,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 827,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 830,
+          "column": 45,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 886,
+          "column": 4,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1172,
+          "column": 4,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1252,
+          "column": 4,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1300,
+          "column": 41,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1321,
+          "column": 4,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1380,
+          "column": 26,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1400,
+          "column": 24,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1405,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1412,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1417,
+          "column": 29,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/permissions-center/page.tsx",
+      "errors": 7,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 6,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 15,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 153,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 23,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 279,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 411,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/print/[type]/[id]/page.tsx",
+      "errors": 42,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 42,
+        "@typescript-eslint/no-unused-vars": 1
+      },
+      "diagnostics": [
+        {
+          "line": 5,
+          "column": 14,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 5,
+          "column": 225,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 5,
+          "column": 339,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 7,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 55,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 176,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 72,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 23,
+          "column": 246,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 23,
+          "column": 1209,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 229,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 299,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 33,
+          "column": 46,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 33,
+          "column": 1163,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 34,
+          "column": 10,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 34,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 54,
+          "column": 165,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 56,
+          "column": 454,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 290,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 65,
+          "column": 61,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 34,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 231,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 1936,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 2159,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 2811,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 4109,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 5188,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 6013,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 6387,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 7270,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 67,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 67,
+          "column": 698,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 68,
+          "column": 41,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 68,
+          "column": 1095,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 68,
+          "column": 1581,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 69,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 70,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 71,
+          "column": 34,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 71,
+          "column": 265,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/profile/security/page.tsx",
+      "errors": 2,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 2
+      },
+      "diagnostics": [
+        {
+          "line": 43,
+          "column": 34,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 106,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/register/page.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 122,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/reports/page.tsx",
+      "errors": 14,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 12,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 2
+      },
+      "diagnostics": [
+        {
+          "line": 14,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 63,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 64,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 66,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 70,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 90,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 114,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 121,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 122,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 122,
+          "column": 42,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 125,
+          "column": 29,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 140,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 186,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 193,
+          "column": 41,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 195,
+          "column": 43,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/road-waybills/page.tsx",
+      "errors": 14,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 13,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 14,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 114,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 196,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 23,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 36,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 33,
+          "column": 71,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 34,
+          "column": 62,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 177,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 576,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 309,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 1233,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 1492,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 1772,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 3827,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/settings/page.tsx",
+      "errors": 8,
+      "warnings": 2,
+      "rules": {
+        "@next/next/no-img-element": 1,
+        "@typescript-eslint/no-explicit-any": 7,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 13,
+          "column": 14,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 73,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 47,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 49,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 49,
+          "column": 37,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 59,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 68,
+          "column": 304,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 87,
+          "column": 400,
+          "rule": "@next/next/no-img-element",
+          "severity": 1
+        }
+      ]
+    },
+    {
+      "file": "app/settings/print-branding/preview/page.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 10,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/statements/page.tsx",
+      "errors": 11,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 10,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 13,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 30,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 33,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 26,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 45,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 56,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 63,
+          "column": 399,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 97,
+          "column": 333,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/system-center/companies/page.tsx",
+      "errors": 5,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 4,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 63,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 122,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 139,
+          "column": 10,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 239,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 312,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/system-center/page.tsx",
+      "errors": 3,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 2,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 157,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 170,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 232,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/system-center/payments/page.tsx",
+      "errors": 5,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 4,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 295,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 307,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 491,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 551,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 593,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/system-center/plans/page.tsx",
+      "errors": 5,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 4,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 78,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 86,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 168,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 188,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 200,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/system-center/subscriptions/page.tsx",
+      "errors": 7,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 6,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 144,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 156,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 243,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 267,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 292,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 323,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 352,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/tax-reports/page.tsx",
+      "errors": 6,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 5,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 15,
+          "column": 99,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 140,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 241,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 23,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 31,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 25,
+          "column": 51,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 331,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/users/page.tsx",
+      "errors": 12,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 10,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 2
+      },
+      "diagnostics": [
+        {
+          "line": 121,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 181,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 182,
+          "column": 46,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 183,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 184,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 320,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 334,
+          "column": 10,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 335,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 339,
+          "column": 7,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 432,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 439,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 455,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 489,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/vouchers/page.tsx",
+      "errors": 39,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 39,
+        "react-hooks/exhaustive-deps": 1
+      },
+      "diagnostics": [
+        {
+          "line": 10,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 48,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 52,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 72,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 75,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 100,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 111,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 120,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 125,
+          "column": 13,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 132,
+          "column": 24,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 133,
+          "column": 20,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 139,
+          "column": 51,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 144,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 149,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 153,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 159,
+          "column": 9,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 179,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 225,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 231,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 238,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 292,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 301,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 306,
+          "column": 50,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 339,
+          "column": 30,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 382,
+          "column": 48,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 391,
+          "column": 53,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 467,
+          "column": 50,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 509,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 510,
+          "column": 40,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 515,
+          "column": 45,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 533,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 541,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 563,
+          "column": 6,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 587,
+          "column": 6,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 589,
+          "column": 6,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 600,
+          "column": 20,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/weighing/page.tsx",
+      "errors": 55,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 54,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 13,
+          "column": 18,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 19,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 80,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 115,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 156,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 191,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 23,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 23,
+          "column": 284,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 14,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 23,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 31,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 38,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 38,
+          "column": 60,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 39,
+          "column": 52,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 40,
+          "column": 47,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 42,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 44,
+          "column": 51,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 32,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 60,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 62,
+          "column": 52,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 74,
+          "column": 14,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 79,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 85,
+          "column": 315,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 88,
+          "column": 439,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 97,
+          "column": 405,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 105,
+          "column": 606,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 108,
+          "column": 477,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 109,
+          "column": 28,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 110,
+          "column": 548,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 110,
+          "column": 602,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 112,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 116,
+          "column": 225,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 116,
+          "column": 341,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 116,
+          "column": 503,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 117,
+          "column": 396,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 120,
+          "column": 512,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 125,
+          "column": 352,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 126,
+          "column": 207,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 128,
+          "column": 302,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 130,
+          "column": 194,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 131,
+          "column": 313,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 131,
+          "column": 536,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 133,
+          "column": 263,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 150,
+          "column": 473,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 150,
+          "column": 650,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 157,
+          "column": 505,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 160,
+          "column": 538,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "app/workers/page.tsx",
+      "errors": 52,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 52,
+        "react-hooks/exhaustive-deps": 1
+      },
+      "diagnostics": [
+        {
+          "line": 11,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 12,
+          "column": 44,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 54,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 6,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 35,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 79,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 107,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 140,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 152,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 164,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 184,
+          "column": 17,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 324,
+          "column": 86,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 325,
+          "column": 88,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 326,
+          "column": 76,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 327,
+          "column": 76,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 329,
+          "column": 81,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 330,
+          "column": 80,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 332,
+          "column": 87,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 339,
+          "column": 95,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 341,
+          "column": 99,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 342,
+          "column": 99,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 344,
+          "column": 86,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 345,
+          "column": 88,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 346,
+          "column": 90,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 347,
+          "column": 83,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 349,
+          "column": 79,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 350,
+          "column": 73,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 352,
+          "column": 93,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 353,
+          "column": 92,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 355,
+          "column": 88,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 361,
+          "column": 85,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 382,
+          "column": 102,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 383,
+          "column": 95,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 384,
+          "column": 95,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 411,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 418,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 424,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 468,
+          "column": 60,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 529,
+          "column": 109,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 530,
+          "column": 99,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 531,
+          "column": 100,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 532,
+          "column": 110,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 533,
+          "column": 108,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 602,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 611,
+          "column": 59,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 620,
+          "column": 54,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 626,
+          "column": 26,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 632,
+          "column": 38,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 645,
+          "column": 36,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 658,
+          "column": 26,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 670,
+          "column": 29,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 678,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 681,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/erp/CommercialDocumentMasterPage.tsx",
+      "errors": 25,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 24,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 11,
+          "column": 31,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 66,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 267,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 392,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 248,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 404,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 412,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 15,
+          "column": 154,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 602,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 281,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 354,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 98,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 148,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 17,
+          "column": 497,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 684,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 1337,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 20,
+          "column": 1601,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 726,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 983,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 1742,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 2367,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 2548,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 2975,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 3727,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 3969,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 754,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/erp/InvoiceMasterPage.tsx",
+      "errors": 56,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 55,
+        "react-hooks/exhaustive-deps": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 21,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 68,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 142,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 21,
+          "column": 177,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 22,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 19,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 25,
+          "column": 58,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 26,
+          "column": 183,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 23,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 31,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 28,
+          "column": 73,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 29,
+          "column": 49,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 39,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 78,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 32,
+          "column": 56,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 67,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 201,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 37,
+          "column": 35,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 38,
+          "column": 39,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 38,
+          "column": 57,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 38,
+          "column": 91,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 39,
+          "column": 43,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 39,
+          "column": 80,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 40,
+          "column": 77,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 155,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 654,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 695,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 832,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 873,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 41,
+          "column": 1350,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 42,
+          "column": 147,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 43,
+          "column": 657,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 43,
+          "column": 719,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 44,
+          "column": 722,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 44,
+          "column": 887,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 46,
+          "column": 387,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 47,
+          "column": 249,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 47,
+          "column": 303,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 51,
+          "column": 172,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 51,
+          "column": 291,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 51,
+          "column": 398,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 52,
+          "column": 367,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 53,
+          "column": 507,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 57,
+          "column": 289,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 57,
+          "column": 621,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 57,
+          "column": 1481,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 57,
+          "column": 1916,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 58,
+          "column": 251,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 58,
+          "column": 529,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 58,
+          "column": 702,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 533,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 583,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 944,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 1967,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 59,
+          "column": 3030,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 68,
+          "column": 211,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 69,
+          "column": 355,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/erp/PartyMasterPage.tsx",
+      "errors": 8,
+      "warnings": 2,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 7,
+        "react-hooks/exhaustive-deps": 2,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 26,
+          "column": 20,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 56,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 35,
+          "column": 412,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 23,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 36,
+          "column": 32,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 38,
+          "column": 415,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 42,
+          "column": 960,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 45,
+          "column": 495,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 45,
+          "column": 1876,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 46,
+          "column": 458,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/erp/tree/ERPTree.tsx",
+      "errors": 8,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 8
+      },
+      "diagnostics": [
+        {
+          "line": 6,
+          "column": 7,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 7,
+          "column": 15,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 14,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 9,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 24,
+          "column": 4,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 28,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 31,
+          "column": 22,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 61,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/experience/EnterpriseExperience.tsx",
+      "errors": 1,
+      "warnings": 1,
+      "rules": {
+        "@typescript-eslint/no-unused-vars": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 22,
+          "column": 9,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 62,
+          "column": 22,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/finance/OpeningLookup.tsx",
+      "errors": 4,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 4
+      },
+      "diagnostics": [
+        {
+          "line": 6,
+          "column": 86,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 6,
+          "column": 127,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 13,
+          "column": 33,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 27,
+          "column": 18,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/inventory/ItemUnitManager.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 29,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/inventory/NewBaseItem.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 16,
+          "column": 18,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/inventory/ProcessingCostEditor.tsx",
+      "errors": 6,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 6
+      },
+      "diagnostics": [
+        {
+          "line": 4,
+          "column": 90,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 5,
+          "column": 73,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 7,
+          "column": 16,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 189,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 15,
+          "column": 99,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 16,
+          "column": 170,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/layout/AppShell.tsx",
+      "errors": 5,
+      "warnings": 3,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 2,
+        "react-hooks/exhaustive-deps": 3,
+        "react-hooks/set-state-in-effect": 3
+      },
+      "diagnostics": [
+        {
+          "line": 95,
+          "column": 9,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 95,
+          "column": 9,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 95,
+          "column": 9,
+          "rule": "react-hooks/exhaustive-deps",
+          "severity": 1
+        },
+        {
+          "line": 148,
+          "column": 23,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 254,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 266,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 282,
+          "column": 5,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 375,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/layout/EnterpriseSidebar.tsx",
+      "errors": 0,
+      "warnings": 1,
+      "rules": {
+        "@next/next/no-img-element": 1
+      },
+      "diagnostics": [
+        {
+          "line": 75,
+          "column": 15,
+          "rule": "@next/next/no-img-element",
+          "severity": 1
+        }
+      ]
+    },
+    {
+      "file": "components/navigation/AppSaidbar.tsx",
+      "errors": 0,
+      "warnings": 1,
+      "rules": {
+        "@next/next/no-img-element": 1
+      },
+      "diagnostics": [
+        {
+          "line": 47,
+          "column": 15,
+          "rule": "@next/next/no-img-element",
+          "severity": 1
+        }
+      ]
+    },
+    {
+      "file": "components/print/BrandingAssetImage.tsx",
+      "errors": 1,
+      "warnings": 1,
+      "rules": {
+        "@next/next/no-img-element": 1,
+        "react-hooks/set-state-in-effect": 1
+      },
+      "diagnostics": [
+        {
+          "line": 9,
+          "column": 54,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 10,
+          "column": 50,
+          "rule": "@next/next/no-img-element",
+          "severity": 1
+        }
+      ]
+    },
+    {
+      "file": "components/print/PrintApprovalBoxes.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 6,
+          "column": 77,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/print/PrintWatermark.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 6,
+          "column": 84,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/reports/PrintFooter.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 7,
+          "column": 85,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/reports/PrintHeader.tsx",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 7,
+          "column": 13,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/sulb/EnterpriseUI.tsx",
+      "errors": 2,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 2
+      },
+      "diagnostics": [
+        {
+          "line": 9,
+          "column": 21,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 11,
+          "column": 25,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/sulb/ListUX.tsx",
+      "errors": 2,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 2
+      },
+      "diagnostics": [
+        {
+          "line": 9,
+          "column": 17,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 10,
+          "column": 37,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "components/sulb/SearchSelect.tsx",
+      "errors": 2,
+      "warnings": 0,
+      "rules": {
+        "react-hooks/set-state-in-effect": 2
+      },
+      "diagnostics": [
+        {
+          "line": 14,
+          "column": 18,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        },
+        {
+          "line": 14,
+          "column": 79,
+          "rule": "react-hooks/set-state-in-effect",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "lib/commercial-uom.ts",
+      "errors": 1,
+      "warnings": 8,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1,
+        "@typescript-eslint/no-unused-vars": 8
+      },
+      "diagnostics": [
+        {
+          "line": 1,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 18,
+          "column": 11,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 18,
+          "column": 19,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 18,
+          "column": 34,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 18,
+          "column": 50,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 18,
+          "column": 63,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 19,
+          "column": 5,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 19,
+          "column": 26,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        },
+        {
+          "line": 19,
+          "column": 46,
+          "rule": "@typescript-eslint/no-unused-vars",
+          "severity": 1
+        }
+      ]
+    },
+    {
+      "file": "lib/inventory-uom.ts",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 1,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "lib/invoice-uom.ts",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 1,
+          "column": 27,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "lib/opening-uom.ts",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 1,
+          "column": 61,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "lib/shipment-print.ts",
+      "errors": 1,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 1
+      },
+      "diagnostics": [
+        {
+          "line": 4,
+          "column": 56,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    },
+    {
+      "file": "lib/shipment-uom.ts",
+      "errors": 5,
+      "warnings": 0,
+      "rules": {
+        "@typescript-eslint/no-explicit-any": 5
+      },
+      "diagnostics": [
+        {
+          "line": 1,
+          "column": 37,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 1,
+          "column": 47,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 5,
+          "column": 42,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 5,
+          "column": 52,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        },
+        {
+          "line": 5,
+          "column": 71,
+          "rule": "@typescript-eslint/no-explicit-any",
+          "severity": 2
+        }
+      ]
+    }
+  ]
+}

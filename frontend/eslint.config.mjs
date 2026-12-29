@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-qa-uom/**", // Generated output from the existing isolated QA build.
     "out/**",
     "build/**",
     "next-env.d.ts",

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 const compiled=ts.transpileModule(readFileSync(new URL('../lib/inventory-uom.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
-const module={exports:{}};new Function('exports','module',compiled)(module.exports,module);const q=module.exports;
+const compiledModule={exports:{}};new Function('exports','module',compiled)(compiledModule.exports,compiledModule);const q=compiledModule.exports;
 test('BASE return and operation displays preserve captured units and six-place quantities',()=>{
   const row={id:1,uom_version:'BASE_V1',quantity:'0.000001',return_quantity:'0.000001',unit_code:'M',qty_kg:'0.000',track_inventory_snapshot:1};
   assert.equal(q.returnLineQuantity(row),'0.000001');assert.equal(q.returnLineUnit(row),'M');
