@@ -13,7 +13,7 @@ test('shipment editor preserves stored line IDs without submitting server-owned 
   const app = setup('../app/shipments/page.tsx', { base_currency: 'SAR', branches: [], items: [], currencies: [] });
   await app.load();
   app.hydrate(value => value === null, () => ({ shipment: { id: 14, branch_id: 7, shipment_type: 'PURCHASE', commercial_status: 'DRAFT', shipment_number: 'TEST', shipment_date: '2026-03-05', currency_code: 'SAR' },
-    items: [{ id: 81, item_id: 1, allocation_line_ref: 'BL:SERVER-A', gross_qty_kg: 5, unit_price_per_kg: 10 }, { id: 82, item_id: 1, allocation_line_ref: 'BL:SERVER-B', gross_qty_kg: 5, unit_price_per_kg: 10 }], costs: [] }));
+    mutation_policy:{can_edit:true,can_delete:true,restricted_fields:[]},items: [{ id: 81, item_id: 1, allocation_line_ref: 'BL:SERVER-A', gross_qty_kg: 5, unit_price_per_kg: 10 }, { id: 82, item_id: 1, allocation_line_ref: 'BL:SERVER-B', gross_qty_kg: 5, unit_price_per_kg: 10 }], costs: [] }));
   let tree = app.render();
   find(tree, n => Array.isArray(n.props?.children) && n.props.children[0] === 'تجهيز / تسعير الأصناف ').props.onClick();
   tree = app.render();
@@ -25,8 +25,8 @@ test('shipment editor preserves stored line IDs without submitting server-owned 
 
 function setup(file, metadata, rows = []) {
   const states = [], effects = [], requests = [];
-  let cursor = 0;
-  const hooks = { ...React, useMemo: callback => callback(), useEffect: callback => effects.push(callback),
+  let cursor = 0;const refs=[];let refCursor=0;
+  const hooks = { ...React, useRef(initial){const i=refCursor++;return refs[i]||(refs[i]={current:initial});}, useMemo: callback => callback(), useEffect: callback => effects.push(callback),
     useState(initial) { const slot = cursor++; if (!(slot in states)) states[slot] = typeof initial === 'function' ? initial() : initial;
       return [states[slot], value => { states[slot] = typeof value === 'function' ? value(states[slot]) : value; }]; },
   };
@@ -42,6 +42,7 @@ function setup(file, metadata, rows = []) {
   new Function('require', 'module', 'exports', compiled)(name => {
     if (name === 'react') return hooks;
     if (name === 'react/jsx-runtime') return require(name);
+    if (name === '@/lib/shipment-mutations') {const helper={exports:{}};const source=ts.transpileModule(fs.readFileSync(new URL('../lib/shipment-mutations.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;new Function('exports','module',source)(helper.exports,helper);return helper.exports;}
     if (name === '@/lib/shipment-uom') {const source=ts.transpileModule(fs.readFileSync(new URL('../lib/shipment-uom.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;const helper={exports:{}};new Function('exports','module',source)(helper.exports,helper);return helper.exports;}
     if (name === '../api') return { __esModule: true, default: api };
     if (name === '@/lib/session') return { readSession: () => ({ user: { role: { role_code: 'COMPANY_OWNER' } } }) };
@@ -49,7 +50,7 @@ function setup(file, metadata, rows = []) {
     if (name.endsWith('ListUX')) return new Proxy({ usePagedSearch: data => ({ paged: data, page: 1, pageSize: 25, query: '', total: data.length, totalPages: 1, setPage: empty, setPageSize: empty, setQuery: empty }) }, { get: (target, key) => target[key] || empty });
     return new Proxy({ __esModule: true, default: empty }, { get: (target, key) => target[key] || empty });
   }, page, page.exports);
-  const render = () => { cursor = 0; return page.exports.default(); };
+  const render = () => { cursor = 0;refCursor=0; return page.exports.default(); };
   const load = async () => { render(); effects.splice(0).forEach(callback => callback()); await flush(); return render(); };
   return { render, load, requests, hydrate: (predicate, update) => { const slot = states.findIndex(predicate); assert.notEqual(slot, -1); states[slot] = update(states[slot]); } };
 }
@@ -125,7 +126,7 @@ test('inventory cost selector preserves operational ID and source branch in the 
 test('shipment cost uses the selected operational account and the shipment branch', async () => {
   const app = setup('../app/shipments/page.tsx', { cost_types: [{ id: 9 }], base_currency: 'SAR' });
   await app.load();
-  app.hydrate(value => value === null, () => ({ shipment: { id: 14, branch_id: 7, shipment_type: 'PURCHASE', commercial_status: 'DRAFT', shipment_number: 'TEST', shipment_date: '2026-03-05', currency_code: 'SAR', supplier_id: 1 }, items: [], costs: [] }));
+  app.hydrate(value => value === null, () => ({ shipment: { id: 14, branch_id: 7, shipment_type: 'PURCHASE', commercial_status: 'DRAFT', shipment_number: 'TEST', shipment_date: '2026-03-05', currency_code: 'SAR', supplier_id: 1 }, mutation_policy:{can_edit:true,can_delete:true,restricted_fields:[]},items: [], costs: [] }));
   let tree = app.render();
   find(tree, n => n.props?.children === '+ تكلفة شحنة').props.onClick(); tree = app.render();
   find(tree, n => n.type === 'select' && n.props.value === 'UNPAID').props.onChange({ target: { value: 'PAID' } }); tree = app.render();
@@ -146,7 +147,7 @@ test('shipment beneficiary is explicit, branch scoped, and independent of goods 
   const app = setup('../app/shipments/page.tsx', { cost_types: [{ id: 9 }], base_currency: 'SAR',
     drivers: [{ id: 11, branch_id: 7, driver_name: 'Same' }, { id: 12, branch_id: 8, driver_name: 'Other' }, { id: 13, branch_id: null, driver_name: 'Company-wide' }] });
   await app.load();
-  app.hydrate(value => value === null, () => ({ shipment: { id: 14, branch_id: 7, supplier_id: 99, shipment_type: 'PURCHASE', commercial_status: 'DRAFT', shipment_number: 'TEST', shipment_date: '2026-03-05', currency_code: 'SAR' }, items: [], costs: [] }));
+  app.hydrate(value => value === null, () => ({ shipment: { id: 14, branch_id: 7, supplier_id: 99, shipment_type: 'PURCHASE', commercial_status: 'DRAFT', shipment_number: 'TEST', shipment_date: '2026-03-05', currency_code: 'SAR' }, mutation_policy:{can_edit:true,can_delete:true,restricted_fields:[]},items: [], costs: [] }));
   let tree = app.render();
   find(tree, n => n.props?.children === '+ تكلفة شحنة').props.onClick(); tree = app.render();
   const beneficiary = find(tree, n => n.props?.label === 'مستفيد التكلفة');

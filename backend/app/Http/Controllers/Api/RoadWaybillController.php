@@ -59,6 +59,7 @@ class RoadWaybillController extends Controller
     {
         $payload = $this->validatePayload($request, $context);
         $id = DB::transaction(function () use ($payload, $request, $context) {
+            $this->lockShipmentReference($payload,$context->companyId($request));
             $id = DB::table('road_waybills')->insertGetId($payload + [
                 'company_id' => $context->companyId($request),
                 'created_by' => $context->userId($request),
@@ -76,9 +77,20 @@ class RoadWaybillController extends Controller
         abort_unless($current, 404);
         abort_unless($current->status === 'DRAFT', 409, 'Only a draft road waybill may be edited.');
         $payload = $this->validatePayload($request, $context);
-        DB::table('road_waybills')->where('id', $id)->where('company_id', $context->companyId($request))
-            ->where('branch_id', $current->branch_id)->update($payload + ['updated_at' => now()]);
+        DB::transaction(function()use($request,$context,$id,$payload){
+            $this->lockShipmentReference($payload,$context->companyId($request));
+            $current=$this->scoped($request,$context)->where('id',$id)->lockForUpdate()->first();
+            abort_unless($current,404);abort_unless($current->status==='DRAFT',409);
+            DB::table('road_waybills')->where('id',$id)->where('company_id',$context->companyId($request))->update($payload+['updated_at'=>now()]);
+        });
         return $this->show($request, $id, $context);
+    }
+
+    private function lockShipmentReference(array $payload,int $company): void
+    {
+        if(empty($payload['shipment_id']))return;
+        $shipment=DB::table('shipments')->where('company_id',$company)->where('branch_id',$payload['branch_id'])->where('id',$payload['shipment_id'])->lockForUpdate()->first();
+        if(!$shipment)throw ValidationException::withMessages(['shipment_id'=>'الشحنة لم تعد متاحة ضمن الفرع؛ حدّث الخيارات قبل الحفظ.']);
     }
 
     private function scoped(Request $request, AccountingContext $context)

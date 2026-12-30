@@ -17,18 +17,18 @@ class ShipmentService
         private SulbDocumentSequenceService $sequences,
     ) {}
 
-    public function save(array $d, int $cid, int $bid, int $uid, ?int $shipmentId = null): int
+    public function save(array $d, int $cid, int $bid, int $uid, ?int $shipmentId = null, ?int $sourceBranchFilter = null): int
     {
-        return DB::transaction(function () use ($d,$cid,$bid,$uid,$shipmentId) {
+        return DB::transaction(function () use ($d,$cid,$bid,$uid,$shipmentId,$sourceBranchFilter) {
             app(ShipmentLineIdentity::class)->assertServerOwned($d['items'] ?? []);
             $identityEnabled = app(ShipmentLineIdentity::class)->enabled();
             $old = $shipmentId
                 ? DB::table('shipments')->where('company_id',$cid)->where('id',$shipmentId)->lockForUpdate()->first()
                 : null;
             if ($shipmentId && !$old) throw new \RuntimeException('الشحنة غير موجودة.');
-            if ($old && ($old->commercial_status ?? 'DRAFT') !== 'DRAFT') {
-                throw new \RuntimeException('لا يمكن تعديل شحنة جاهزة أو مفوترة. أعد فتحها أولاً إن كانت غير مفوترة.');
-            }
+            $mutation=app(ShipmentMutationPolicy::class);
+            if ($old) $mutation->assertMutable($old,$sourceBranchFilter);
+            if (!DB::table('branches')->where('company_id',$cid)->where('id',$bid)->where('is_active',1)->exists()) throw new \RuntimeException('الفرع غير متاح ضمن المؤسسة.');
 
             $type = strtoupper(trim((string)($d['shipment_type'] ?? ($old->shipment_type ?? 'PURCHASE'))));
             if (!in_array($type,['PURCHASE','SALE','TRANSFER','INTERNAL'],true)) {
@@ -43,6 +43,9 @@ class ShipmentService
             } elseif ($type === 'SALE') {
                 if ($customerId) $this->parties->assertAccessible($cid,'CUSTOMER',$customerId,$bid);
                 $supplierId = null;
+            } else {
+                if ($supplierId) $this->parties->assertAccessible($cid,'SUPPLIER',$supplierId,$bid);
+                if ($customerId) $this->parties->assertAccessible($cid,'CUSTOMER',$customerId,$bid);
             }
 
             $carId = isset($d['car_id']) && (int)$d['car_id']>0 ? (int)$d['car_id'] : null;
@@ -51,6 +54,7 @@ class ShipmentService
             if ($carId) {
                 $car = DB::table('cars')->where('company_id',$cid)->where('id',$carId)->where('is_active',1)->first();
                 if (!$car) throw new \RuntimeException('السيارة الافتراضية غير موجودة أو غير نشطة.');
+                if ($car->branch_id!==null&&(int)$car->branch_id!==$bid) throw new \RuntimeException('السيارة الافتراضية لا تتبع فرع الشحنة.');
                 // السيارة في الشحنة مرنة: قد تكون للمورد أو مستأجرة/بديلة/طرف ثالث.
                 // علاقة السيارة بالطرف تستخدم للترتيب والاقتراح في الواجهة فقط، وليست قيدًا على الحفظ.
                 if (!$driverId && !empty($car->driver_id)) $driverId=(int)$car->driver_id;
@@ -78,6 +82,7 @@ class ShipmentService
                 'currency_code'=>$currency,'exchange_rate'=>$rate,'cost_allocation_method'=>strtoupper((string)($d['cost_allocation_method']??($old->cost_allocation_method??'WEIGHT'))),
                 'commercial_status'=>'DRAFT','status'=>'DRAFT','notes'=>$d['notes']??null,'updated_at'=>now(),
             ];
+            if($old){$mutation->assertHeaderChanges($old,$header,array_key_exists('items',$d));$header['ready_at']=null;$header['ready_by']=null;}
             if($shipmentId){
                 DB::table('shipments')->where('id',$shipmentId)->update($header);
                 $sid=$shipmentId;
@@ -87,8 +92,9 @@ class ShipmentService
             }
 
             if(array_key_exists('items',$d)) $this->saveItems($sid,$cid,$type,$date,$currency,$rate,$d['items']??[],$identityEnabled);
-            if(DB::getSchemaBuilder()->hasColumn('shipment_items','uom_version')&&DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->where('uom_version','BASE_V1')->exists())app(\App\Services\Uom\BaseShipmentAdmission::class)->captureCostPolicy($cid,$sid,$uid,$header['cost_allocation_method'],$d['items']??[]);
+            if(array_key_exists('items',$d)&&DB::getSchemaBuilder()->hasColumn('shipment_items','uom_version')&&DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->where('uom_version','BASE_V1')->exists())app(\App\Services\Uom\BaseShipmentAdmission::class)->captureCostPolicy($cid,$sid,$uid,$header['cost_allocation_method'],$d['items']??[]);
             $this->recalculateShipment($sid,$cid);
+            if ($old) $mutation->audit($old,$uid,'UPDATE',array_intersect_key($header,array_flip(['shipment_date','branch_id','shipment_type','supplier_id','customer_id','car_id','driver_id','commercial_status'])));
             return $sid;
         });
     }
@@ -143,19 +149,37 @@ class ShipmentService
         });
     }
 
-    public function deleteDraft(int $cid,int $sid,?int $branchFilter=null): void
+    public function deleteDraft(int $cid,int $sid,?int $branchFilter=null,?int $uid=null): void
     {
-        DB::transaction(function()use($cid,$sid,$branchFilter){
+        DB::transaction(function()use($cid,$sid,$branchFilter,$uid){
             $s=DB::table('shipments')->where('company_id',$cid)->where('id',$sid)->lockForUpdate()->first();
-            if(!$s)throw new \RuntimeException('الشحنة غير موجودة.');
-            if($branchFilter!==null&&(int)$s->branch_id!==$branchFilter)throw new \RuntimeException('الشحنة خارج نطاق فرعك.');
-            if(($s->commercial_status??'DRAFT')!=='DRAFT')throw new \RuntimeException('يمكن حذف الشحنة المسودة فقط.');
-            if(DB::table('weighbridge_cards')->where('company_id',$cid)->where('shipment_id',$sid)->exists())throw new \RuntimeException('لا نحذف شحنة لها كروت ميزان حفاظًا على سجل التدقيق. يمكنك إبقاؤها مسودة أو إلغاء قراءات الكروت حسب الصلاحية.');
-            if(DB::table('shipment_costs')->where('company_id',$cid)->where('shipment_id',$sid)->where('cost_status','POSTED')->exists())throw new \RuntimeException('للشحنة تكاليف مرحلة ولا يمكن حذفها.');
+            if(!$s)throw new \RuntimeException('الشحنة غير موجودة أو حذفت بالفعل.');
+            $policy=app(ShipmentMutationPolicy::class);$policy->assertMutable($s,$branchFilter);
+            $cards=DB::table('weighbridge_cards')->where('shipment_id',$sid)->orderBy('id')->lockForUpdate()->get();
+            $items=DB::table('shipment_items')->where('shipment_id',$sid)->orderBy('id')->lockForUpdate()->get();
+            $costs=DB::table('shipment_costs')->where('shipment_id',$sid)->orderBy('id')->lockForUpdate()->get();
+            $cardIds=$cards->pluck('id')->all();$itemIds=$items->pluck('id')->all();
+            foreach($cards as $card)if((int)$card->branch_id!==(int)$s->branch_id)throw new \RuntimeException('فرع كرت الميزان لا يطابق الشحنة؛ أوقف الحذف حتى تصحيح العلاقة.');
+            foreach(['shipment_weights','weighbridge_card_item_allocations'] as $table){
+                if(!DB::getSchemaBuilder()->hasTable($table))throw new \RuntimeException('بنية روابط الميزان غير مكتملة؛ أوقف الحذف.');
+                $conflicting=DB::table($table)->whereIn('weighbridge_card_id',$cardIds)->where(function($q)use($sid,$cid,$table){$q->where('company_id','<>',$cid)->orWhereNull('company_id')->orWhere('shipment_id','<>',$sid);if($table==='weighbridge_card_item_allocations')$q->orWhereNull('shipment_id');})->lockForUpdate()->first();
+                if($conflicting)throw new \RuntimeException('الكرت مرتبط بتخصيص أو قراءة خارج هذه الشحنة؛ لا يمكن فك ارتباطه قبل تصحيح العلاقة.');
+                $rows=DB::table($table)->where('shipment_id',$sid)->orderBy('id')->lockForUpdate()->get();
+                foreach($rows as $row){
+                    if(!in_array($row->weighbridge_card_id,$cardIds) || (isset($row->shipment_item_id)&&!in_array($row->shipment_item_id,$itemIds)))throw new \RuntimeException('تخصيص أو قراءة مرتبطة بكرت أو بند خارج الشحنة؛ أوقف الحذف.');
+                }
+            }
+            $policy->assertMutable($s,$branchFilter); // Recheck effects after child locks.
+            $policy->assertDeleteReferences($s,$itemIds,$costs->pluck('id')->all());
+            $policy->audit($s,$uid??app(AccountingContext::class)->userId(request())??0,'DELETE',['cards_retained'=>$cardIds,'card_links_before_detach'=>$cards->map(fn($card)=>array_intersect_key((array)$card,array_flip(['id','shipment_id','linked_at','linked_by'])))->all(),'items_deleted'=>count($itemIds),'draft_costs_deleted'=>$costs->count()]);
+            // Preserve cards, physical readings, snapshots and any card-owned attachments.
+            DB::table('shipment_weights')->where('company_id',$cid)->where('shipment_id',$sid)->whereIn('weighbridge_card_id',$cardIds)->update(['shipment_id'=>null,'updated_at'=>now()]);
+            DB::table('weighbridge_card_item_allocations')->where('company_id',$cid)->where('shipment_id',$sid)->delete();
+            DB::table('weighbridge_cards')->where('company_id',$cid)->where('shipment_id',$sid)->whereIn('id',$cardIds)->update(['shipment_id'=>null,'unassigned_reason'=>'احتفظ بالكرت بعد حذف الشحنة التشغيلية '.$s->shipment_number,'linked_at'=>null,'linked_by'=>null,'updated_at'=>now()]);
             DB::table('shipment_costs')->where('company_id',$cid)->where('shipment_id',$sid)->delete();
             DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->delete();
             DB::table('shipments')->where('company_id',$cid)->where('id',$sid)->delete();
-        });
+        },3);
     }
 
     public function list(int $cid,?int $branchFilter=null,?string $type=null)
@@ -185,7 +209,7 @@ class ShipmentService
         $cards=DB::table('weighbridge_cards as w')->leftJoin('items as wi','wi.id','=','w.item_id')->leftJoin('cars as c','c.id','=','w.car_id')->leftJoin('drivers as d','d.id','=','w.driver_id')->where('w.company_id',$cid)->where('w.shipment_id',$sid)->select('w.*','wi.item_code as weighed_item_code','wi.item_name as weighed_item_name','c.car_number','c.plate_number','d.driver_name')->orderBy('w.entry_at')->orderBy('w.id')->get();
         $costs=DB::table('shipment_costs as sc')->leftJoin('expense_types as et','et.id','=','sc.expense_type_id')->leftJoin('financial_accounts as fa','fa.id','=','sc.financial_account_id')->where('sc.company_id',$cid)->where('sc.shipment_id',$sid)->select('sc.*','et.type_name','fa.account_name as financial_account_name')->orderBy('sc.expense_date')->orderBy('sc.id')->get();
         $links=DB::table('invoice_shipment_links')->where('company_id',$cid)->where('shipment_id',$sid)->orderBy('id')->get();
-        return ['shipment'=>$s,'items'=>$items,'cards'=>$cards,'weighbridge_allocations'=>$this->weighbridgeAllocations->summary($cid,$sid),'costs'=>$costs,'invoice_links'=>$links];
+        return ['shipment'=>$s,'items'=>$items,'cards'=>$cards,'weighbridge_allocations'=>$this->weighbridgeAllocations->summary($cid,$sid),'costs'=>$costs,'invoice_links'=>$links,'mutation_policy'=>app(ShipmentMutationPolicy::class)->forDisplay($s)];
     }
 
     public function recalculateShipment(int $sid,int $cid): void

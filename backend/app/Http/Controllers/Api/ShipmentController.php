@@ -58,7 +58,9 @@ class ShipmentController extends Controller
             'items.*.deduction_reason'=>'nullable|string|max:500','items.*.price_unit'=>'nullable|in:KG,TON,UNIT','items.*.unit_price'=>'nullable|numeric|min:0','items.*.discount_amount'=>'nullable|numeric|min:0','items.*.tax_code_id'=>'nullable|integer','items.*.vat_percent'=>'nullable|numeric|min:0|max:100','items.*.cost_share_percent'=>'nullable|numeric|min:0|max:100','items.*.manual_allocated_cost'=>'nullable|numeric|min:0','items.*.notes'=>'nullable|string|max:1000',
         ]);
         try{
-            $bid=$c->branchForOperation($r);$sid=$s->save($v,$c->companyId($r),$bid,$c->userId($r),$id);
+            $scoped=\App\Support\TenantScope::branchId($r);
+            if($scoped!==null&&array_key_exists('branch_id',$v)&&(int)$v['branch_id']!==$scoped)throw new \RuntimeException('لا يمكنك نقل الشحنة إلى فرع خارج نطاقك.');
+            $bid=$c->branchForOperation($r);$sid=$s->save($v,$c->companyId($r),$bid,$c->userId($r),$id,$c->branchFilter($r));
             return response()->json(['status'=>true,'message'=>$id?'تم تحديث تجهيز الشحنة.':'تم إنشاء الشحنة كمسودة تشغيلية. ابدأ كروت الميزان ثم وزع الأصناف والتكاليف.','id'=>$sid,'data'=>$s->details($c->companyId($r),$sid,$c->branchFilter($r))],$id?200:201);
         }catch(\Throwable $e){return response()->json(['status'=>false,'message'=>\App\Support\ApiExceptionMessage::for($e)],422);}
     }
@@ -73,5 +75,5 @@ class ShipmentController extends Controller
     {try{return response()->json(['status'=>true,'message'=>'تمت إعادة فتح الشحنة للتجهيز.','data'=>$s->reopen($c->companyId($r),$id,$c->branchFilter($r))]);}catch(\Throwable $e){return response()->json(['status'=>false,'message'=>\App\Support\ApiExceptionMessage::for($e)],422);}}
 
     public function destroy(Request $r,int $id,AccountingContext $c,ShipmentService $s)
-    {try{$s->deleteDraft($c->companyId($r),$id,$c->branchFilter($r));return response()->json(['status'=>true,'message'=>'تم حذف مسودة الشحنة.']);}catch(\Throwable $e){return response()->json(['status'=>false,'message'=>\App\Support\ApiExceptionMessage::for($e)],422);}}
+    {try{$s->deleteDraft($c->companyId($r),$id,$c->branchFilter($r),$c->userId($r));return response()->json(['status'=>true,'message'=>'تم حذف الشحنة التشغيلية مع الاحتفاظ بكروت الميزان وقراءاتها.']);}catch(\Throwable $e){return response()->json(['status'=>false,'message'=>\App\Support\ApiExceptionMessage::for($e)],422);}}
 }
