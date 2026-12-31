@@ -224,3 +224,9 @@ Typed return summaries/details, source invoices/lines and entered quantities aga
 Typed dynamic report columns/rows/summaries with unknown cells handled by existing formatting, and explicit statement entities, balances and journal rows. Removed the report-list assertion through actual catalogue typing. Report changes keep current filters; statement kind/branch events clear the same selection/result before subscribing to scoped entities. Export routes and formulas are unchanged.
 
 - Both pages/test strict lint **0/0**; TypeScript PASS. **4/4 focused tests PASS** including report date/branch binding and exact tiny quantity, statement scope/selection clearing, existing driver statement pagination and permission-error visibility. The general-statement fixture stubs the separately tested driver subreport only.
+
+## Batch 34 — company settings and road-document contracts
+
+Typed nullable company settings/address/currency metadata, existing dirty snapshots and upload/error boundaries. Public preview typing now reuses PrintProfile. Upload thumbnails use unoptimized Next Image in an equal-sized scale-down frame, preserving intrinsic maximum sizing without an optimizer request. Road-waybill IDs normalize through the unchanged conversion logic; raw template records are guarded before spreading, without pre-merging a different selected variant.
+
+- Settings/preview/road pages and tests strict lint **0/0**; TypeScript PASS. **3/3 actual page tests PASS** for unchanged legal-setting payload/unsaved-change protection, disabled read-only-support save, and existing road update IDs/quantity. No upload or production operation occurred.

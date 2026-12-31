@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import api from "@/app/api";
 import PrintHeader from "@/components/reports/PrintHeader";
 import PrintFooter from "@/components/reports/PrintFooter";
-import { locales, localeDirection, printText, printWhenReady, printVisible, resolvePrintOptions, type PrintLocale } from "@/lib/print-branding";
+import { locales, localeDirection, printText, printWhenReady, printVisible, resolvePrintOptions, type PrintLocale,type PrintProfile } from "@/lib/print-branding";
 import { primaryButtonClassName, secondaryButtonClassName } from "@/components/ui/enterprise";
 
-type Profile = Record<string, any>;
+type Profile=PrintProfile;
 
 export default function PrintBrandingPreview() {
   const [profile,setProfile]=useState<Profile>({});

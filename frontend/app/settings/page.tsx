@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import {apiFailure} from "@/lib/api-failure";
+import {useCallback, useEffect, useMemo, useState } from "react";
 import api from "../api";
 import SystemDialog from "@/components/common/SystemDialog";
-import { LoadingState, PageHeader, primaryButtonClassName, secondaryButtonClassName } from "@/components/ui/enterprise";
+import { LoadingState, PageHeader, primaryButtonClassName,secondaryButtonClassName } from "@/components/ui/enterprise";
 import { EnterpriseField, EnterpriseFormSection, EnterpriseTabs, StickyActionBar, type WorkspaceTab } from "@/components/design-system/EnterpriseWorkspace";
 import { readSession } from "@/lib/session";
 
 type Dialog = { open: boolean; type: "success" | "error" | "warning" | "info"; title: string; message: string };
 const closed: Dialog = { open: false, type: "info", title: "", message: "" };
-const empty: any = { print_company_name: "", print_phone: "", print_email: "", tax_number: "", commercial_register: "", invoice_footer: "", report_footer: "", primary_color: "#0B2A4A", secondary_color: "#123D68", logo_url: "", signature_url: "", stamp_url: "", legal_name: "", registration_number: "", country_code: "", default_language: "ar", timezone: "UTC", short_address: "", building_no: "", street_name: "", district: "", city: "", state_region: "", postal_code: "", additional_no: "", unit_no: "", address_line1: "", address_line2: "", base_currency_code: "" };
+const empty = { print_company_name: "", print_phone: "", print_email: "", tax_number: "", commercial_register: "", invoice_footer: "", report_footer: "", primary_color: "#0B2A4A", secondary_color: "#123D68", logo_url: "", signature_url: "", stamp_url: "", legal_name: "", registration_number: "", country_code: "", default_language: "ar", timezone: "UTC", short_address: "", building_no: "", street_name: "", district: "", city: "", state_region: "", postal_code: "", additional_no: "", unit_no: "", address_line1: "", address_line2: "", base_currency_code: "" };
 const tabs: WorkspaceTab[] = [
   { id: "legal", label: "البيانات القانونية" },
   { id: "address", label: "العنوان والتواصل" },
@@ -19,34 +21,32 @@ const tabs: WorkspaceTab[] = [
   { id: "documents", label: "إعدادات المستندات" },
 ];
 
-function err(error: any) { const errors = error?.response?.data?.errors; if (errors) { const first = Object.values(errors).flat().find(Boolean); if (first) return String(first); } return String(error?.response?.data?.message || error?.message || "تعذر إكمال العملية."); }
+function err(raw:unknown) {const error=apiFailure(raw); const errors = error?.response?.data?.errors; if (errors) { const first = Object.values(errors).flat().find(Boolean); if (first) return String(first); } return String(error?.response?.data?.message || error?.message || "تعذر إكمال العملية."); }
 
+type SettingsState={[K in keyof typeof empty]:string|null}&{currency_decimal_places?:number|string|null};
+type SettingsResponse=Partial<SettingsState>&{company?:Partial<SettingsState>&{company_name?:string|null;address?:string|null};address_details?:Partial<SettingsState>;currency_code?:string|null;print_city?:string|null;print_address?:string|null};
 export default function SettingsPage() {
   const session = useMemo(() => readSession(), []);
   const readOnlySupport = session?.user?.is_support_mode === true && session.user.support_access_level !== "WRITE";
-  const [settings, setSettings] = useState<any>(empty);
+  const [settings, setSettings] = useState<SettingsState>(empty);
   const [savedSnapshot, setSavedSnapshot] = useState(JSON.stringify(empty));
   const [activeTab, setActiveTab] = useState("legal");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(closed);
   const dirty = JSON.stringify(settings) !== savedSnapshot;
-  const notify = (type: Dialog["type"], title: string, message: string) => setDialog({ open: true, type, title, message });
-  const update = (key: string, value: unknown) => setSettings((current: any) => ({ ...current, [key]: value }));
+  const notify=useCallback((type:Dialog["type"],title:string,message:string)=>setDialog({open:true,type,title,message}),[]);
+  const update = (key:keyof SettingsState,value:string) => setSettings((current) => ({ ...current, [key]: value }));
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get("/company-settings");
-      const data = response.data?.data || {};
+  const fetchSettings=useCallback((signal?:AbortSignal)=>api.get<{data:SettingsResponse}>("/company-settings",{signal}).then(response=>{if(signal?.aborted)return;      const data = response.data?.data || {};
       const company = data.company || {};
       const address = data.address_details || {};
       const next = { ...empty, ...data, legal_name: company.legal_name || data.print_company_name || company.company_name || "", registration_number: company.registration_number || data.commercial_register || "", tax_number: company.tax_number || data.tax_number || "", country_code: company.country_code || data.country_code || "", default_language: company.default_language || "ar", timezone: company.timezone || "UTC", short_address: address.short_address || "", building_no: address.building_no || "", street_name: address.street_name || "", district: address.district || "", city: address.city || company.city || data.print_city || "", state_region: address.state_region || "", postal_code: address.postal_code || "", additional_no: address.additional_no || "", unit_no: address.unit_no || "", address_line1: address.address_line1 || company.address || data.print_address || "", address_line2: address.address_line2 || "", base_currency_code: data.base_currency_code || data.currency_code || "" };
       setSettings(next);
       setSavedSnapshot(JSON.stringify(next));
-    } catch (error: any) { notify("error", "تعذر تحميل الإعدادات", err(error)); } finally { setLoading(false); }
-  };
-  useEffect(() => { void load(); }, []);
+}).catch((error:unknown)=>{if(!signal?.aborted)notify("error","تعذر تحميل الإعدادات",err(error))}).finally(()=>{if(!signal?.aborted)setLoading(false)}),[notify]);
+  function load(){setLoading(true);return fetchSettings()}
+  useEffect(()=>{const controller=new AbortController();void fetchSettings(controller.signal);return()=>controller.abort()},[fetchSettings]);
   useEffect(() => { if (!dirty) return; const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
 
   const save = async () => {
@@ -56,7 +56,7 @@ export default function SettingsPage() {
       const response = await api.post("/company-settings", payload);
       await load();
       notify("success", "تم الحفظ", response.data?.message || "تم حفظ إعدادات الشركة.");
-    } catch (error: any) { notify("error", "تعذر الحفظ", err(error)); } finally { setSaving(false); }
+    } catch (error: unknown) { notify("error", "تعذر الحفظ", err(error)); } finally { setSaving(false); }
   };
 
   const fileToDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("تعذر قراءة الملف.")); reader.readAsDataURL(file); });
@@ -65,7 +65,7 @@ export default function SettingsPage() {
     const allowed = ["image/png", "image/jpeg", "image/webp"];
     if (!allowed.includes(file.type)) { notify("warning", "ملف غير مدعوم", "يسمح فقط بملفات PNG أو JPG/JPEG أو WEBP."); return; }
     if (file.size > 5 * 1024 * 1024) { notify("warning", "حجم الملف كبير", "الحد الأقصى 5 MB."); return; }
-    try { const dataUrl = await fileToDataUrl(file); const response = await api.post("/company-settings/upload", { type, filename: file.name, mime_type: file.type, file_base64: dataUrl }); await load(); notify("success", "تم رفع الملف", response.data?.message || "تم رفع الملف بنجاح."); } catch (error: any) { notify("error", "تعذر رفع الملف", err(error)); }
+    try { const dataUrl = await fileToDataUrl(file); const response = await api.post("/company-settings/upload", { type, filename: file.name, mime_type: file.type, file_base64: dataUrl }); await load(); notify("success", "تم رفع الملف", response.data?.message || "تم رفع الملف بنجاح."); } catch (error: unknown) { notify("error", "تعذر رفع الملف", err(error)); }
   };
 
   return <section dir="rtl" className="space-y-3 pb-20">
@@ -84,4 +84,4 @@ export default function SettingsPage() {
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <EnterpriseField label={label}>{children}</EnterpriseField>; }
-function UploadCard({ title, url, disabled, onFile }: { title: string; url?: string | null; disabled?: boolean; onFile: (file: File) => void }) { return <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><div className="text-xs font-semibold text-slate-800">{title}</div><div className="mt-2 flex h-24 items-center justify-center rounded-md border border-slate-100 bg-white">{url ? <img src={url} alt={title} className="max-h-20 max-w-full object-contain" /> : <span className="text-xs text-slate-400">لا يوجد ملف</span>}</div><input disabled={disabled} className="mt-2 w-full text-xs disabled:cursor-not-allowed disabled:opacity-50" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></div>; }
+function UploadCard({ title, url, disabled, onFile }: { title: string; url?: string | null; disabled?: boolean; onFile: (file: File) => void }) { return <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><div className="text-xs font-semibold text-slate-800">{title}</div><div className="mt-2 flex h-24 items-center justify-center rounded-md border border-slate-100 bg-white">{url ? <div className="relative h-20 w-full"><Image src={url} alt={title} fill unoptimized loading="eager" className="object-scale-down" /></div> : <span className="text-xs text-slate-400">لا يوجد ملف</span>}</div><input disabled={disabled} className="mt-2 w-full text-xs disabled:cursor-not-allowed disabled:opacity-50" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} /></div>; }
