@@ -101,7 +101,7 @@ class DeploymentTests(unittest.TestCase):
             def run(args,**kwargs):
                 calls.append('up'if'up'in args else'unit')
                 if'up'in args:(back/'storage/framework/down').unlink()
-            obj.run=run;obj.http=lambda *args,**kwargs:calls.append('http')
+            obj.run=run;obj.http=lambda *args,**kwargs:calls.append('http');obj.runtime=lambda **kwargs:calls.append('runtime');obj.renew_cookie=lambda:calls.append('cookie')
             with patch.object(d,'BACK',back):obj.rollback()
             self.assertGreater(calls.index('up'),calls.index('http'))
             self.assertFalse(obj.down)
@@ -136,7 +136,7 @@ class DeploymentTests(unittest.TestCase):
     def test_candidate_check_maps_every_patched_class_not_stale_live_classmap(self):
         self.assertIn("json_decode($argv[3]",d.PHP_CHECK)
         for name in d.PATCH:self.assertTrue(name.startswith('app/') and name.endswith('.php'))
-        self.assertIn("getNumberOfParameters()===7",d.PROBE)
+        self.assertIn("getNumberOfParameters()===6",d.PROBE)
         self.assertIn("getNumberOfParameters()===8",d.PROBE)
         self.assertIn("'documentRate'",d.PROBE)
 
@@ -146,5 +146,180 @@ class DeploymentTests(unittest.TestCase):
         changed=subprocess.check_output(['git','diff','--name-only',d.BASE,'--','backend/app'],cwd=repo,text=True).splitlines()
         new=subprocess.check_output(['git','ls-files','--others','--exclude-standard','backend/app'],cwd=repo,text=True).splitlines()
         self.assertEqual(set(d.PATCH),{path.removeprefix('backend/') for path in changed+new})
+
+
+class StoppedRecoveryTests(unittest.TestCase):
+    def fixture(self, temp):
+        import subprocess,os
+        root=Path(temp);back=root/'api/live';front=root/'web/live';back.mkdir(parents=True);front.mkdir(parents=True)
+        old=root/'sulb-shipment-code-79ea8685754f4643';old.mkdir();previous=front.parent.parent/'.sulb-code-backups'/old.name;previous.mkdir(parents=True)
+        work=root/'recovery';work.mkdir();obj=object.__new__(d.Deploy)
+        obj.recovery=old;obj.work=work;obj.api_uid=1005;obj.uid=1004;obj.recovery_previous=previous
+        repo=Path(d.__file__).resolve().parent.parent
+        original=subprocess.check_output(['git','show',d.RECOVERY_APP+':ops/shipment-code-deploy.py'],cwd=repo)
+        constants={}
+        for node in ast.parse(original.decode()).body:
+            if isinstance(node,ast.Assign) and isinstance(node.value,ast.Constant):
+                for target in node.targets:
+                    if isinstance(target,ast.Name):constants[target.id]=node.value.value
+        for name,key in [('check.php','PHP_CHECK'),('runtime.php','PHP_RUNTIME')]: (old/name).write_text(constants[key])
+        (old/'stage.json').write_text(d.json.dumps({'stage':'READINESS','commit':d.RECOVERY_APP,'previous_code':str(previous)}))
+        data={}
+        for index,name in enumerate(d.PATCH):
+            app=('approved-'+name).encode();base=None if 'LegacyInvoiceHeaderCost' in name else ('base-'+name).encode()
+            data[d.RECOVERY_APP,'backend/'+name]=app;data[d.BASE,'backend/'+name]=base
+            source=old/'source/backend'/name;source.parent.mkdir(parents=True,exist_ok=True);source.write_bytes(app)
+            saved=previous/'backend-files'/name;saved.parent.mkdir(parents=True,exist_ok=True)
+            if base is not None:saved.write_bytes(base)
+            live=back/name;live.parent.mkdir(parents=True,exist_ok=True)
+            value=app if index%2==0 else base
+            if value is not None:live.write_bytes(value)
+        data[d.RECOVERY_APP,'ops/shipment-code-deploy.py']=original;obj.git_content=lambda commit,name:data.get((commit,name))
+        for file in (back/'.env',old/'source/backend/.env'):file.write_text('synthetic-local-environment')
+        marker=back/'storage/framework/down';marker.parent.mkdir(parents=True);secret='a'*32;marker.write_text(d.json.dumps({'secret':secret,'status':503}))
+        stamp=1;payload={'expires_at':stamp,'mac':d.hmac.new(secret.encode(),str(stamp).encode(),d.hashlib.sha256).hexdigest()}
+        cookie=d.base64.b64encode(d.json.dumps(payload).encode()).decode()
+        (old/'cookie-private.txt').write_text('#HttpOnly_api.sulb.mgye.tech\tFALSE\t/\tFALSE\t1\tlaravel_maintenance\t'+cookie+'\n')
+        # Native Windows fixtures do not simulate POSIX mode bits. Separate guard tests cover them.
+        real_stat=Path.stat
+        def stat(path,*args,**kwargs):
+            if path==previous:return types.SimpleNamespace(st_uid=0,st_mode=0o40700)
+            return real_stat(path,*args,**kwargs)
+        def trust(path,owners):
+            if not path.is_file() or path.is_symlink():raise RuntimeError('TEST_TRUST_FAILURE')
+        import contextlib
+        stack=contextlib.ExitStack();stack.enter_context(patch.object(d,'APP',d.RECOVERY_APP));stack.enter_context(patch.object(d,'BACK',back));stack.enter_context(patch.object(d,'FRONT',front));stack.enter_context(patch.object(d,'trusted_attempt'));stack.enter_context(patch.object(d,'trusted_file',trust));stack.enter_context(patch.object(Path,'stat',stat))
+        return obj,back,front,previous,stack
+
+    def test_classifies_mixed_live_backend_and_keeps_original_evidence(self):
+        with tempfile.TemporaryDirectory()as temp:
+            obj,back,front,previous,stack=self.fixture(temp)
+            before={str(p):d.digest(p) for p in obj.recovery.rglob('*') if p.is_file()}
+            with stack:obj.admit_stopped()
+            self.assertTrue(obj.down);self.assertEqual(obj.fallback_commit,d.BASE)
+            self.assertEqual(before,{str(p):d.digest(p) for p in obj.recovery.rglob('*') if p.is_file()})
+            evidence=d.json.loads((obj.work/'stopped-state-private.json').read_text());self.assertIn('TARGET',evidence['backend_files'].values());self.assertIn('PREVIOUS',evidence['backend_files'].values())
+
+    def test_unknown_live_backend_stops_without_editing_maintenance(self):
+        with tempfile.TemporaryDirectory()as temp:
+            obj,back,front,previous,stack=self.fixture(temp);marker=back/'storage/framework/down';before=d.digest(marker);(back/d.PATCH[0]).write_text('unknown code')
+            with stack,self.assertRaisesRegex(RuntimeError,'LIVE_BACKEND_UNKNOWN'):obj.admit_stopped()
+            self.assertEqual(before,d.digest(marker))
+
+    def test_rejects_changed_original_source_and_stage(self):
+        for name in ('stage.json','source/backend/'+d.PATCH[0],'runtime.php','cookie-private.txt'):
+            with tempfile.TemporaryDirectory()as temp:
+                obj,back,front,previous,stack=self.fixture(temp)
+                file=obj.recovery/name
+                file.write_text('{}' if name=='stage.json' else 'altered')
+                with stack,self.assertRaises((RuntimeError,ValueError)):obj.admit_stopped()
+                self.assertTrue((back/'storage/framework/down').exists())
+
+    def test_rejects_mixed_previous_backend_even_if_each_file_is_known(self):
+        with tempfile.TemporaryDirectory()as temp:
+            obj,back,front,previous,stack=self.fixture(temp)
+            (previous/'backend-files'/d.PATCH[0]).write_bytes((obj.recovery/'source/backend'/d.PATCH[0]).read_bytes())
+            with stack,self.assertRaisesRegex(RuntimeError,'NOT_COHERENT'):obj.admit_stopped()
+
+    def test_frontend_source_check_rejects_changed_file_or_link(self):
+        import os
+        with tempfile.TemporaryDirectory()as temp:
+            root=Path(temp);(root/'app').mkdir();file=root/'app/page.tsx';file.write_text('approved')
+            manifest={'app/page.tsx':d.source_blob(file)};owners=(file.stat().st_uid,)
+            self.assertTrue(d.frontend_matches(root,manifest,owners));file.write_text('changed')
+            self.assertFalse(d.frontend_matches(root,manifest,owners))
+            file.write_text('approved');os.link(file,root/'alias.tsx')
+            self.assertFalse(d.frontend_matches(root,manifest,owners))
+
+    def test_stopped_prepare_reuses_matching_build_without_npm_or_env_changes(self):
+        import shutil
+        with tempfile.TemporaryDirectory()as temp:
+            obj,back,front,previous,stack=self.fixture(temp)
+            def populate(root,text):
+                (root/'app').mkdir(parents=True,exist_ok=True);(root/'app/page.tsx').write_text(text)
+                (root/'.env.production').write_text('private-preserved');(root/'.next/static').mkdir(parents=True);(root/'.next/BUILD_ID').write_text('build-'+text)
+                (root/'.next/static/app.js').write_text('إضافة سيارة إضافة سائق تعديل الشحنة حذف الشحنة حُفظت الفاتورة سعر الصرف https://api.sulb.mgye.tech')
+            target=previous/'failed-frontend';populate(target,'approved');populate(front,'base')
+            obj.candidate=Path(temp)/'candidate';obj.previous=Path(temp)/'new-backup';obj.own_maintenance=lambda:None
+            manifests={d.RECOVERY_APP:{'app/page.tsx':d.source_blob(target/'app/page.tsx')},d.BASE:{'app/page.tsx':d.source_blob(front/'app/page.tsx')}}
+            obj.frontend_manifest=lambda commit:manifests[commit];obj.fallback_commit=d.BASE;calls=[]
+            def run(args,**kwargs):
+                calls.append(args);self.assertEqual(args[0],'rsync');shutil.copytree(Path(args[2]),Path(args[3]),dirs_exist_ok=True)
+            obj.run=run;obj.save_previous_and_check_candidate=lambda:obj.previous.mkdir()
+            with stack,patch.object(d,'safe_env',side_effect=lambda path,uid:d.digest(path)):
+                obj.prepare_stopped()
+            self.assertEqual((obj.candidate/'.env.production').read_text(),'private-preserved');self.assertEqual((obj.rollback_front/'app/page.tsx').read_text(),'base');self.assertTrue(calls)
+
+    def test_rollback_failure_preserves_original_readiness_reason(self):
+        obj=object.__new__(d.Deploy);obj.down=True;obj.patch_started=True;obj.preflight=lambda:None;obj.prepare=lambda:None
+        obj.steps=lambda name:(_ for _ in ()).throw(RuntimeError('FPM_BINDING_FILES_REQUIRED'))
+        obj.rollback=lambda:(_ for _ in ()).throw(RuntimeError('HTTP_API_HTTP_STATUS_502'))
+        with patch('builtins.print')as output,self.assertRaisesRegex(RuntimeError,'FPM_BINDING_FILES_REQUIRED'):obj.execute()
+        self.assertTrue(any('HTTP_API_HTTP_STATUS_502' in str(call) for call in output.call_args_list))
+
+    def test_http_502_is_named_without_exposing_response_body(self):
+        obj=object.__new__(d.Deploy);obj.work=Path('private')
+        obj.run=lambda *args,**kwargs:(_ for _ in ()).throw(RuntimeError('HTTP_STATUS_502'))
+        with self.assertRaisesRegex(RuntimeError,'HTTP_API_HTTP_STATUS_502'):obj.http('https://api.sulb.mgye.tech/up',200)
+
+    def test_runtime_probes_have_unique_paths_nonce_and_exact_file_map(self):
+        with tempfile.TemporaryDirectory()as temp:
+            obj=object.__new__(d.Deploy);obj.work=Path(temp);obj.source=Path(temp)/'source';obj.api_gid=0;obj.php='php8.5';obj.patch_started=True;obj.backend_hashes=lambda root:{'app/Test.php':'a'*64}
+            paths=[]
+            def run(args,**kwargs):
+                probe=Path(args[3]);program=probe.read_text();paths.append(str(probe));self.assertIn(args[-1],program);self.assertIn('a'*64,program)
+                return d.json.dumps({'wait':6,'nonce_verified':True,'binding_checks':{'files':True}})
+            obj.run=run
+            with patch.object(d.os,'chown',create=True),patch.object(d.os,'chmod'):
+                obj.runtime();obj.runtime()
+            self.assertNotEqual(paths[0],paths[1]);self.assertTrue(all(not Path(p).exists() for p in paths))
+
+    def test_recovery_is_pinned_and_does_not_modify_application_source(self):
+        source=Path(d.__file__).read_text()
+        self.assertIn("sys.argv[2]==RECOVERY_APP",source);self.assertIn("--recover-stopped",source)
+        self.assertIn('self.renew_cookie()',source);self.assertNotIn('opcache_invalidate(',source);self.assertNotIn('opcache_reset(',source)
+
+    def test_private_file_guard_rejects_wrong_owner_write_bits_and_hardlinks(self):
+        for mode,links,uid in ((0o100664,1,0),(0o100600,2,0),(0o100600,1,987),(0o120777,1,0)):
+            file=types.SimpleNamespace(name='evidence',lstat=lambda:types.SimpleNamespace(st_mode=mode,st_nlink=links,st_uid=uid))
+            with self.assertRaises(RuntimeError):d.trusted_file(file,(0,1004))
+
+    def test_cookie_renewal_is_live_and_preserves_maintenance_and_original_cookie(self):
+        with tempfile.TemporaryDirectory()as temp:
+            work=Path(temp);obj=object.__new__(d.Deploy);obj.work=work;obj.secret='a'*32;calls=[];obj.own_maintenance=lambda:calls.append('owned')
+            old=work/'original-cookie';old.write_text('expired original evidence');attempts=[]
+            def run(args,**kwargs):
+                attempts.append(args)
+                if len(attempts)==1:raise RuntimeError('HTTP_STATUS_502')
+                return '302'
+            obj.run=run
+            with patch.object(d,'cookie_matches',return_value=True),patch.object(d.time,'sleep'):obj.renew_cookie()
+            self.assertEqual(len(attempts),2);self.assertEqual(old.read_text(),'expired original evidence');self.assertIn('--cookie-jar',attempts[1]);self.assertNotIn('artisan',attempts[1])
+
+    def test_php_programs_are_syntax_valid_without_executing_runtime_or_database(self):
+        import subprocess,shutil
+        php=shutil.which('php');self.assertIsNotNone(php)
+        for program in (d.PHP_CHECK,d.PHP_RUNTIME,d.PROBE.replace('EXPECTED_FILES','[]').replace('PROBE_NONCE','"nonce"').replace('VERIFY_BINDING','true')):
+            with tempfile.TemporaryDirectory()as temp:
+                file=Path(temp)/'syntax.php';file.write_text(program,encoding='utf-8')
+                result=subprocess.run([php,'-l',str(file)],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr+result.stdout)
+
+    def test_real_php_probe_accepts_six_parameter_app_and_rejects_wrong_hash_or_signature(self):
+        import subprocess,json,shutil
+        repo=Path(d.__file__).resolve().parent.parent;back=repo/'backend'
+        expected={name:d.digest(back/name) for name in d.PATCH}
+        php=shutil.which('php');self.assertIsNotNone(php)
+        for mutation in ('correct','seven_parameters','wrong_hash'):
+            files=expected.copy()
+            if mutation=='wrong_hash':files[d.PATCH[0]]='0'*64
+            program=d.PROBE.replace('/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech',back.as_posix()).replace('VERIFY_BINDING','true').replace('PROBE_NONCE','"test-nonce"').replace('EXPECTED_FILES',"json_decode('"+json.dumps(files)+"',true)")
+            if mutation=='seven_parameters':program=program.replace('getNumberOfParameters()===6','getNumberOfParameters()===7')
+            program=program.replace('<?php','<?php if(!function_exists("posix_geteuid")){function posix_geteuid(){return 1004;}}',1)
+            with tempfile.TemporaryDirectory()as temp:
+                file=Path(temp)/'probe.php';file.write_text(program,encoding='utf-8')
+                result=subprocess.run([php,str(file)],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr)
+                data=json.loads(result.stdout);self.assertEqual(data['shipment_binding'],mutation=='correct')
+                if mutation=='seven_parameters':self.assertFalse(data['binding_checks']['shipment_save'])
+                if mutation=='wrong_hash':self.assertFalse(data['binding_checks']['files'])
 
 if __name__=='__main__':unittest.main(verbosity=2)
