@@ -8,7 +8,7 @@ type Props={asset:PrintAsset;version?:string|number;scopeKey?:string|number|null
 export default function BrandingAssetImage({enabled=true,...props}:Props){
  return enabled?<EnabledAsset key={`${props.scopeKey??""}:${props.asset}:${props.version??""}`} {...props}/>:null;
 }
-function EnabledAsset({asset,className,alt,style,sizing="intrinsic"}:Props){
+function EnabledAsset({asset,className,alt,style,sizing=asset==="footer_image"?"width":"intrinsic"}:Props){
  const [image,setImage]=useState<{url:string;width:number;height:number}|null>(null);
  useEffect(()=>{
   let active=true,url="";

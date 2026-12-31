@@ -245,3 +245,6 @@ Replaced synchronous effect-derived state with browser URL/session external-stor
 
 ### Batch 39 — Authenticated print images
 Each enabled company/asset/version now owns its authenticated blob, abort and cleanup. Late cancelled responses cannot create stale URLs; decode joins print readiness. Next images remain unoptimized for private blobs; explicit intrinsic/width/height/box sizing preserves caller layout and natural dimensions. TypeScript, strict lint and three resource lifecycle tests passed; all eight published document HTML parity tests and three settings/waybill DOM tests passed. Full lint snapshot is now 0 errors / 0 warnings; final build/full-suite/browser acceptance still pending.
+
+### Batch 40 — Footer compatibility acceptance
+The first full-suite run exposed a reviewed sizing prop changing the bytecode of the previously parity-locked PrintFooter. Restored that call site exactly and made footer-image width preservation the private image component's default. The original fixture was not regenerated or weakened. All 25 whole-module parity checks, private-image tests and the full suite now pass.
