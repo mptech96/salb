@@ -137,3 +137,9 @@ Typed voucher rows, draft amounts, filter pages, scoped party lists and operatio
 Typed the expense draft/list/filter/summary and presentation controls. Strengthened the existing metadata validator with real scalar guards for IDs, labels and active flags instead of asserting unknown records into UI types. Valid direct and paginated responses retain their values; malformed objects are visible errors. Debounced loading remains the same 300ms interaction with stable explicit filter dependencies. No posting amount, scope or account selection rule changed.
 
 - Expense page/helper/tests strict lint **0/0**; TypeScript PASS. **9/9 expense tests PASS** plus seven previously passing financial selection regressions. Tests prove the unchanged expense payload and permission-failure mutation block. The lightweight historical test hook adapter now models useCallback and loads the real error helper; no assertion was removed.
+
+## Batch 20 — fixed-asset action-dialog lifecycle
+
+Moved prop-derived reset transitions in depreciation/disposal/maintenance/sale/transfer dialogs from synchronous Effects to guarded render transitions. The original open/asset-reference/default-branch dependency semantics and reset values are retained. No validation, service call or asset mutation handler changed.
+
+- All five dialogs/test strict lint **0/0**; TypeScript PASS. **5/5 real DOM lifecycle tests PASS**: local edits reset on reopening, no API request is made, and source asset remains unchanged. An invalid number input in the initial test was corrected to a numeric fixture before acceptance.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type { FixedAsset } from "../types";
 
@@ -73,10 +73,10 @@ export default function MaintenanceDialog({
   const [message, setMessage] =
     useState<MessageState>(null);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+  const [previousContext,setPreviousContext]=useState<{open:boolean;asset:Props["asset"]}|null>(null);
+  if(!previousContext || previousContext.open !== open || previousContext.asset !== asset){
+    setPreviousContext({open,asset});
+    if(open){
 
     setMaintenanceDate(today());
     setMaintenanceType("");
@@ -90,7 +90,9 @@ export default function MaintenanceDialog({
     setNotes("");
     setLoading(false);
     setMessage(null);
-  }, [open, asset]);
+  
+    }
+  }
 
   if (!open || !asset) {
     return null;

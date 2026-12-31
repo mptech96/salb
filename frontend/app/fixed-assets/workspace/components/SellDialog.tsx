@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -121,10 +120,10 @@ export default function SellDialog({
   |--------------------------------------------------------------------------
   */
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+  const [previousContext,setPreviousContext]=useState<{open:boolean;asset:Props["asset"]}|null>(null);
+  if(!previousContext || previousContext.open !== open || previousContext.asset !== asset){
+    setPreviousContext({open,asset});
+    if(open){
 
     setSaleDate(today());
     setSaleAmount("");
@@ -137,7 +136,9 @@ export default function SellDialog({
     setNotes("");
     setLoading(false);
     setMessage(null);
-  }, [open, asset]);
+  
+    }
+  }
 
   /*
   |--------------------------------------------------------------------------

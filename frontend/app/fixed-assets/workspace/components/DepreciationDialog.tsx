@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   runDepreciation,
@@ -53,10 +53,10 @@ export default function DepreciationDialog({
   const [message, setMessage] =
     useState<MessageState>(null);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+  const [previousContext,setPreviousContext]=useState<{open:boolean;defaultBranchId:Props["defaultBranchId"]}|null>(null);
+  if(!previousContext || previousContext.open !== open || previousContext.defaultBranchId !== defaultBranchId){
+    setPreviousContext({open,defaultBranchId});
+    if(open){
 
     setMonth(currentMonth());
     setBranchId(defaultBranchId || "");
@@ -64,7 +64,9 @@ export default function DepreciationDialog({
     setReviewing(false);
     setResult(null);
     setMessage(null);
-  }, [open, defaultBranchId]);
+  
+    }
+  }
 
   if (!open) {
     return null;

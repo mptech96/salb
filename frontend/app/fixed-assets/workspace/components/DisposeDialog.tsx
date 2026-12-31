@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -111,10 +110,10 @@ export default function DisposeDialog({
   |--------------------------------------------------------------------------
   */
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
+  const [previousContext,setPreviousContext]=useState<{open:boolean;asset:Props["asset"]}|null>(null);
+  if(!previousContext || previousContext.open !== open || previousContext.asset !== asset){
+    setPreviousContext({open,asset});
+    if(open){
 
     setDisposalDate(today());
     setAssetAccountId("");
@@ -124,7 +123,9 @@ export default function DisposeDialog({
     setNotes("");
     setLoading(false);
     setMessage(null);
-  }, [open, asset]);
+  
+    }
+  }
 
   /*
   |--------------------------------------------------------------------------
