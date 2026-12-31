@@ -101,42 +101,9 @@ export default function FixedAssetsPage() {
   |--------------------------------------------------------------------------
   */
 
-  const loadAssets = useCallback(
-    async (
-      showRefreshing = false
-    ) => {
-      if (showRefreshing) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
-      setMessage(null);
-
-      try {
-        const filters: AssetListFilters =
-          {
-            search:
-              search.trim() ||
-              undefined,
-
-            asset_status:
-              status || undefined,
-
-            branch_id:
-              branchId || undefined,
-
-            per_page: 100,
-          };
-
-        const response =
-          await getAssets(filters);
-
-        const rows =
-          extractAssetRows(response);
-
-        setAssets(rows);
-      } catch (error: unknown) {
+  const fetchAssets=useCallback(()=>{
+    const filters:AssetListFilters={search:search.trim()||undefined,asset_status:status||undefined,branch_id:branchId||undefined,per_page:100};
+    return getAssets(filters).then(response=>{setAssets(extractAssetRows(response))}).catch((error:unknown)=>{
         setAssets([]);
 
         setMessage({
@@ -146,21 +113,22 @@ export default function FixedAssetsPage() {
             "تعذر تحميل بيانات الأصول الثابتة."
           ),
         });
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [
+
+    }).finally(()=>{setLoading(false);setRefreshing(false)});
+  }, [
       search,
       status,
       branchId,
-    ]
-  );
+    ]);
 
-  useEffect(() => {
-    loadAssets();
-  }, [loadAssets]);
+  const [readContext,setReadContext]=useState(()=>fetchAssets);
+  if(readContext!==fetchAssets){setReadContext(()=>fetchAssets);setLoading(true);setMessage(null)}
+  const loadAssets = (showRefreshing = false) => {
+    if (showRefreshing) setRefreshing(true); else setLoading(true);
+    setMessage(null);
+    return fetchAssets();
+  };
+  useEffect(() => { void fetchAssets(); }, [fetchAssets]);
 
   /*
   |--------------------------------------------------------------------------

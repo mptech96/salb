@@ -21,7 +21,6 @@ import {
   getMaintenanceReport,
   getMovementReport,
   getSummaryReport,
-  type AssetListFilters,
   type AssetSummaryReport,
   type PaginationResult,
 } from "../services/fixedAssets";
@@ -94,7 +93,7 @@ export default function ReportsDrawer({
   const [monthFrom, setMonthFrom] = useState("");
   const [monthTo, setMonthTo] = useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(open);
   const [message, setMessage] = useState<MessageState>(null);
   const [summary, setSummary] =
     useState<AssetSummaryReport>(emptySummary);
@@ -108,106 +107,25 @@ export default function ReportsDrawer({
   const [pagination, setPagination] =
     useState<PaginationState>(emptyPagination);
 
-  useEffect(() => {
-    if (!open) return;
+  const [branchContext,setBranchContext]=useState({open,defaultBranchId});
+  if(branchContext.open!==open || branchContext.defaultBranchId!==defaultBranchId){
+    setBranchContext({open,defaultBranchId});
+    if(open)setBranchId(defaultBranchId==null?"":String(defaultBranchId));
+  }
 
-    setBranchId(
-      defaultBranchId === null ||
-        defaultBranchId === undefined
-        ? ""
-        : String(defaultBranchId)
-    );
-  }, [open, defaultBranchId]);
-
-  const loadCurrentReport = useCallback(
-    async (page = 1) => {
-      if (!open) return;
-
-      setLoading(true);
-      setMessage(null);
-
-      try {
-        if (activeTab === "SUMMARY") {
-          const result = await getSummaryReport({
-            branch_id: branchId || undefined,
-          });
-
-          setSummary(result || emptySummary);
-          setPagination(emptyPagination);
-          return;
-        }
-
-        if (activeTab === "ASSETS") {
-          const filters: AssetListFilters = {
-            page,
-            per_page: 20,
-            search: search.trim() || undefined,
-            branch_id: branchId || undefined,
-            asset_status: assetStatus || undefined,
-          };
-
-          const result = await getAssetsReport(filters);
-          setAssets(normalizeRows(result));
-          setPagination(normalizePagination(result));
-          return;
-        }
-
-        if (activeTab === "DEPRECIATIONS") {
-          const result = await getDepreciationReport({
-            page,
-            per_page: 20,
-            branch_id: branchId || undefined,
-            asset_id: assetId || undefined,
-            month_from: monthFrom || undefined,
-            month_to: monthTo || undefined,
-          });
-
-          setDepreciations(normalizeRows(result));
-          setPagination(normalizePagination(result));
-          return;
-        }
-
-        if (activeTab === "MAINTENANCES") {
-          const result = await getMaintenanceReport({
-            page,
-            per_page: 20,
-            branch_id: branchId || undefined,
-            asset_id: assetId || undefined,
-            status: maintenanceStatus || undefined,
-            date_from: dateFrom || undefined,
-            date_to: dateTo || undefined,
-          });
-
-          setMaintenances(normalizeRows(result));
-          setPagination(normalizePagination(result));
-          return;
-        }
-
-        const result = await getMovementReport({
-          page,
-          per_page: 20,
-          branch_id: branchId || undefined,
-          asset_id: assetId || undefined,
-          movement_type: movementType || undefined,
-          date_from: dateFrom || undefined,
-          date_to: dateTo || undefined,
-        });
-
-        setMovements(normalizeRows(result));
-        setPagination(normalizePagination(result));
-      } catch (error: unknown) {
-        setMessage({
-          type: "error",
-          text: getApiError(
-            error,
-            "تعذر تحميل بيانات التقرير."
-          ),
-        });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [
+  const fetchCurrentReport=useCallback((page=1)=>{
+    if(!open)return;
+    const branch_id=branchId||undefined;
+    const fail=(error:unknown)=>setMessage({type:"error",text:getApiError(error,"تعذر تحميل بيانات التقرير.")});
+    const paginated=<T,>(result:PaginationResult<T>)=>setPagination(normalizePagination(result));
+    let request:Promise<void>;
+    if(activeTab==="SUMMARY")request=getSummaryReport({branch_id}).then(result=>{setSummary(result||emptySummary);setPagination(emptyPagination)});
+    else if(activeTab==="ASSETS")request=getAssetsReport({page,per_page:20,branch_id,search:search.trim()||undefined,asset_status:assetStatus||undefined}).then(result=>{setAssets(normalizeRows(result));paginated(result)});
+    else if(activeTab==="DEPRECIATIONS")request=getDepreciationReport({page,per_page:20,branch_id,asset_id:assetId||undefined,month_from:monthFrom||undefined,month_to:monthTo||undefined}).then(result=>{setDepreciations(normalizeRows(result));paginated(result)});
+    else if(activeTab==="MAINTENANCES")request=getMaintenanceReport({page,per_page:20,branch_id,asset_id:assetId||undefined,status:maintenanceStatus||undefined,date_from:dateFrom||undefined,date_to:dateTo||undefined}).then(result=>{setMaintenances(normalizeRows(result));paginated(result)});
+    else request=getMovementReport({page,per_page:20,branch_id,asset_id:assetId||undefined,movement_type:movementType||undefined,date_from:dateFrom||undefined,date_to:dateTo||undefined}).then(result=>{setMovements(normalizeRows(result));paginated(result)});
+    return request.catch(fail).finally(()=>setLoading(false));
+  }, [
       open,
       activeTab,
       branchId,
@@ -220,13 +138,15 @@ export default function ReportsDrawer({
       dateTo,
       monthFrom,
       monthTo,
-    ]
-  );
+    ]);
 
-  useEffect(() => {
-    if (!open) return;
-    loadCurrentReport(1);
-  }, [open, activeTab, loadCurrentReport]);
+  const [reportContext,setReportContext]=useState(()=>fetchCurrentReport);
+  if(reportContext!==fetchCurrentReport){
+    setReportContext(()=>fetchCurrentReport);
+    if(open){setLoading(true);setMessage(null)}
+  }
+  const loadCurrentReport=(page=1)=>{setLoading(true);setMessage(null);return fetchCurrentReport(page)};
+  useEffect(() => { if(open)void fetchCurrentReport(1); }, [open,fetchCurrentReport]);
 
   function resetFilters() {
     setSearch("");

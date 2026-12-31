@@ -236,3 +236,6 @@ Typed catalogue, preview and import records and checked API failures; retained B
 
 ### Batch 36 — Official documents
 Typed settings, attachment and editor props and asynchronous read loaders; retained draft rich content, print metadata and attachment requests. Replaced floating JSX image with unoptimized Next image at its existing dimensions. TypeScript and strict file ESLint passed; isolated DOM draft-save test passed, including no injected tenant and unchanged floating metadata. Generated print HTML remains unchanged.
+
+### Batch 37 — Fixed assets
+Typed category GL references and numeric display boundaries. Read-loader state transitions now happen in network callbacks, with explicit user refresh state and branch/report context resets. Existing endpoint/filter/pagination and category action payloads retained. TypeScript and strict file ESLint passed. Nine isolated DOM tests passed (four read/report-scope tests plus five existing asset-dialog lifecycle tests); no writes in read tests.

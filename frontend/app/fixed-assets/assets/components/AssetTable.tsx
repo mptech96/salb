@@ -225,12 +225,12 @@ function AssetStatusBadge({
   );
 }
 
-function number(value: any): number {
+function number(value: unknown): number {
   const parsed = Number(value || 0);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function money(value: any): string {
+function money(value: unknown): string {
   return number(value).toLocaleString("ar-SA", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,

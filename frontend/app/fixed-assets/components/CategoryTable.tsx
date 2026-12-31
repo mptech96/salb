@@ -17,6 +17,12 @@ export type AssetCategory = {
   default_salvage_percentage?: number | string | null;
   is_active?: boolean | number;
   created_at?: string | null;
+  asset_account_id?: number | null;
+  accumulated_depreciation_account_id?: number | null;
+  depreciation_expense_account_id?: number | null;
+  disposal_gain_account_id?: number | null;
+  disposal_loss_account_id?: number | null;
+
 };
 
 type Props = {

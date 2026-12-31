@@ -1,6 +1,7 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api";
 
 import ERPPage from "@/components/erp/layout/ERPPage";
@@ -64,9 +65,9 @@ export default function FixedAssetCategoriesPage() {
   const [methodFilter, setMethodFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [accountsLoading, setAccountsLoading] =
-    useState(false);
+    useState(true);
 
   const [saving, setSaving] = useState(false);
 
@@ -80,61 +81,45 @@ export default function FixedAssetCategoriesPage() {
   const [msg, setMsg] =
     useState<MessageState>(null);
 
-  useEffect(() => {
-    loadCategories();
-    loadAccounts();
+
+
+  const showMessage = useCallback((
+    type:
+      | "success"
+      | "error"
+      | "info"
+      | "warning",
+    title: string,
+    text: string
+  ) => {
+    setMsg({
+      type,
+      title,
+      text,
+    });
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   }, []);
 
-  async function loadCategories() {
-    setLoading(true);
 
-    try {
-      const response = await api.get(
-        "/fixed-asset-categories"
-      );
+  const fetchCategories=useCallback(()=>api.get("/fixed-asset-categories").then(response=>{
+    const payload=response?.data?.data;setCategories(Array.isArray(payload)?payload:[]);
+  }).catch((error:unknown)=>showMessage("error","تعذر تحميل فئات الأصول",apiError(error,"حدث خطأ أثناء تحميل فئات الأصول."))).finally(()=>setLoading(false)),[showMessage]);
+  function loadCategories(){setLoading(true);return fetchCategories()}
 
-      const payload = response?.data?.data;
+  const fetchAccounts=useCallback(()=>api.get("/accounts/posting").then(response=>{
+    const payload=response?.data?.data;setAccounts(Array.isArray(payload)?payload:Array.isArray(payload?.data)?payload.data:[]);
+  }).catch(()=>setAccounts([])).finally(()=>setAccountsLoading(false)),[]);
 
-      setCategories(
-        Array.isArray(payload) ? payload : []
-      );
-    } catch (error: any) {
-      showMessage(
-        "error",
-        "تعذر تحميل فئات الأصول",
-        apiError(
-          error,
-          "حدث خطأ أثناء تحميل فئات الأصول."
-        )
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  function loadAccounts(){setAccountsLoading(true);return fetchAccounts()}
 
-  async function loadAccounts() {
-    setAccountsLoading(true);
-
-    try {
-      const response = await api.get(
-        "/accounts/posting"
-      );
-
-      const payload = response?.data?.data;
-
-      setAccounts(
-        Array.isArray(payload)
-          ? payload
-          : Array.isArray(payload?.data)
-          ? payload.data
-          : []
-      );
-    } catch {
-      setAccounts([]);
-    } finally {
-      setAccountsLoading(false);
-    }
-  }
+  useEffect(() => {
+    void fetchCategories();
+    void fetchAccounts();
+  }, [fetchCategories,fetchAccounts]);
 
   function openCreateDialog() {
     setEditingCategory(null);
@@ -171,23 +156,23 @@ export default function FixedAssetCategoriesPage() {
         category.default_salvage_percentage ?? 0,
 
       asset_account_id:
-        (category as any).asset_account_id ?? "",
+        category.asset_account_id ?? "",
 
       accumulated_depreciation_account_id:
-        (category as any)
+        category
           .accumulated_depreciation_account_id ??
         "",
 
       depreciation_expense_account_id:
-        (category as any)
+        category
           .depreciation_expense_account_id ?? "",
 
       disposal_gain_account_id:
-        (category as any)
+        category
           .disposal_gain_account_id ?? "",
 
       disposal_loss_account_id:
-        (category as any)
+        category
           .disposal_loss_account_id ?? "",
     });
 
@@ -330,7 +315,7 @@ export default function FixedAssetCategoriesPage() {
       setForm({ ...emptyForm });
 
       await loadCategories();
-    } catch (error: any) {
+    } catch (error: unknown) {
       showMessage(
         "error",
         editingCategory
@@ -373,7 +358,7 @@ export default function FixedAssetCategoriesPage() {
       );
 
       await loadCategories();
-    } catch (error: any) {
+    } catch (error: unknown) {
       showMessage(
         "error",
         "تعذر تحديث حالة الفئة",
@@ -625,29 +610,9 @@ export default function FixedAssetCategoriesPage() {
     </ERPPage>
   );
 
-  function showMessage(
-    type:
-      | "success"
-      | "error"
-      | "info"
-      | "warning",
-    title: string,
-    text: string
-  ) {
-    setMsg({
-      type,
-      title,
-      text,
-    });
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  }
 }
 
-function number(value: any): number {
+function number(value: unknown): number {
   const parsed = Number(value || 0);
 
   return Number.isFinite(parsed)
@@ -656,7 +621,7 @@ function number(value: any): number {
 }
 
 function nullableNumber(
-  value: any
+  value: unknown
 ): number | null {
   if (
     value === "" ||
@@ -674,10 +639,10 @@ function nullableNumber(
 }
 
 function apiError(
-  error: any,
+  error: unknown,
   fallback: string
 ): string {
-  const response = error?.response?.data;
+  const response = apiFailure(error)?.response?.data;
 
   if (response?.message) {
     return String(response.message);

@@ -209,55 +209,9 @@ const [
   |--------------------------------------------------------------------------
   */
 
-  const loadData = useCallback(
-    async (showRefresh = false) => {
-      if (showRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
-      setMessage(null);
-
-      try {
-        const filters: AssetListFilters = {
-          search:
-            search.trim() || undefined,
-
-          asset_status:
-            status || undefined,
-
-          branch_id:
-            branchId || undefined,
-
-          per_page: 100,
-        };
-
-        const [
-          assetsResult,
-          summaryResult,
-        ] = await Promise.all([
-          getAssets(filters),
-
-          getSummaryReport({
-            branch_id:
-              branchId || undefined,
-          }),
-        ]);
-
-        setAssets(
-          Array.isArray(
-            assetsResult.data
-          )
-            ? assetsResult.data
-            : []
-        );
-
-        setSummary(
-          summaryResult ||
-            emptySummary
-        );
-      } catch (error: unknown) {
+  const fetchWorkspace=useCallback(()=>{
+    const filters:AssetListFilters={search:search.trim()||undefined,asset_status:status||undefined,branch_id:branchId||undefined,per_page:100};
+    return Promise.all([getAssets(filters),getSummaryReport({branch_id:branchId||undefined})]).then(([assetsResult,summaryResult])=>{setAssets(Array.isArray(assetsResult.data)?assetsResult.data:[]);setSummary(summaryResult||emptySummary)}).catch((error:unknown)=>{
         setAssets([]);
         setSummary(emptySummary);
 
@@ -269,21 +223,22 @@ const [
             "تعذر تحميل بيانات الأصول الثابتة."
           ),
         });
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [
+
+    }).finally(()=>{setLoading(false);setRefreshing(false)});
+  }, [
       search,
       status,
       branchId,
-    ]
-  );
+    ]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const [readContext,setReadContext]=useState(()=>fetchWorkspace);
+  if(readContext!==fetchWorkspace){setReadContext(()=>fetchWorkspace);setLoading(true);setMessage(null)}
+  const loadData = (showRefresh = false) => {
+    if (showRefresh) setRefreshing(true); else setLoading(true);
+    setMessage(null);
+    return fetchWorkspace();
+  };
+  useEffect(() => { void fetchWorkspace(); }, [fetchWorkspace]);
 
   /*
   |--------------------------------------------------------------------------
