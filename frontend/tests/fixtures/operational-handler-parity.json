@@ -1,0 +1,24 @@
+{
+  "baseline": "9a2f691d9d2b5941be36345326d69b48ba8cd89e",
+  "files": {
+    "app/inventory-operations/page.tsx": {
+      "reset": "05b784345bc7a540e1dd9c53a2983489c171801d920a771c7559d3c7e8c403ad",
+      "setLine": "891a72a24dac89ed8f3bb32fc836a619a2438a87aff5e6c94785f225946d4c59",
+      "save": "bba855c7ba8ebab447f1379ede4a0ec3410489521a14daab18e73b03861b1fc2",
+      "approve": "c63a16cc9392f1218fb1667be799978940082271e7dfe5c4c947d8be13344e5f",
+      "openDetail": "7b30a6a7f3543c45de3ebc874de470abdf34ee9ef094dd738c8bab95e063c4c2"
+    },
+    "app/weighing/page.tsx": {
+      "newCard": "fb246440e4217d806ee24f10e5fdf2ff488ec810e4339978e5f7fb79f41bfce4",
+      "chooseShipment": "2c6d33026f3b98d63ea1ea14a17053c4f59c9693b9af6aea4c80dfa573d624f6",
+      "chooseTransport": "0a34bddd044723dbb72dfdead0fc11ef58929afa61df554edd1e119b7825fbbe",
+      "createCard": "06b0b895e4f5d4c8d5e4a57b8e661ae6357e2f98da1c82dc1d1f5bcffc5cf8d0",
+      "linkShipment": "e35a225cde4dae3a75a8fea3884d6ca566841de484ea8dc95637e9f5abc50c44",
+      "saveShipmentLink": "854e94a4b86041269ac25fa58fc6b23d981311f3274e4e2fe7780684ed611ce9",
+      "showCard": "9c063194b5cb5750af6508b994df2a5c55e3cf03b3132040204cff43cdde7a07",
+      "saveWeight": "59e19c00a8531dd8990749fd920e2a41f519b7ff24bfa17f90cfd797999ae063",
+      "cancelReading": "b7f07f42a257f94e652cf0caf0d9a6aa325ef805be0b75baa113a49ce345545c",
+      "submitReasonAction": "b39a3ae5c8dff6a20da528faab75979011c11392cb16143803fcbd55b2b27b51"
+    }
+  }
+}

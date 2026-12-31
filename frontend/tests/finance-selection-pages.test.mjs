@@ -26,7 +26,7 @@ test('shipment editor preserves stored line IDs without submitting server-owned 
 function setup(file, metadata, rows = []) {
   const states = [], effects = [], requests = [];
   let cursor = 0;const refs=[];let refCursor=0;
-  const hooks = { ...React, useRef(initial){const i=refCursor++;return refs[i]||(refs[i]={current:initial});}, useMemo: callback => callback(), useEffect: callback => effects.push(callback),
+  const hooks = { ...React, useCallback:callback=>callback, useRef(initial){const i=refCursor++;return refs[i]||(refs[i]={current:initial});}, useMemo: callback => callback(), useEffect: callback => effects.push(callback),
     useState(initial) { const slot = cursor++; if (!(slot in states)) states[slot] = typeof initial === 'function' ? initial() : initial;
       return [states[slot], value => { states[slot] = typeof value === 'function' ? value(states[slot]) : value; }]; },
   };

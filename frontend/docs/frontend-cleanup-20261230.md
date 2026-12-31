@@ -52,3 +52,11 @@ Typed cards, physical readings, available shipments, vehicles, metadata, dialog 
 
 - Entire weighing page/model/test strict ESLint: **0 errors / 0 warnings** (previously 55/1). TypeScript: PASS.
 - **42/42 related tests PASS**: actual weighing-page loading, kilogram/target/card-ID payload, compatible branch/type linking and server rejection, plus shipment quick-add/edit/delete and UOM regressions. Browser-style tests use isolated in-memory API fixtures only.
+
+## Batch 7 — inventory operation contracts
+
+Typed operation headers, entered lines/costs, stock-balance metadata, read detail and form setters from the existing controller/service. Initial loading no longer invokes a synchronous loading setter from an Effect; its existing loading default is retained and network completion applies the same allSettled results. Manual refresh still sets loading before requesting. Unmounted initial requests cannot update state.
+
+- Complete operation page/model strict ESLint: **0/0** (previously 66/1). TypeScript: PASS.
+- **29/29 focused tests PASS**, including financial selector identity, UOM, weighing DOM and 15 published validation/success-path snapshots. Catch/display paths are intentionally tested separately, not claimed identical by those snapshots. Existing selection tests retain every assertion; their lightweight hook adapter now models useCallback.
+- Latest whole-project measurement: **684 errors / 45 warnings**. Remaining work is not accepted as a production release.
