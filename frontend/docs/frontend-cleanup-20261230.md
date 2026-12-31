@@ -173,3 +173,9 @@ Typed opening batch/meta/read detail and separate account/inventory/asset editor
 Stabilized entitlement-feature memo identity; mobile-menu closure and open-group synchronization now occur in guarded route/context transitions. Sidebar preference initializes lazily while the shell is still hidden by session hydration. Entitlement, authentication and permission checks are unchanged. Public sidebar logos use Next Image with fixed container sizing and eager loading. Tour highlight measurement runs before paint instead of clearing state in a synchronous Effect; the unused help-entry calculation was removed.
 
 - Four modules/test strict lint **0/0**; TypeScript PASS. **2/2 real shell DOM tests PASS**, proving the existing /me hydration, stored collapsed preference, unchanged permission storage, mobile close on route change and released scroll lock. No production sessions were used.
+
+## Batch 26 — manual journal contracts
+
+Typed journal headers/read lines, reversals, account metadata, form setters and confirmation dialogs. Initial list/meta requests subscribe through stable Promise completion; manual filtering still resets loading and sends the same parameters. Quick-entry validation, balance tolerance, explicit post/reverse access and payloads are unchanged.
+
+- Whole journal page strict lint **0/0**, TypeScript PASS. **66/66 focused tests PASS**: 64 published success/validation snapshots (including all nine journal functions) plus two explicit manual/support access regressions. Catch boundaries remain covered separately.

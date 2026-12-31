@@ -2,7 +2,10 @@
 import {apiFailure} from "@/lib/api-failure";
 
 
-import { useEffect, useMemo, useState } from "react";
+import type {ComponentProps} from "react";
+import type {UiNumber,UiId} from "@/lib/shipment-page-types";
+import type {AccountRow} from "@/lib/account-page-types";
+import { useCallback,useEffect, useMemo, useState } from "react";
 import api from "../api";
 import AccountSearchSelect from "@/components/finance/AccountSearchSelect";
 import {PageHeader,primaryButtonClassName} from "@/components/ui/enterprise";
@@ -38,16 +41,18 @@ const sourceLabel = (source: string) => {
   return labels[String(source || "").toUpperCase()] || source || "—";
 };
 
+type JournalRow={id:number;entry_number:string;entry_date:string;branch_name?:string;created_by_name?:string;description?:string|null;reference_no?:string|null;source_type:string;total_debit:UiNumber;reversal_of_id?:UiId|null;reversal_reason?:string|null;reversed_at?:string|null};
+type JournalDetail={entry:JournalRow;lines:{id:number;account_id:UiId;account_code:string;account_name:string;cost_center_name?:string;debit:UiNumber;credit:UiNumber;description?:string|null}[]};
 export default function JournalEntriesPage() {
-  const [entries, setEntries] = useState<any[]>([]);
+  const [entries, setEntries] = useState<JournalRow[]>([]);
   const [pagination,setPagination]=useState<PaginationMeta>({current_page:1,last_page:1,per_page:25,total:0});
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [branches, setBranches] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<AccountRow[]>([]);
+  const [branches, setBranches] = useState<{id:number;branch_name:string}[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [detail, setDetail] = useState<any>(null);
-  const [reverseTarget, setReverseTarget] = useState<any>(null);
+  const [detail, setDetail] = useState<JournalDetail|null>(null);
+  const [reverseTarget, setReverseTarget] = useState<JournalRow|null>(null);
   const [reverseReason, setReverseReason] = useState("");
   const [reverseDate, setReverseDate] = useState(today());
 
@@ -70,7 +75,7 @@ export default function JournalEntriesPage() {
     description: "",
   });
 
-  const [form, setForm] = useState<any>({
+  const [form, setForm] = useState({
     branch_id: "",
     entry_date: today(),
     reference_no: "",
@@ -78,7 +83,7 @@ export default function JournalEntriesPage() {
     lines: [emptyLine(), emptyLine()],
   });
 
-  const [dialog, setDialog] = useState<any>({
+  const [dialog, setDialog] = useState<Pick<ComponentProps<typeof SystemDialog>,"open"|"type"|"title"|"message">>({
     open: false,
     type: "info",
     title: "",
@@ -100,7 +105,7 @@ export default function JournalEntriesPage() {
   const totals = useMemo(
     () =>
       form.lines.reduce(
-        (acc: any, line: any) => ({
+        (acc, line) => ({
           debit: acc.debit + Number(line.debit || 0),
           credit: acc.credit + Number(line.credit || 0),
         }),
@@ -112,20 +117,14 @@ export default function JournalEntriesPage() {
   const difference = Number((totals.debit - totals.credit).toFixed(3));
 
 
-  async function loadEntries(nextFilters = filters) {
-    setLoading(true);
-
-    try {
-      const response = await api.get("/journal-entries", {
+  const fetchEntries=useCallback((nextFilters:typeof filters)=>api.get("/journal-entries", {
         params: Object.fromEntries(
           Object.entries(nextFilters).filter(([, value]) => value !== "")
         ),
-      });
-
-      const page=response.data.data||{};
+      }).then(response=>{      const page=response.data.data||{};
       setEntries(page.data || []);
       setPagination(page);
-    } catch (e: unknown) {const caughtApiError0=apiFailure(e);
+}).catch((e:unknown)=>{const caughtApiError0=apiFailure(e);
       setEntries([]);
       setDialog({
         open: true,
@@ -135,34 +134,10 @@ export default function JournalEntriesPage() {
           caughtApiError0?.response?.data?.message ||
           "تعذر قراءة دفتر اليومية.",
       });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function loadMeta() {
-    const [accountsResult, branchesResult] = await Promise.allSettled([
-      api.get("/accounts/posting"),
-      api.get("/branches"),
-    ]);
-
-    setAccounts(
-      accountsResult.status === "fulfilled"
-        ? accountsResult.value.data.data || []
-        : []
-    );
-
-    setBranches(
-      branchesResult.status === "fulfilled"
-        ? branchesResult.value.data.data || []
-        : []
-    );
-  }
-
-  useEffect(() => {
-    void loadMeta();
-    void loadEntries();
-  }, []);
+}).finally(()=>setLoading(false)),[]);
+  function loadEntries(nextFilters=filters){setLoading(true);return fetchEntries(nextFilters)}
+  const loadMeta=useCallback(()=>Promise.allSettled([api.get("/accounts/posting"),api.get("/branches")]).then(([accountsResult,branchesResult])=>{setAccounts(accountsResult.status==="fulfilled"?accountsResult.value.data.data||[]:[]);setBranches(branchesResult.status==="fulfilled"?branchesResult.value.data.data||[]:[])}),[]);
+  useEffect(()=>{void loadMeta();void fetchEntries({q:"",from_date:"",to_date:"",source_type:"",branch_id:"",account_id:"",status:"",page:1,per_page:25})},[loadMeta,fetchEntries]);
 
   function resetForm() {
     setForm({
@@ -182,10 +157,10 @@ export default function JournalEntriesPage() {
 
   }
 
-  function updateLine(index: number, key: string, value: any) {
-    setForm((current: any) => ({
+  function updateLine(index: number, key:keyof ReturnType<typeof emptyLine>,value:string) {
+    setForm((current) => ({
       ...current,
-      lines: current.lines.map((line: any, lineIndex: number) =>
+      lines: current.lines.map((line, lineIndex: number) =>
         lineIndex === index ? { ...line, [key]: value } : line
       ),
     }));
@@ -196,9 +171,9 @@ export default function JournalEntriesPage() {
     side: "debit" | "credit",
     value: string
   ) {
-    setForm((current: any) => ({
+    setForm((current) => ({
       ...current,
-      lines: current.lines.map((line: any, lineIndex: number) => {
+      lines: current.lines.map((line, lineIndex: number) => {
         if (lineIndex !== index) return line;
 
         return {
@@ -241,7 +216,7 @@ export default function JournalEntriesPage() {
     const description =
       quick.description.trim() || "قيد يومي بسيط";
 
-    setForm((current: any) => ({
+    setForm((current) => ({
       ...current,
       description,
       lines: [
@@ -361,7 +336,7 @@ export default function JournalEntriesPage() {
     }
   }
 
-  function startReverse(entry: any) {
+  function startReverse(entry:JournalRow) {
     setReverseTarget(entry);
     setReverseReason("");
     setReverseDate(today());
@@ -606,7 +581,7 @@ export default function JournalEntriesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {form.lines.map((line: any, index: number) => {
+                  {form.lines.map((line, index: number) => {
 
                     return (
                       <tr key={index} className="border-t">
@@ -670,10 +645,10 @@ export default function JournalEntriesPage() {
                           <button
                             disabled={form.lines.length <= 2}
                             onClick={() =>
-                              setForm((current: any) => ({
+                              setForm((current) => ({
                                 ...current,
                                 lines: current.lines.filter(
-                                  (_: any, lineIndex: number) =>
+                                  (_, lineIndex: number) =>
                                     lineIndex !== index
                                 ),
                               }))
@@ -694,7 +669,7 @@ export default function JournalEntriesPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               onClick={() =>
-                setForm((current: any) => ({
+                setForm((current) => ({
                   ...current,
                   lines: [...current.lines, emptyLine()],
                 }))
@@ -895,7 +870,7 @@ export default function JournalEntriesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {detail.lines.map((line: any) => (
+                  {detail.lines.map((line) => (
                     <tr key={line.id} className="border-t">
                       <td className="p-3 font-bold">
                         {line.account_code} - {line.account_name}
