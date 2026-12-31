@@ -31,3 +31,10 @@ Login, registration, password change, platform companies/plans/subscriptions/pay
 
 - TypeScript: PASS. Focused error-boundary and financial permission tests: **5/5 PASS**.
 - ESLint was run for identity/platform source; legacy lifecycle diagnostics remain pending, not suppressed. No role/capability, token persistence, API endpoint or successful response path was changed.
+
+## Batch 4 — shared list/dropdown lifecycle
+
+Removed four synchronous state-setting Effects from paged search and SearchSelect. Filter/row-count changes use guarded same-component render adjustment; close/reset belongs to the existing click/outside-selection events. Pagination retains the previous clamp-over-reset precedence and same-length refresh behavior. No request payload, permissions or layout classes changed.
+
+- Strict ESLint for the shared controls and new lifecycle tests: **0/0**. TypeScript: PASS.
+- **46/46 related DOM tests PASS**, including new page/filter/close cases and all quick-add, edit/delete and financial identity-selection cases.

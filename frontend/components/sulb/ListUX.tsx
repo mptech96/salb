@@ -1,13 +1,17 @@
 "use client";
 
-import {ReactNode,useEffect,useMemo,useState} from "react";
+import {ReactNode,useMemo,useState} from "react";
 
 export function usePagedSearch<T>(rows:T[], text:(row:T)=>string, initialPageSize=25){
   const [query,setQuery]=useState(""),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(initialPageSize);
   const filtered=useMemo(()=>{const q=query.trim().toLocaleLowerCase("ar");if(!q)return rows;return rows.filter(r=>text(r).toLocaleLowerCase("ar").includes(q))},[rows,query,text]);
   const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
-  useEffect(()=>setPage(1),[query,pageSize,rows.length]);
-  useEffect(()=>{if(page>totalPages)setPage(totalPages)},[page,totalPages]);
+  const [previous,setPrevious]=useState({query,pageSize,rowCount:rows.length});
+  const reset=previous.query!==query||previous.pageSize!==pageSize||previous.rowCount!==rows.length;
+  // Preserve the previous clamp-over-reset precedence, without committing a stale page to the DOM.
+  const nextPage=page>totalPages?totalPages:reset?1:page;
+  if(reset)setPrevious({query,pageSize,rowCount:rows.length});
+  if(nextPage!==page)setPage(nextPage);
   const paged=useMemo(()=>filtered.slice((page-1)*pageSize,page*pageSize),[filtered,page,pageSize]);
   return {query,setQuery,page,setPage,pageSize,setPageSize,filtered,paged,totalPages,total:filtered.length};
 }
