@@ -45,3 +45,10 @@ Applied the same reviewed failure contract to ten financial document screens. A 
 
 - TypeScript: PASS. **22/22 focused tests PASS**, including real expense-page permission failure, financial selection IDs, invoice payloads and boundary-transform scope tests.
 - Strict lint passes for the helper/transformer/tests; remaining existing screen type/lifecycle diagnostics are still tracked for subsequent batches. No source rule was waived.
+
+## Batch 6 — weighing station contracts and lifecycle
+
+Typed cards, physical readings, available shipments, vehicles, metadata, dialog actions and form state against WeighbridgeController/WeighbridgeService. Removed redundant callback `any` annotations through real collection inference. Initial loading subscribes to Promise completion with a stable callback and aborts on unmount; manual reload requests remain unchanged. Material/close handlers now explicitly reject missing detail before making a request.
+
+- Entire weighing page/model/test strict ESLint: **0 errors / 0 warnings** (previously 55/1). TypeScript: PASS.
+- **42/42 related tests PASS**: actual weighing-page loading, kilogram/target/card-ID payload, compatible branch/type linking and server rejection, plus shipment quick-add/edit/delete and UOM regressions. Browser-style tests use isolated in-memory API fixtures only.
