@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import type { SessionUser } from ".../../../lib/session";
 import type { NavigationGroup } from "./menu";
 
@@ -26,8 +27,8 @@ function isActive(pathname: string, href: string): boolean {
 
 export default function AppSidebar({
   groups,
-  pathname,
   user,
+  pathname,
   portalLabel,
   openGroups,
   onToggleGroup,
@@ -44,7 +45,7 @@ export default function AppSidebar({
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1">
-              <img
+              <Image width={44} height={44} loading="eager"
                 src="/sulb-logo.png"
                 alt="شعار صلب ERP"
                 className="h-full w-full object-contain"

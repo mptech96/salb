@@ -74,7 +74,7 @@ export default function AppShell({
   const [sessionRetryKey, setSessionRetryKey] = useState(0);
   const [session, setSession] = useState<StoredSession | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(()=>typeof window!=="undefined"&&localStorage.getItem("sulb-enterprise-sidebar-collapsed")==="1");
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<DialogState>(emptyDialog);
   const [dialogLoading, setDialogLoading] = useState(false);
@@ -93,7 +93,7 @@ export default function AppShell({
     platformNavigation.some((group) =>
       group.items.some((item) => pathMatches(pathname, item.href))
     );
-  const effectiveFeatures = ((session?.subscription as { effective_entitlements?: { features?: Record<string, boolean> } } | null)?.effective_entitlements?.features) ?? {};
+  const effectiveFeatures = useMemo(()=>((session?.subscription as { effective_entitlements?: { features?: Record<string, boolean> } } | null)?.effective_entitlements?.features) ?? {},[session?.subscription]);
 
   const syncLocalSession = useCallback(() => {
     setSession(readSession());
@@ -251,9 +251,8 @@ export default function AppShell({
     user,
   ]);
 
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [pathname]);
+  const [previousPath,setPreviousPath]=useState(pathname);
+  if(previousPath!==pathname){setPreviousPath(pathname);setMobileMenuOpen(false);}
 
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
@@ -263,28 +262,16 @@ export default function AppShell({
     };
   }, [mobileMenuOpen]);
 
-  useEffect(() => {
-    setSidebarCollapsed(localStorage.getItem("sulb-enterprise-sidebar-collapsed") === "1");
-  }, []);
 
   const storageGroupKey = isPlatformAdmin
     ? "sulb-open-platform-group"
     : "sulb-open-company-group";
 
-  useEffect(() => {
-    if (!navigationGroups.length) return;
-
-    const activeGroup = navigationGroups.find((group) =>
-      group.items.some((item) => pathMatches(pathname, item.href))
-    );
-    const savedGroup = localStorage.getItem(storageGroupKey);
-    const initialGroup = activeGroup?.id || savedGroup || navigationGroups[0].id;
-
-    setOpenGroups((current) => {
-      if (current.size > 0 && current.has(initialGroup)) return current;
-      return new Set([initialGroup]);
-    });
-  }, [navigationGroups, pathname, storageGroupKey]);
+  const [groupContext,setGroupContext]=useState({groups:navigationGroups,pathname,storageGroupKey});
+  if(groupContext.groups!==navigationGroups||groupContext.pathname!==pathname||groupContext.storageGroupKey!==storageGroupKey){
+    setGroupContext({groups:navigationGroups,pathname,storageGroupKey});
+    if(navigationGroups.length){const activeGroup=navigationGroups.find(group=>group.items.some(item=>pathMatches(pathname,item.href)));const savedGroup=localStorage.getItem(storageGroupKey);const initialGroup=activeGroup?.id||savedGroup||navigationGroups[0].id;if(!(openGroups.size>0&&openGroups.has(initialGroup)))setOpenGroups(new Set([initialGroup]));}
+  }
 
   const currentPageTitle = useMemo(() => {
     for (const group of navigationGroups) {

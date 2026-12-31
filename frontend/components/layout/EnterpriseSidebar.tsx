@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import type { SessionUser } from "@/lib/session";
 import type { NavigationGroup } from "@/components/navigation/menu";
 
@@ -50,8 +51,8 @@ function NavMark({ groupId, label }: { groupId: string; label: string }) {
 
 export default function EnterpriseSidebar({
   groups,
-  pathname,
   user,
+  pathname,
   portalLabel,
   openGroups,
   collapsed = false,
@@ -72,7 +73,7 @@ export default function EnterpriseSidebar({
         <div className={`flex items-center ${compact ? "justify-center" : "justify-between"} gap-2`}>
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white p-1">
-              <img src="/sulb-logo.png" alt="صلب ERP" className="h-full w-full object-contain" />
+              <Image width={44} height={44} loading="eager" src="/sulb-logo.png" alt="صلب ERP" className="h-full w-full object-contain" />
             </div>
             {!compact && (
               <div className="min-w-0">

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { accessibleHelpEntries, findHelpEntry } from "@/lib/help-content";
+import { useCallback, useEffect,useLayoutEffect, useMemo, useState } from "react";
+import { findHelpEntry } from "@/lib/help-content";
 import type { NavigationGroup } from "@/components/navigation/menu";
 import type { SessionUser } from "@/lib/session";
 
@@ -19,7 +19,6 @@ export default function EnterpriseExperience({ pathname, user, groups, isPlatfor
   const [stepIndex, setStepIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const storageKey = `sulb:onboarding:${ONBOARDING_VERSION}:user:${user.id}`;
-  const entries = useMemo(() => accessibleHelpEntries(groups, isPlatformAdmin), [groups, isPlatformAdmin]);
   const currentHelp = findHelpEntry(pathname);
   const availableModules = useMemo(() => groups.map((group) => group.label), [groups]);
   const steps = useMemo<TourStep[]>(() => {
@@ -58,8 +57,8 @@ export default function EnterpriseExperience({ pathname, user, groups, isPlatfor
     return () => { window.removeEventListener(OPEN_HELP_EVENT, openHelp); window.removeEventListener(RESTART_TOUR_EVENT, restart); };
   }, [startTour]);
 
-  useEffect(() => {
-    if (!tourOpen) { setTargetRect(null); return; }
+  useLayoutEffect(() => {
+    if (!tourOpen) return;
     const update = () => setTargetRect(document.querySelector(steps[stepIndex]?.selector)?.getBoundingClientRect() ?? null);
     update(); window.addEventListener("resize", update); window.addEventListener("scroll", update, true);
     return () => { window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };

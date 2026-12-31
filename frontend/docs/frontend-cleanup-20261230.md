@@ -167,3 +167,9 @@ Typed commercial documents, editors, lines and metadata. Reused the existing sup
 Typed opening batch/meta/read detail and separate account/inventory/asset editors. Replaced unconstrained Function setters with generic Dispatch/SetStateAction and key/value pairs. Lookup fields and option cells now have scalar contracts. Removed only an unused legacy inventory conversion function; active openingInventoryPayload remains authoritative. Stable initial loading retains explicit batch-search pagination.
 
 - Whole opening page/model/lookup strict lint **0/0**; TypeScript PASS. **63/63 related tests PASS**, including 55 published handler snapshots, unchanged account/asset cleaning and FX formatting, exact BASE opening and legacy kilograms, commercial/support and stored-unit read tests. No historical Backfill or production financial tests were run.
+
+## Batch 25 — navigation lifecycle and public logo rendering
+
+Stabilized entitlement-feature memo identity; mobile-menu closure and open-group synchronization now occur in guarded route/context transitions. Sidebar preference initializes lazily while the shell is still hidden by session hydration. Entitlement, authentication and permission checks are unchanged. Public sidebar logos use Next Image with fixed container sizing and eager loading. Tour highlight measurement runs before paint instead of clearing state in a synchronous Effect; the unused help-entry calculation was removed.
+
+- Four modules/test strict lint **0/0**; TypeScript PASS. **2/2 real shell DOM tests PASS**, proving the existing /me hydration, stored collapsed preference, unchanged permission storage, mobile close on route change and released scroll lock. No production sessions were used.
