@@ -1,4 +1,6 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
+
 import {useCallback,useEffect,useState} from "react";
 import api from "../api";
 import SystemDialog from "@/components/common/SystemDialog";
@@ -15,11 +17,11 @@ export default function FinancialYearsPage(){
  const[notice,setNotice]=useState<{type:"success"|"error";title:string;message:string}|null>(null);
  const session=readSession(),role=(session?.user?.role?.role_code||"").toUpperCase(),manager=["MANAGER","COMPANY_MANAGER","COMPANY_ADMIN","COMPANY_OWNER","ADMIN"].includes(role);
  const canManage=(manager||Boolean(session?.permissions.includes("financial_setup.manage")))&&!session?.user?.is_support_mode;
- const load=useCallback(async()=>{const response=await api.get("/financial-years"),rows:Year[]=response.data.data||[];setYears(await Promise.all(rows.map(async year=>{if(Number(year.is_closed)===1||new Date(`${year.end_date}T23:59:59`)>=new Date())return year;try{const check=await api.get(`/financial-years/${year.id}/close-preview`);return{...year,review_status:check.data.data.status}}catch{return{...year,review_status:"NEEDS_ATTENTION"}}})))},[]);
- useEffect(()=>{void load()},[load]);
- const review=async(year:Year)=>{setLoading(true);setConfirmed(false);try{const response=await api.get(`/financial-years/${year.id}/close-preview`);setPreview(response.data.data)}catch(error:any){setNotice({type:"error",title:"تعذر فحص الإقفال",message:error?.response?.data?.message||"حدث خطأ"})}finally{setLoading(false)}};
- const close=async()=>{if(!preview||!confirmed)return;setLoading(true);try{await api.post(`/financial-years/${preview.year.id}/close`,{confirm_year_close:true});setPreview(null);setNotice({type:"success",title:"تم الإقفال",message:"تم اعتماد ترحيل السنة وإقفالها وفتح السنة التالية."});await load()}catch(error:any){setNotice({type:"error",title:"تعذر الإقفال",message:error?.response?.data?.message||"حدث خطأ"})}finally{setLoading(false)}};
- const reopen=async(id:number)=>{setLoading(true);try{await api.post(`/financial-years/${id}/reopen`);setNotice({type:"success",title:"تمت إعادة الفتح",message:"تم عكس قيود الإقفال وإعادة فتح السنة."});await load()}catch(error:any){setNotice({type:"error",title:"تعذر إعادة الفتح",message:error?.response?.data?.message||"حدث خطأ"})}finally{setLoading(false)}};
+ const load=useCallback((signal?:AbortSignal)=>api.get<{data:Year[]}>("/financial-years",{signal}).then(async response=>{const rows=response.data.data||[];const reviewed=await Promise.all(rows.map(async year=>{if(Number(year.is_closed)===1||new Date(`${year.end_date}T23:59:59`)>=new Date())return year;try{const check=await api.get(`/financial-years/${year.id}/close-preview`,{signal});return{...year,review_status:check.data.data.status}}catch{return{...year,review_status:"NEEDS_ATTENTION"}}}));if(!signal?.aborted)setYears(reviewed)}),[]);
+ useEffect(()=>{const controller=new AbortController();void load(controller.signal);return()=>controller.abort()},[load]);
+ const review=async(year:Year)=>{setLoading(true);setConfirmed(false);try{const response=await api.get(`/financial-years/${year.id}/close-preview`);setPreview(response.data.data)}catch(error:unknown){const caughtApiError0=apiFailure(error);setNotice({type:"error",title:"تعذر فحص الإقفال",message:caughtApiError0?.response?.data?.message||"حدث خطأ"})}finally{setLoading(false)}};
+ const close=async()=>{if(!preview||!confirmed)return;setLoading(true);try{await api.post(`/financial-years/${preview.year.id}/close`,{confirm_year_close:true});setPreview(null);setNotice({type:"success",title:"تم الإقفال",message:"تم اعتماد ترحيل السنة وإقفالها وفتح السنة التالية."});await load()}catch(error:unknown){const caughtApiError1=apiFailure(error);setNotice({type:"error",title:"تعذر الإقفال",message:caughtApiError1?.response?.data?.message||"حدث خطأ"})}finally{setLoading(false)}};
+ const reopen=async(id:number)=>{setLoading(true);try{await api.post(`/financial-years/${id}/reopen`);setNotice({type:"success",title:"تمت إعادة الفتح",message:"تم عكس قيود الإقفال وإعادة فتح السنة."});await load()}catch(error:unknown){const caughtApiError2=apiFailure(error);setNotice({type:"error",title:"تعذر إعادة الفتح",message:caughtApiError2?.response?.data?.message||"حدث خطأ"})}finally{setLoading(false)}};
  return <section dir="rtl" className="space-y-4">
   <PageHeader title="السنوات المالية" description="مراجعة السنة واعتماد ترحيل نتيجتها قبل الإقفال النهائي." breadcrumbs={[{label:"المحاسبة",href:"/accounting"},{label:"السنوات المالية"}]}/>
   <FinancialNotice tone="warning">انتهاء التاريخ لا يقفل السنة تلقائيًا. الإقفال يتطلب مراجعة صريحة ويمنع الترحيل داخل الفترة بعد اعتماده.</FinancialNotice>

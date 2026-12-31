@@ -1,12 +1,13 @@
 "use client";
+import type {AccountingOverview} from "@/lib/accounting-report-types";
 import { useEffect, useState } from "react";
 import api from "../api";
 import SystemDialog from "@/components/common/SystemDialog";
 import { PageHeader } from "@/components/ui/enterprise";
 import { AccountingContextBar, AccountingShortcut, FinancialMetric } from "@/components/design-system/AccountingWorkspace";
-const m = (value: any) => Number(value || 0).toFixed(3);
+const m = (value: unknown) => Number(value || 0).toFixed(3);
 export default function AccountingPage() {
-  const [data, setData] = useState<any>(null); const [dialog, setDialog] = useState<any>({ open: false, title: "", message: "" });
+  const [data, setData] = useState<AccountingOverview|null>(null); const [dialog, setDialog] = useState<{open:boolean;title:string;message:string}>({ open: false, title: "", message: "" });
   useEffect(() => { api.get("/accounting/overview").then((response) => setData(response.data.data)).catch((error) => setDialog({ open: true, title: "تعذر تحميل المحاسبة", message: error?.response?.data?.message || "حدث خطأ" })); }, []);
   const income = data?.income || {}, balance = data?.balance_sheet || {}, difference = Number(data?.trial_balance_difference || 0);
   return <section dir="rtl" className="space-y-4">

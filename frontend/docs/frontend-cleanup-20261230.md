@@ -107,3 +107,9 @@ Typed the financial-account form, account/meta rows, paginated ledger and summar
 Typed item drafts, six inherited GL references, metadata and server quantity/flag fields. Readonly tuples identify real account keys; no forced unknown assertions were added. Stable loading preserves include_accounts:false. Unit selection/revision clears dependent state during the render transition instead of a synchronous Effect; the existing network subscription remains cancellable. New-base-item failures use the shared unknown boundary.
 
 - Entire item page, unit editor, new-item form and adjusted test strict lint **0/0**; TypeScript PASS. **12/12 affected tests PASS**, retaining item GL identity, exact conversion/price decimals, schema gating, new-item payload, and financial selector regressions.
+
+## Batch 15 — accounting read reports and financial-year failure boundaries
+
+Added explicit read contracts for overview, integrity, trial balance/income/balance-sheet and VAT endpoints. Numeric formatting remains server-value based. Initial/subsequent request handling now has explicit cancellation and user-triggered refresh boundaries; editing filters still does not issue requests. Tab changes retain current filter parameters. Financial-year permissions/explicit close confirmation and payloads are unchanged; only failure typing and network completion lifecycle changed.
+
+- All five pages/new model/test strict lint **0/0**, TypeScript PASS. **11/11 related tests PASS**: four actual report DOM flows plus manual journal permission tests and published print-header snapshots. Fixtures are isolated; no financial history or production tests were repeated.
