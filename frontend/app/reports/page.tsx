@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {apiFailure} from "@/lib/api-failure";
+import type {PrintProfile} from "@/lib/print-branding";
+import type {UiId} from "@/lib/shipment-page-types";
+import type {ComponentProps} from "react";
+import { useCallback,useEffect, useMemo, useState } from "react";
 import api from "../api";
 import { exactQuantity } from "@/lib/inventory-uom";
 import SystemDialog from "@/components/common/SystemDialog";
@@ -11,7 +15,7 @@ import { PageHeader, fieldClassName, primaryButtonClassName, secondaryButtonClas
 import { EnterpriseFilterBar } from "@/components/design-system/EnterpriseWorkspace";
 import { ReportExportBar } from "@/components/design-system/AccountingWorkspace";
 
-const fmt = (v: any) =>
+const fmt = (v: unknown) =>
   Number(v || 0).toLocaleString("ar", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 const summaryLabel: Record<string, string> = {
@@ -59,41 +63,22 @@ const summaryLabel: Record<string, string> = {
   qty: "الكمية",
 };
 
+type CatalogReport={key:string;label:string;group:string};
+type ReportData={title:string;columns:{key:string;label:string;type?:string}[];rows:(Record<string,unknown>&{id?:UiId})[];summary:Record<string,unknown>;filters?:Record<string,unknown>;print_profile?:PrintProfile};
 export default function ReportsPage() {
-  const [catalog, setCatalog] = useState<any[]>([]);
-  const [branches, setBranches] = useState<any[]>([]);
+  const [catalog, setCatalog] = useState<CatalogReport[]>([]);
+  const [branches, setBranches] = useState<{id:number;branch_name:string}[]>([]);
   const [active, setActive] = useState("executive");
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<ReportData|null>(null);
+  const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState("");
   const [filters, setFilters] = useState({ from_date: "", to_date: "", q: "", branch_id: "" });
-  const [dialog, setDialog] = useState<any>({ open: false, type: "info", title: "", message: "" });
+  const [dialog, setDialog] = useState<Pick<ComponentProps<typeof SystemDialog>,"open"|"type"|"title"|"message">>({ open: false, type: "info", title: "", message: "" });
 
-  async function loadCatalog() {
-    try {
-      const response = await api.get("/reports/catalog");
-      setCatalog(response.data.data?.reports || []);
-      setBranches(response.data.data?.branches || []);
-    } catch {
-      setCatalog([]);
-      setBranches([]);
-    }
-  }
-
-  async function run(key = active) {
-    setLoading(true);
-    try {
-      const response = await api.get(`/reports/run/${key}`, {
-        params: Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== "")),
-      });
-      setData(response.data.data);
-    } catch (e: any) {
-      setData(null);
-      setDialog({ open: true, type: "error", title: "تعذر تحميل التقرير", message: e?.response?.data?.message || "حدث خطأ أثناء إعداد التقرير." });
-    } finally {
-      setLoading(false);
-    }
-  }
+  const loadCatalog=useCallback(()=>api.get("/reports/catalog").then(response=>{setCatalog(response.data.data?.reports||[]);setBranches(response.data.data?.branches||[])}).catch(()=>{setCatalog([]);setBranches([])}),[]);
+  const fetchReport=useCallback((key:string,query:typeof filters,signal?:AbortSignal)=>api.get(`/reports/run/${key}`,{signal,params:Object.fromEntries(Object.entries(query).filter(([,v])=>v!==""))}).then(response=>{if(!signal?.aborted)setData(response.data.data)}).catch((error:unknown)=>{if(signal?.aborted)return;setData(null);setDialog({open:true,type:"error",title:"تعذر تحميل التقرير",message:apiFailure(error).response?.data?.message||"حدث خطأ أثناء إعداد التقرير."})}).finally(()=>{if(!signal?.aborted)setLoading(false)}),[]);
+  function run(key=active){setLoading(true);return fetchReport(key,filters)}
+  function changeReport(key:string){if(key!==active){setActive(key);void run(key)}}
 
   async function download(format: "csv" | "xls" | "pdf") {
     setDownloading(format);
@@ -111,18 +96,17 @@ export default function ReportsPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch (e: any) {
-      setDialog({ open: true, type: "error", title: "تعذر التصدير", message: e?.response?.data?.message || "تعذر إنشاء ملف التقرير." });
+    } catch (e: unknown) {const caughtApiError0=apiFailure(e);
+      setDialog({ open: true, type: "error", title: "تعذر التصدير", message: caughtApiError0?.response?.data?.message || "تعذر إنشاء ملف التقرير." });
     } finally {
       setDownloading("");
     }
   }
 
-  useEffect(() => { void loadCatalog(); }, []);
-  useEffect(() => { void run(active); }, [active]);
+  useEffect(()=>{void loadCatalog();const controller=new AbortController();void fetchReport("executive",{from_date:"",to_date:"",q:"",branch_id:""},controller.signal);return()=>controller.abort()},[loadCatalog,fetchReport]);
 
   const groups = useMemo(() => {
-    const m: Record<string, any[]> = {};
+    const m: Record<string,CatalogReport[]> = {};
     for (const r of catalog) (m[r.group] ||= []).push(r);
     return m;
   }, [catalog]);
@@ -137,8 +121,8 @@ export default function ReportsPage() {
             <div key={group}>
               <div className="mb-2 text-xs font-black text-slate-400">{group}</div>
               <div className="space-y-1">
-                {(items as any[]).map((r) => (
-                  <button key={r.key} onClick={() => setActive(r.key)} className={`w-full rounded-xl px-3 py-2.5 text-right text-sm font-bold ${active === r.key ? "bg-[#0B2A4A] text-white" : "hover:bg-slate-100"}`}>
+                {items.map((r) => (
+                  <button key={r.key} onClick={() => changeReport(r.key)} className={`w-full rounded-xl px-3 py-2.5 text-right text-sm font-bold ${active === r.key ? "bg-[#0B2A4A] text-white" : "hover:bg-slate-100"}`}>
                     {r.label}
                   </button>
                 ))}
@@ -183,16 +167,16 @@ export default function ReportsPage() {
           <div className="overflow-x-auto rounded-2xl border">
             <table className="w-full min-w-[900px] text-right text-sm">
               <thead className="bg-slate-100 text-[#0B2A4A]">
-                <tr>{data.columns?.map((c: any) => <th key={c.key} className="whitespace-nowrap p-3 font-black">{c.label}</th>)}</tr>
+                <tr>{data.columns?.map((c) => <th key={c.key} className="whitespace-nowrap p-3 font-black">{c.label}</th>)}</tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr><td colSpan={data.columns?.length || 1} className="p-8 text-center text-slate-500">جاري إعداد التقرير...</td></tr>
                 ) : !data.rows?.length ? (
                   <tr><td colSpan={data.columns?.length || 1} className="p-8 text-center text-slate-500">لا توجد بيانات مطابقة.</td></tr>
-                ) : data.rows.map((row: any, idx: number) => (
+                ) : data.rows.map((row, idx: number) => (
                   <tr key={row.id ?? `${active}-${idx}`} className="border-t even:bg-slate-50/50">
-                    {data.columns.map((c: any) => (
+                    {data.columns.map((c) => (
                       <td key={c.key} className={`p-3 ${c.type === "number" ? "font-bold tabular-nums" : ""}`}>
                         {c.type === "quantity" ? exactQuantity(row[c.key]) : c.type === "number" ? fmt(row[c.key]) : String(row[c.key] ?? "—")}
                       </td>

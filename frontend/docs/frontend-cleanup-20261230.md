@@ -218,3 +218,9 @@ Typed recipe metadata, stored definitions and documented processing costs. Branc
 Typed return summaries/details, source invoices/lines and entered quantities against the current service/controller. Void response binding follows the actual service wrapper (return contains the detailed return packet); no Backend contract changed. Closed-draft setters retain null, and valid BASE/legacy serialization still uses returnPayloadLine. Initial type-filter reads are cancellable; real type changes reset the existing loading/error state in their event.
 
 - Whole return page/model/test strict lint **0/0**, TypeScript PASS. **8 distinct related tests PASS** across five existing quantity/read regressions and three actual draft-page flows (the final combined run has five overlapping tests): exact source invoice101/line201 preserved, BASE quantity stays string 0.000001, legacy service quantity stays number1.25, no post endpoint is called, and missing source/quantity sends no request.
+
+## Batch 33 — generic reports and account statements
+
+Typed dynamic report columns/rows/summaries with unknown cells handled by existing formatting, and explicit statement entities, balances and journal rows. Removed the report-list assertion through actual catalogue typing. Report changes keep current filters; statement kind/branch events clear the same selection/result before subscribing to scoped entities. Export routes and formulas are unchanged.
+
+- Both pages/test strict lint **0/0**; TypeScript PASS. **4/4 focused tests PASS** including report date/branch binding and exact tiny quantity, statement scope/selection clearing, existing driver statement pagination and permission-error visibility. The general-statement fixture stubs the separately tested driver subreport only.
