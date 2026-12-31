@@ -1,5 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import {apiFailure} from "@/lib/api-failure";
+import type {VoucherRow,VoucherMeta,VoucherFilters,ScopedParty,PaymentAccount} from "@/lib/voucher-page-types";
+import type {UiNumber,UiId} from "@/lib/shipment-page-types";
+import type {ComponentProps,ReactNode} from "react";
+import { useCallback,useEffect, useMemo, useState } from "react";
 import api from "../api";
 import AccountSearchSelect from "@/components/finance/AccountSearchSelect";
 import SystemDialog from "@/components/common/SystemDialog";
@@ -7,16 +11,16 @@ import ServerPagination, {
   PaginationMeta,
 } from "@/components/finance/ServerPagination";
 
-const n = (v: any) => Number(v || 0);
-const money = (v: any) =>
+const n = (v: unknown) => Number(v || 0);
+const money = (v: unknown) =>
   n(v).toLocaleString("en-US", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 const today = () => new Date().toISOString().slice(0, 10);
 export default function VouchersPage() {
-  const [rows, setRows] = useState<any[]>([]),
-    [meta, setMeta] = useState<any>({
+  const [rows, setRows] = useState<VoucherRow[]>([]),
+    [meta, setMeta] = useState<VoucherMeta>({
       branches: [],
       voucher_types: [],
       customers: [],
@@ -29,7 +33,7 @@ export default function VouchersPage() {
   const [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
     [show, setShow] = useState(false);
-  const [filters, setFilters] = useState<any>({
+  const [filters, setFilters] = useState<VoucherFilters>({
     page: 1,
     per_page: 25,
     search: "",
@@ -45,11 +49,11 @@ export default function VouchersPage() {
     per_page: 25,
     total: 0,
   });
-  const [summary, setSummary] = useState<any>({
+  const [summary, setSummary] = useState<{receipt_total?:UiNumber;payment_total?:UiNumber}>({
     receipt_total: 0,
     payment_total: 0,
   });
-  const [dialog, setDialog] = useState<any>({
+  const [dialog, setDialog] = useState<Pick<ComponentProps<typeof SystemDialog>,"open"|"type"|"title"|"message">>({
     open: false,
     type: "info",
     title: "",
@@ -69,12 +73,10 @@ export default function VouchersPage() {
     exchange_rate: 1,
     notes: "",
   });
-  const [form, setForm] = useState<any>(blank());
-  const message = (type: string, title: string, msg: string) =>
-    setDialog({ open: true, type, title, message: msg });
-  const apiMsg = (e: any) =>
-    e?.response?.data?.message || e?.message || "تعذر إكمال العملية.";
-  async function load(next = filters) {
+  const [form, setForm] = useState<Omit<ReturnType<typeof blank>,"exchange_rate">&{exchange_rate:string|number}>(blank());
+  const message = useCallback((type:ComponentProps<typeof SystemDialog>["type"],title:string,msg:string)=>setDialog({open:true,type,title,message:msg}),[]);
+  const apiMsg=useCallback((raw:unknown)=>{const e=apiFailure(raw);return e.response?.data?.message||e.message||"تعذر إكمال العملية."},[]);
+  const fetchVouchers=useCallback(async(next:VoucherFilters)=>{
     setLoading(true);
     try {
       const [r, m] = await Promise.all([
@@ -83,7 +85,7 @@ export default function VouchersPage() {
             Object.entries(next).filter(([, v]) => v !== ""),
           ),
         }),
-        api.get("/vouchers/meta"),
+        api.get<{data?:Omit<VoucherMeta,"financial_accounts">&{financial_accounts?:PaymentAccount[]|{data:PaymentAccount[]}}}>("/vouchers/meta"),
       ]);
       const rawMeta = m.data.data || {},
         md = {
@@ -97,7 +99,7 @@ export default function VouchersPage() {
       setPagination(pg);
       setSummary(r.data.summary || {});
       setMeta(md);
-      setForm((f: any) => ({
+      setForm((f) => ({
         ...f,
         branch_id:
           f.branch_id ||
@@ -113,50 +115,51 @@ export default function VouchersPage() {
     } finally {
       setLoading(false);
     }
-  }
+  },[apiMsg,message]);
+  function load(next=filters){return fetchVouchers(next)}
   useEffect(() => {
-    const timer = setTimeout(() => void load(filters), 300);
+    const timer = setTimeout(() => void fetchVouchers(filters), 300);
     return () => clearTimeout(timer);
-  }, [filters]);
+  }, [filters,fetchVouchers]);
   const branch = String(form.branch_id || "");
   const fa = useMemo(
     () =>
       meta.financial_accounts?.filter(
-        (x: any) =>
+        (x) =>
           (!x.branch_id || String(x.branch_id) === branch) &&
           Number(x.is_active) === 1,
       ) || [],
     [meta.financial_accounts, branch],
   );
   const references = useMemo(() => {
-    const filter = (a: any[]) =>
-      a.filter((x: any) => {
+    const filter = <T extends ScopedParty,>(a:T[]) =>
+      a.filter((x) => {
         if (Number(x.scope_all_branches) === 1) return true;
         if (x.branch_ids) return x.branch_ids.map(String).includes(branch);
         return !x.branch_id || String(x.branch_id) === branch;
       });
     if (form.reference_type === "SUPPLIER")
-      return filter(meta.suppliers || []).map((x: any) => ({
+      return filter(meta.suppliers || []).map((x) => ({
         id: x.id,
         name: x.supplier_name,
       }));
     if (form.reference_type === "DRIVER")
-      return filter(meta.drivers || []).map((x: any) => ({
+      return filter(meta.drivers || []).map((x) => ({
         id: x.id,
         name: x.driver_name,
       }));
     if (form.reference_type === "WORKER")
-      return filter(meta.workers || []).map((x: any) => ({
+      return filter(meta.workers || []).map((x) => ({
         id: x.id,
         name: x.worker_name,
       }));
-    return filter(meta.customers || []).map((x: any) => ({
+    return filter(meta.customers || []).map((x) => ({
       id: x.id,
       name: x.customer_name,
     }));
   }, [form.reference_type, branch, meta]);
   const chosenFa = fa.find(
-    (x: any) => String(x.id) === String(form.financial_account_id),
+    (x) => String(x.id) === String(form.financial_account_id),
   );
   const docAmount = n(form.amount);
   const baseAmount = docAmount * n(form.exchange_rate || 1);
@@ -176,7 +179,7 @@ export default function VouchersPage() {
       : v === "WALLET"
         ? "WALLET"
         : "CASH";
-    const x = fa.find((a: any) => a.account_type === wanted) || fa[0];
+    const x = fa.find((a) => a.account_type === wanted) || fa[0];
     setForm({
       ...form,
       payment_method: v,
@@ -228,14 +231,14 @@ export default function VouchersPage() {
       setSaving(false);
     }
   }
-  const refName = (x: any) => {
+  const refName = (x:VoucherRow) => {
     const pools = [
       ...(meta.customers || []),
       ...(meta.suppliers || []),
       ...(meta.drivers || []),
       ...(meta.workers || []),
     ];
-    const p = pools.find((z: any) => String(z.id) === String(x.reference_id));
+    const p = pools.find((z) => String(z.id) === String(x.reference_id));
     return (
       p?.customer_name ||
       p?.supplier_name ||
@@ -289,21 +292,21 @@ export default function VouchersPage() {
           }
         >
           <option value="">قبض وصرف</option>
-          {meta.voucher_types?.map((x: any) => (
+          {meta.voucher_types?.map((x) => (
             <option key={x.id} value={x.id}>
               {x.type_name}
             </option>
           ))}
         </select>
-        {meta.branches?.length > 1 && (
+        {(meta.branches?.length||0) > 1 && (
           <select className="rounded-xl border p-3" value={filters.branch_id} onChange={(e)=>setFilters({...filters,branch_id:e.target.value,page:1})}>
             <option value="">كل الفروع</option>
-            {meta.branches.map((branch:any)=><option key={branch.id} value={branch.id}>{branch.branch_name}</option>)}
+            {meta.branches?.map((branch)=><option key={branch.id} value={branch.id}>{branch.branch_name}</option>)}
           </select>
         )}
         <select className="rounded-xl border p-3" value={filters.financial_account_id} onChange={(e)=>setFilters({...filters,financial_account_id:e.target.value,page:1})}>
           <option value="">كل الخزائن والبنوك</option>
-          {meta.financial_accounts?.map((account:any)=><option key={account.id} value={account.id}>{account.account_name}</option>)}
+          {meta.financial_accounts?.map((account)=><option key={account.id} value={account.id}>{account.account_name}</option>)}
         </select>
       </div>
       <div className="overflow-hidden rounded-3xl border bg-white shadow-sm">
@@ -336,7 +339,7 @@ export default function VouchersPage() {
                   </td>
                 </tr>
               ) : (
-                rows.map((x: any) => (
+                rows.map((x) => (
                   <tr key={x.id} className="border-t">
                     <td className="p-4 font-black">
                       {x.voucher_number || `#${x.id}`}
@@ -379,7 +382,7 @@ export default function VouchersPage() {
                   financial_account_id: "",
                 })
               }
-              o={(meta.branches || []).map((x: any) => ({
+              o={(meta.branches || []).map((x) => ({
                 id: x.id,
                 name: x.branch_name,
               }))}
@@ -388,7 +391,7 @@ export default function VouchersPage() {
               l="نوع السند"
               v={form.voucher_type_id}
               set={(v) => setForm({ ...form, voucher_type_id: v })}
-              o={(meta.voucher_types || []).map((x: any) => ({
+              o={(meta.voucher_types || []).map((x) => ({
                 id: x.id,
                 name: x.type_name,
               }))}
@@ -464,7 +467,7 @@ export default function VouchersPage() {
                     v === meta.base_currency ? 1 : form.exchange_rate,
                 })
               }
-              o={(meta.currencies || []).map((x: any) => ({
+              o={(meta.currencies || []).map((x) => ({
                 id: x.currency_code,
                 name: `${x.currency_code} - ${x.currency_name}`,
               }))}
@@ -506,13 +509,13 @@ export default function VouchersPage() {
       )}
       <SystemDialog
         {...dialog}
-        onClose={() => setDialog((d: any) => ({ ...d, open: false }))}
-        onConfirm={() => setDialog((d: any) => ({ ...d, open: false }))}
+        onClose={() => setDialog((d) => ({ ...d, open: false }))}
+        onConfirm={() => setDialog((d) => ({ ...d, open: false }))}
       />
     </section>
   );
 }
-function Header({ title, subtitle, onAdd }: any) {
+function Header({ title, subtitle, onAdd }: {title:string;subtitle:string;onAdd:()=>void}) {
   return (
     <div className="rounded-3xl bg-gradient-to-l from-[#0B2A4A] to-[#123D68] p-6 text-white">
       <div className="flex items-end justify-between gap-4">
@@ -530,7 +533,7 @@ function Header({ title, subtitle, onAdd }: any) {
     </div>
   );
 }
-function Card({ t, v }: any) {
+function Card({ t, v }: {t:string;v:ReactNode}) {
   return (
     <div className="rounded-3xl border bg-white p-5">
       <div className="text-sm text-slate-500">{t}</div>
@@ -538,7 +541,7 @@ function Card({ t, v }: any) {
     </div>
   );
 }
-function Modal({ title, close, children }: any) {
+function Modal({ title, close, children }: {title:string;close:()=>void;children:ReactNode}) {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/45 p-4">
       <div className="mx-auto max-w-5xl rounded-3xl bg-white">
@@ -560,7 +563,7 @@ function Input({
   type = "text",
 }: {
   l: string;
-  v: any;
+  v:UiNumber;
   set: (v: string) => void;
   type?: string;
 }) {
@@ -584,9 +587,9 @@ function Select({
   o,
 }: {
   l: string;
-  v: any;
+  v:UiNumber;
   set: (v: string) => void;
-  o: any[];
+  o:{id:UiId;name:ReactNode}[];
 }) {
   return (
     <label>
@@ -597,7 +600,7 @@ function Select({
         onChange={(e) => set(e.target.value)}
       >
         <option value="">اختر</option>
-        {o.map((x: any, i: number) => (
+        {o.map((x, i: number) => (
           <option key={`${x.id}-${i}`} value={x.id}>
             {x.name}
           </option>

@@ -1,0 +1,6 @@
+import type {UiId,UiNumber} from "./shipment-page-types";
+export type ScopedParty={id:number;branch_id?:UiId|null;scope_all_branches?:UiNumber;branch_ids?:UiId[];customer_name?:string;supplier_name?:string;driver_name?:string;worker_name?:string};
+export type PaymentAccount=ScopedParty&{account_name:string;account_type:string;currency_code:string;is_active:UiNumber};
+export type VoucherMeta={base_currency?:string;scoped_branch_id?:number;branches?:{id:number;branch_name:string}[];voucher_types?:{id:number;type_name:string}[];customers?:(ScopedParty&{customer_name:string})[];suppliers?:(ScopedParty&{supplier_name:string})[];drivers?:(ScopedParty&{driver_name:string})[];workers?:(ScopedParty&{worker_name:string})[];financial_accounts?:PaymentAccount[];currencies?:{currency_code:string;currency_name:string}[]};
+export type VoucherRow={id:number;voucher_type_id:UiId;voucher_number:string;voucher_date:string;amount:UiNumber;currency_code:string;branch_name?:string;financial_account_name?:string;reference_id?:UiId|null;reference_name?:string;reference_type?:string;type_name?:string;journal_entry_id?:UiId|null;payment_method?:string;notes?:string|null};
+export type VoucherFilters={page:number;per_page:number;search:string;from_date:string;to_date:string;voucher_type_id:string;financial_account_id:string;branch_id:string};

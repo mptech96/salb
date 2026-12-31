@@ -125,3 +125,9 @@ Typed balance/lot/movement reads from the existing quantity helpers and endpoint
 Typed stored invoice/meta/detail/draft contracts and dynamic party-key payload construction. The existing BASE discriminator now has an accurate TypeScript type predicate; emitted helper JavaScript remains identical. Closed-editor callbacks explicitly retain null rather than constructing an invalid draft. Initial list/meta loading is a cancellable Promise subscription; save/post/void guards, numeric conversion and existing endpoints remain unchanged.
 
 - Entire shared invoice page/model/helper/test strict lint **0/0**; TypeScript PASS. **34 focused assertions PASS** across 31 published runtime/UOM/read tests and three real invoice DOM flows. Sale/purchase draft edits preserve branch/party/item/quantity/price; posted documents expose no edit/delete, and blank reversal reasons produce no POST. Initial DOM test expected an incorrect button caption; corrected to the existing «فتح» caption before acceptance.
+
+## Batch 18 — receipt/payment vouchers
+
+Typed voucher rows, draft amounts, filter pages, scoped party lists and operational payment accounts. Debounced search now calls a stable loader with explicit filters; no timer was introduced to conceal a diagnostic. Existing date/reference/positive-amount guards, branch filtering, currency conversion and posting endpoint are retained. Optional missing branch metadata cannot be treated as an available branch list.
+
+- Full voucher page/model/test strict lint **0/0**, TypeScript PASS. **2/2 actual voucher DOM tests PASS**: invalid form sends no POST; foreign/inactive accounts are excluded and a converted payment posts operational bank ID32 (not GL72), branch7 and customer17 with the original 20.25/10.125 base/foreign amounts.
