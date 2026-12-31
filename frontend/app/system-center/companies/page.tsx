@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -60,7 +61,8 @@ const emptyDialog: DialogState = {
   action: "none",
 };
 
-function firstApiError(error: any, fallback: string): string {
+function firstApiError(rawError: unknown, fallback: string): string {
+ const error=apiFailure(rawError);
   const errors = error?.response?.data?.errors;
 
   if (errors && typeof errors === "object") {
@@ -119,7 +121,7 @@ export default function CompaniesPage() {
 
       setCompanies(companiesResponse.data.data || []);
       setPlans(plansResponse.data.data || []);
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       setDialog({
         open: true,
         type: "error",
@@ -236,7 +238,7 @@ export default function CompaniesPage() {
           "تم إنشاء الشركة والفرع الرئيسي والتأسيس المحاسبي بنجاح.",
         action: "none",
       });
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       setDialog({
         open: true,
         type: "error",
@@ -309,7 +311,7 @@ export default function CompaniesPage() {
 
       setDialog(emptyDialog);
       window.location.assign("/");
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       setDialog({
         open: true,
         type: "error",

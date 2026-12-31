@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -145,7 +146,7 @@ export default function AppShell({
         });
 
         setSession(refreshed);
-      } catch (error: any) {
+      } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
         if (cancelled) return;
 
         const status = Number(error?.response?.status || 0);
@@ -372,7 +373,7 @@ export default function AppShell({
 
         window.location.replace("/system-center/companies");
       }
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       setDialog({
         open: true,
         type: "error",

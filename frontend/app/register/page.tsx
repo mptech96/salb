@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure,validationErrors} from "@/lib/api-failure";
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -119,9 +120,9 @@ export default function RegisterPage() {
       provisioningKey.current = crypto.randomUUID();
       setResult(res.data.data);
       localStorage.setItem("sulb_pending_registration", JSON.stringify(res.data.data));
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       setMessage(error?.response?.data?.message || "حدث خطأ أثناء إنشاء الحساب.");
-      setErrors(error?.response?.data?.errors || {});
+      setErrors(validationErrors(caughtFailure));
     } finally {
       setSubmitting(false);
     }

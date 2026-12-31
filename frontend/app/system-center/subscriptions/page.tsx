@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api";
@@ -141,7 +142,7 @@ export default function SubscriptionsPage() {
           : []
       );
       setPlans(Array.isArray(plansRes.data?.data) ? plansRes.data.data : []);
-    } catch (requestError: any) {
+    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
       setError(
         requestError?.response?.data?.message ||
           "تعذر تحميل بيانات الاشتراكات"
@@ -240,7 +241,7 @@ export default function SubscriptionsPage() {
       setDialogMode(null);
       setSelected(null);
       await loadData(true);
-    } catch (e: any) {
+    } catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);
       notify("error", e?.response?.data?.message || "تعذر تجديد الاشتراك");
     } finally {
       setSaving(false);
@@ -264,7 +265,7 @@ export default function SubscriptionsPage() {
       setDialogMode(null);
       setSelected(null);
       await loadData(true);
-    } catch (e: any) {
+    } catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);
       notify("error", e?.response?.data?.message || "تعذر تغيير الباقة");
     } finally {
       setSaving(false);
@@ -289,7 +290,7 @@ export default function SubscriptionsPage() {
       setDialogMode(null);
       setSelected(null);
       await loadData(true);
-    } catch (e: any) {
+    } catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);
       notify("error", e?.response?.data?.message || "تعذر تمديد الاشتراك");
     } finally {
       setSaving(false);
@@ -320,7 +321,7 @@ export default function SubscriptionsPage() {
       setDialogMode(null);
       setSelected(null);
       await loadData(true);
-    } catch (e: any) {
+    } catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);
       notify("error", e?.response?.data?.message || "تعذر تحديث حالة الاشتراك");
     } finally {
       setSaving(false);
@@ -349,7 +350,7 @@ export default function SubscriptionsPage() {
       });
       notify("success", "تم تمديد الاشتراك");
       await loadData(true);
-    } catch (e: any) {
+    } catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);
       notify("error", e?.response?.data?.message || "تعذر تمديد الاشتراك");
     } finally {
       setSaving(false);

@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api";
@@ -75,7 +76,7 @@ export default function PlansPage() {
           companies: 0,
         }
       );
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       notify(error?.response?.data?.message || "تعذر تحميل الباقات", "error");
     } finally {
       setLoading(false);
@@ -165,7 +166,7 @@ export default function PlansPage() {
       setEditing(null);
       setForm(emptyForm);
       await loadData();
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       const validationErrors = error?.response?.data?.errors;
 
       if (validationErrors) {
@@ -185,7 +186,7 @@ export default function PlansPage() {
       try {
         await api.put(`/system-admin/plans/${plan.id}/toggle`);
         await loadData();
-      } catch (error: any) {
+      } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
         notify(error?.response?.data?.message || "تعذر تغيير حالة الباقة", "error");
       }
     }, "تأكيد تغيير حالة الباقة");
@@ -197,7 +198,7 @@ export default function PlansPage() {
         await api.delete(`/system-admin/plans/${plan.id}`);
         notify("تم حذف الباقة", "success");
         await loadData();
-      } catch (error: any) {
+      } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
         notify(error?.response?.data?.message || "تعذر حذف الباقة", "error");
       }
     }, "تأكيد حذف الباقة");

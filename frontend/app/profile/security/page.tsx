@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import { useState } from "react";
 import api from "@/app/api";
@@ -40,7 +41,8 @@ export default function SecurityPage() {
     message: string
   ) => setDialog({ open: true, type, title, message });
 
-  const extractMessage = (error: any) => {
+  const extractMessage = (rawError: unknown) => {
+ const error=apiFailure(rawError);
     const errors = error?.response?.data?.errors;
 
     if (errors && typeof errors === "object") {
@@ -103,7 +105,7 @@ export default function SecurityPage() {
         "تم تغيير كلمة المرور",
         response?.data?.message || "تم حفظ كلمة المرور الجديدة بنجاح."
       );
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       showMessage("error", "تعذر تغيير كلمة المرور", extractMessage(error));
     } finally {
       setSaving(false);

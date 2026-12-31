@@ -24,3 +24,10 @@ Replaced helper `any` inputs with explicit entered/stored quantity, price, ident
 - Strict ESLint on all six changed helpers and the changed acceptance test: 0 errors / 0 warnings.
 - TypeScript: PASS. Related tests: **38/38 PASS**, including 19 published-runtime parity checks.
 - No Backend, API routes, precision algorithms or production changes. Whole-project zero-lint acceptance is still pending.
+
+## Batch 3 — identity/platform error contracts
+
+Login, registration, password change, platform companies/plans/subscriptions/payments and shell errors now enter UI through an explicit `unknown` boundary. Documented message/status/validation fields are preserved for valid failures. Malformed values do not become React messages and headers/config/tokens are not exposed. Registration retains named string-array validation messages. Permission-matrix state is typed from PermissionMatrixController without changing inherited/explicit ALLOW/DENY behavior or its requests.
+
+- TypeScript: PASS. Focused error-boundary and financial permission tests: **5/5 PASS**.
+- ESLint was run for identity/platform source; legacy lifecycle diagnostics remain pending, not suppressed. No role/capability, token persistence, API endpoint or successful response path was changed.

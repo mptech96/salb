@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../api";
 import SearchSelect from "@/components/sulb/SearchSelect";
@@ -8,23 +9,26 @@ import { EnterpriseFilterBar, EnterpriseTable, StickyActionBar } from "@/compone
 
 type Permission = { id: number; permission_code: string; permission_name: string; module_name?: string };
 type Effect = "INHERIT" | "ALLOW" | "DENY";
+type MatrixUser={id:number;name:string;role_name?:string|null;role_code?:string|null;branch_name?:string|null};
+type MatrixDetail={role?:{role_name?:string;role_code?:string}|null;effective_permissions?:string[];base_permissions?:string[];overrides?:{permission_code:string;effect:Effect}[]};
+type MatrixDialog={open:boolean;type:"info"|"error"|"success";title:string;message:string};
 const moduleNames: Record<string, string> = { weighbridge:"الميزان", shipments:"الشحنات", purchases:"المشتريات", sales:"المبيعات", inventory:"المخزون", users:"المستخدمون", tax_reports:"الضرائب", accounting:"المحاسبة", branches:"الفروع", reports:"التقارير", settings:"الإعدادات", vouchers:"السندات", expenses:"المصروفات", other:"عام" };
 const actionNames: Record<string, string> = { view:"عرض", create:"إنشاء", edit:"تعديل", update:"تعديل", post:"ترحيل", void:"إلغاء", delete:"حذف", print:"طباعة", export:"تصدير", manage:"إدارة", draft:"إعداد" };
 
 export default function PermissionsCenter() {
-  const [users,setUsers]=useState<any[]>([]);
+  const [users,setUsers]=useState<MatrixUser[]>([]);
   const [perms,setPerms]=useState<Permission[]>([]);
   const [userId,setUserId]=useState("");
-  const [detail,setDetail]=useState<any>(null);
+  const [detail,setDetail]=useState<MatrixDetail|null>(null);
   const [over,setOver]=useState<Record<string,Effect>>({});
   const [saving,setSaving]=useState(false);
   const [q,setQ]=useState("");
-  const [dialog,setDialog]=useState<any>({open:false,type:"info",title:"",message:""});
+  const [dialog,setDialog]=useState<MatrixDialog>({open:false,type:"info",title:"",message:""});
 
-  async function load(){try{const r=await api.get("/permission-matrix");setUsers(r.data.data?.users||[]);setPerms(r.data.data?.permissions||[])}catch(e:any){setDialog({open:true,type:"error",title:"تعذر فتح مركز الصلاحيات",message:e?.response?.data?.message||"هذه الشاشة متاحة للمستخدم الرئيسي/مدير الشركة فقط."})}}
+  async function load(){try{const r=await api.get("/permission-matrix");setUsers(r.data.data?.users||[]);setPerms(r.data.data?.permissions||[])}catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);setDialog({open:true,type:"error",title:"تعذر فتح مركز الصلاحيات",message:e?.response?.data?.message||"هذه الشاشة متاحة للمستخدم الرئيسي/مدير الشركة فقط."})}}
   useEffect(()=>{void load()},[]);
-  async function pick(id:string){setUserId(id);if(!id){setDetail(null);return}try{const r=await api.get(`/permission-matrix/users/${id}`),d=r.data.data;setDetail(d);const m:Record<string,Effect>={};for(const x of d.overrides||[])m[x.permission_code]=x.effect;setOver(m)}catch(e:any){setDialog({open:true,type:"error",title:"تعذر تحميل المستخدم",message:e?.response?.data?.message||"حدث خطأ."})}}
-  async function save(){if(!userId)return;setSaving(true);try{const payload:Record<string,Effect>={};for(const p of perms)payload[p.permission_code]=over[p.permission_code]||"INHERIT";await api.put(`/permission-matrix/users/${userId}`,{overrides:payload});await pick(userId);await load();setDialog({open:true,type:"success",title:"تم حفظ الصلاحيات",message:"تم تطبيق صلاحيات الإجراءات على المستخدم."})}catch(e:any){setDialog({open:true,type:"error",title:"تعذر الحفظ",message:e?.response?.data?.message||"حدث خطأ."})}finally{setSaving(false)}}
+  async function pick(id:string){setUserId(id);if(!id){setDetail(null);return}try{const r=await api.get<{data:MatrixDetail}>(`/permission-matrix/users/${id}`),d=r.data.data;setDetail(d);const m:Record<string,Effect>={};for(const x of d.overrides||[])m[x.permission_code]=x.effect;setOver(m)}catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);setDialog({open:true,type:"error",title:"تعذر تحميل المستخدم",message:e?.response?.data?.message||"حدث خطأ."})}}
+  async function save(){if(!userId)return;setSaving(true);try{const payload:Record<string,Effect>={};for(const p of perms)payload[p.permission_code]=over[p.permission_code]||"INHERIT";await api.put(`/permission-matrix/users/${userId}`,{overrides:payload});await pick(userId);await load();setDialog({open:true,type:"success",title:"تم حفظ الصلاحيات",message:"تم تطبيق صلاحيات الإجراءات على المستخدم."})}catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);setDialog({open:true,type:"error",title:"تعذر الحفظ",message:e?.response?.data?.message||"حدث خطأ."})}finally{setSaving(false)}}
 
   const groups=useMemo(()=>{const grouped:Record<string,Permission[]>={};for(const permission of perms.filter(p=>!q||`${p.permission_code} ${p.permission_name}`.toLowerCase().includes(q.toLowerCase())))(grouped[permission.module_name||"other"]??=[]).push(permission);return grouped},[perms,q]);
   const effective=new Set<string>(detail?.effective_permissions||[]);

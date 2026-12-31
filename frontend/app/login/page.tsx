@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -119,7 +120,7 @@ export default function LoginPage() {
               saved.user.is_support_mode === true
             )
       );
-    } catch (error: any) {
+    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
       const validationMessage = error?.response?.data?.errors
         ? Object.values(error.response.data.errors).flat().find(Boolean)
         : null;

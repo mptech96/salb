@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -154,7 +155,7 @@ export default function SystemCenterPage() {
         ...emptyDashboard,
         ...(response.data?.data || {}),
       });
-    } catch (requestError: any) {
+    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
       setError(
         requestError?.response?.data?.message ||
           requestError?.message ||
@@ -229,7 +230,7 @@ export default function SystemCenterPage() {
 
       setSupportDialog((current) => ({ ...current, open: false }));
       window.location.assign("/");
-    } catch (requestError: any) {
+    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
       setSupportDialog({
         open: true,
         type: "error",

@@ -1,4 +1,5 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api";
@@ -292,7 +293,7 @@ export default function PaymentsPage() {
           ? plansResponse.data.data
           : []
       );
-    } catch (requestError: any) {
+    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
       setError(
         requestError?.response?.data?.message ||
           "تعذر تحميل بيانات الفواتير والمدفوعات"
@@ -488,7 +489,7 @@ export default function PaymentsPage() {
       setInvoiceForm(initialInvoiceForm());
 
       await loadData(true);
-    } catch (requestError: any) {
+    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
       notify("error",
         requestError?.response?.data?.message ||
           firstValidationError(requestError?.response?.data?.errors) ||
@@ -548,7 +549,7 @@ export default function PaymentsPage() {
       setPaymentForm(initialPaymentForm());
 
       await loadData(true);
-    } catch (requestError: any) {
+    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
       notify("error",
         requestError?.response?.data?.message ||
           firstValidationError(requestError?.response?.data?.errors) ||
@@ -590,7 +591,7 @@ export default function PaymentsPage() {
       notify("success", "تم إلغاء الفاتورة بنجاح");
 
       await loadData(true);
-    } catch (requestError: any) {
+    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
       notify("error",
         requestError?.response?.data?.message ||
           "تعذر إلغاء الفاتورة"
