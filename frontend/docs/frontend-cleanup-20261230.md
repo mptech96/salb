@@ -233,3 +233,6 @@ Typed nullable company settings/address/currency metadata, existing dirty snapsh
 
 ### Batch 35 — Imports
 Typed catalogue, preview and import records and checked API failures; retained Base64, mapping, DRAFT and SKIP_EXISTING requests and confirmation. TypeScript and strict file ESLint passed. Two isolated DOM tests passed: exact CSV preview/confirmed import and rejection before upload. No production requests.
+
+### Batch 36 — Official documents
+Typed settings, attachment and editor props and asynchronous read loaders; retained draft rich content, print metadata and attachment requests. Replaced floating JSX image with unoptimized Next image at its existing dimensions. TypeScript and strict file ESLint passed; isolated DOM draft-save test passed, including no injected tenant and unchanged floating metadata. Generated print HTML remains unchanged.

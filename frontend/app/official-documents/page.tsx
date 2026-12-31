@@ -1,6 +1,11 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+
+import Image from "next/image";
+import type {PrintProfile,PrintOptions} from "@/lib/print-branding";
+import type {ReactNode,RefObject} from "react";
+import { useCallback,useEffect, useMemo, useRef, useState } from "react";
 import api from "../api";
 import Link from "next/link";
 import useSystemFeedback from "@/components/common/useSystemFeedback";
@@ -32,18 +37,20 @@ type FloatingItem = {
   h: number;
 };
 
+type OfficialSettings=Omit<PrintProfile,"print_options"|"print_header_texts"|"print_footer_texts">&{print_options?:PrintOptions;print_header_texts?:{ar?:string};print_footer_texts?:{ar?:string}};
+type OfficialAttachment={id:number;original_name?:string};
 export default function OfficialDocumentsPage() {
   const editorRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLDivElement>(null);
 
   const [docs, setDocs] = useState<OfficialDoc[]>([]);
-  const [settings, setSettings] = useState<any>(null);
+  const [settings, setSettings] = useState<OfficialSettings|null>(null);
   const [selected, setSelected] = useState<OfficialDoc | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [attachments, setAttachments] = useState<File[]>([]);
-  const [savedAttachments, setSavedAttachments] = useState<any[]>([]);
+  const [savedAttachments, setSavedAttachments] = useState<OfficialAttachment[]>([]);
   const [floatingItems, setFloatingItems] = useState<FloatingItem[]>([]);
   const [activeDrag, setActiveDrag] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -56,33 +63,9 @@ export default function OfficialDocumentsPage() {
   });
   const [printMeta,setPrintMeta]=useState<PrintMeta>(blankPrintMeta());
 
-  const fileUrl = (path?: string) => {
-    if (!path) return "";
-    if (/^https?:\/\//i.test(path)) return path;
-
-    const apiBase =
-      process.env.NEXT_PUBLIC_API_URL ||
-      "http://127.0.0.1:8000/api";
-
-    const root = apiBase.replace(/\/api\/?$/, "");
-
-    return `${root}/storage/${String(path).replace(/^\/?storage\//, "")}`;
-  };
-
-  const loadDocs = async () => {
-    const res = await api.get("/official-documents");
-    setDocs(res.data.data || []);
-  };
-
-  const loadSettings = async () => {
-    const res = await api.get("/company-settings");
-    setSettings(res.data.data || {});
-  };
-
-  useEffect(() => {
-    loadDocs();
-    loadSettings();
-  }, []);
+  const loadDocs=useCallback(()=>api.get("/official-documents").then(res=>setDocs(res.data.data||[])),[]);
+  const loadSettings=useCallback(()=>api.get("/company-settings").then(res=>setSettings(res.data.data||{})),[]);
+  useEffect(()=>{void loadDocs();void loadSettings()},[loadDocs,loadSettings]);
 
   const filteredDocs = useMemo(() => {
     return docs.filter((d) =>
@@ -195,8 +178,8 @@ export default function OfficialDocumentsPage() {
       notify("تم حفظ الورقة", "success");
       setShowEditor(false);
       loadDocs();
-    } catch (e: any) {
-      notify(e?.response?.data?.message || "حدث خطأ أثناء الحفظ", "error");
+    } catch (e: unknown) {const caughtApiError0=apiFailure(e);
+      notify(caughtApiError0?.response?.data?.message || "حدث خطأ أثناء الحفظ", "error");
     } finally {
       setLoading(false);
     }
@@ -210,7 +193,7 @@ export default function OfficialDocumentsPage() {
     }, "تأكيد حذف الورقة الرسمية");
   };
 
-  const downloadAttachment = async (attachment: any) => {
+  const downloadAttachment = async (attachment:OfficialAttachment) => {
     const response = await api.get(
       `/official-documents/attachments/${attachment.id}/download`,
       { responseType: "blob" }
@@ -559,7 +542,7 @@ export default function OfficialDocumentsPage() {
                       className="absolute cursor-move rounded-lg border border-blue-400 bg-white/10"
                       style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: 30 }}
                     >
-                      <img src={item.src} className="h-full w-full object-contain" draggable={false} />
+                      <Image src={item.src} width={item.w} height={item.h} unoptimized loading="eager" alt="عنصر صورة مضاف للمستند" className="h-full w-full object-contain" draggable={false} />
                       <div className="absolute -top-8 left-0 flex gap-1">
                         <button onClick={(e) => { e.stopPropagation(); resizeItem(item.id, 15); }} className="rounded bg-blue-700 px-2 py-1 text-xs text-white">+</button>
                         <button onClick={(e) => { e.stopPropagation(); resizeItem(item.id, -15); }} className="rounded bg-slate-700 px-2 py-1 text-xs text-white">-</button>
@@ -650,7 +633,7 @@ export default function OfficialDocumentsPage() {
   );
 }
 
-function Stat({ title, value }: any) {
+function Stat({ title, value }: {title:string;value:ReactNode}) {
   return (
     <div className="rounded-3xl bg-white p-5 shadow-sm">
       <div className="text-sm text-slate-500">{title}</div>
@@ -659,7 +642,7 @@ function Stat({ title, value }: any) {
   );
 }
 
-function Panel({ title, children }: any) {
+function Panel({ title, children }: {title:string;children:ReactNode}) {
   return (
     <div className="rounded-3xl border bg-white p-5 shadow-sm">
       <h3 className="mb-3 text-lg font-black text-[#0B2A4A]">{title}</h3>
@@ -668,7 +651,7 @@ function Panel({ title, children }: any) {
   );
 }
 
-function TemplateButton({ editorRef, title, html }: any) {
+function TemplateButton({ editorRef, title, html }: {editorRef:RefObject<HTMLDivElement|null>;title:string;html:string}) {
   return (
     <button
       onClick={() => {
