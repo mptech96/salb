@@ -1,5 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import {apiFailure} from "@/lib/api-failure";
+import type {ComponentProps,ReactNode} from "react";
+import type {UiNumber,UiId} from "@/lib/shipment-page-types";
+import type {ExpenseMetaRow} from "@/lib/expense-meta";
+import { useCallback,useEffect, useMemo, useState } from "react";
 import api from "../api";
 import SystemDialog from "@/components/common/SystemDialog";
 import ServerPagination, {
@@ -8,16 +12,19 @@ import ServerPagination, {
 import Link from "next/link";
 import { expensePaymentAccounts, normalizeExpenseMeta } from "@/lib/expense-meta";
 import AccountSearchSelect from "@/components/finance/AccountSearchSelect";
-const n = (v: any) => Number(v || 0),
-  money = (v: any) =>
+const n = (v: unknown) => Number(v || 0),
+  money = (v: unknown) =>
     n(v).toLocaleString("en-US", {
       minimumFractionDigits: 3,
       maximumFractionDigits: 3,
     }),
   today = () => new Date().toISOString().slice(0, 10);
+type ExpenseMeta=Partial<ReturnType<typeof normalizeExpenseMeta>>;
+type ExpenseRow={id:number;branch_id?:UiId|null;expense_date:string;type_name?:string;branch_name?:string;financial_account_name?:string;amount:UiNumber;currency_code?:string;payment_status?:string;scope_type?:string;reference_id?:UiId|null;shipment_number?:string;plate_number?:string;car_number?:string;purchase_invoice_number?:string;sales_invoice_number?:string;driver_name?:string;worker_name?:string;journal_entry_id?:UiId|null;voucher_number?:string;notes?:string|null};
+type ExpenseFilters={page:number;per_page:number;search:string;from_date:string;to_date:string;expense_type_id:string;payment_status:string;financial_account_id:string;branch_id:string};
 export default function ExpensesPage() {
-  const [rows, setRows] = useState<any[]>([]),
-    [meta, setMeta] = useState<any>({
+  const [rows, setRows] = useState<ExpenseRow[]>([]),
+    [meta, setMeta] = useState<ExpenseMeta>({
       branches: [],
       types: [],
       shipments: [],
@@ -34,7 +41,7 @@ export default function ExpensesPage() {
     [metaReady, setMetaReady] = useState(false),
     [saving, setSaving] = useState(false),
     [loading, setLoading] = useState(true),
-    [filters, setFilters] = useState<any>({
+    [filters, setFilters] = useState<ExpenseFilters>({
       page: 1,
       per_page: 25,
       search: "",
@@ -51,12 +58,12 @@ export default function ExpensesPage() {
     per_page: 25,
     total: 0,
   });
-  const [summary, setSummary] = useState<any>({
+  const [summary, setSummary] = useState<{filtered_total?:UiNumber;paid_count?:UiNumber;unpaid_count?:UiNumber}>({
     filtered_total: 0,
     paid_count: 0,
     unpaid_count: 0,
   });
-  const [dialog, setDialog] = useState<any>({
+  const [dialog, setDialog] = useState<Pick<ComponentProps<typeof SystemDialog>,"open"|"type"|"title"|"message">>({
     open: false,
     type: "info",
     title: "",
@@ -77,12 +84,10 @@ export default function ExpensesPage() {
     expense_effect: "COST",
     notes: "",
   });
-  const [form, setForm] = useState<any>(blank());
-  const say = (type: string, title: string, message: string) =>
-    setDialog({ open: true, type, title, message });
-  const apiMsg = (e: any) =>
-    e?.response?.data?.message || e?.message || "تعذر إكمال العملية.";
-  async function load(next = filters) {
+  const [form, setForm] = useState<Omit<ReturnType<typeof blank>,"exchange_rate">&{exchange_rate:string|number}>(blank());
+  const say=useCallback((type:ComponentProps<typeof SystemDialog>["type"],title:string,message:string)=>setDialog({open:true,type,title,message}),[]);
+  const apiMsg=useCallback((raw:unknown)=>{const e=apiFailure(raw);return e.response?.data?.message||e.message||"تعذر إكمال العملية."},[]);
+  const fetchExpenses=useCallback(async(next:ExpenseFilters)=>{
     setLoading(true);
     setLoadError("");
     try {
@@ -104,7 +109,7 @@ export default function ExpensesPage() {
       setSummary(r.data.summary || {});
       setMeta(md);
       setMetaReady(true);
-      setForm((f: any) => ({
+      setForm((f) => ({
         ...f,
         branch_id:
           f.branch_id ||
@@ -122,18 +127,19 @@ export default function ExpensesPage() {
     } finally {
       setLoading(false);
     }
-  }
+  },[apiMsg,say]);
+  function load(next=filters){return fetchExpenses(next)}
   useEffect(() => {
-    const timer = setTimeout(() => void load(filters), 300);
+    const timer = setTimeout(() => void fetchExpenses(filters), 300);
     return () => clearTimeout(timer);
-  }, [filters]);
+  }, [filters,fetchExpenses]);
   const branch = String(form.branch_id || "");
   const financial = useMemo(
     () => expensePaymentAccounts(meta.financial_accounts, branch),
     [meta.financial_accounts, branch],
   );
   const refOptions = useMemo(() => {
-    const fl = (a: any[]) =>
+    const fl = (a:ExpenseMetaRow[]) =>
       a.filter((x) => !x.branch_id || String(x.branch_id) === branch);
     if (form.scope_type === "SHIPMENT")
       return fl(meta.shipments || []).map((x) => ({
@@ -186,7 +192,7 @@ export default function ExpensesPage() {
         ? "WALLET"
         : "CASH";
     const x =
-      financial.find((a: any) => a.account_type === wanted) || financial[0];
+      financial.find((a) => a.account_type === wanted) || financial[0];
     setForm({
       ...form,
       payment_method: v,
@@ -221,7 +227,7 @@ export default function ExpensesPage() {
       );
     setSaving(true);
     try {
-      const p: any = {
+      const p = {
         branch_id: Number(form.branch_id),
         expense_type_id: Number(form.expense_type_id),
         expense_date: form.expense_date,
@@ -244,7 +250,7 @@ export default function ExpensesPage() {
         "success",
         "تم ترحيل المصروف",
         form.payment_status === "PAID"
-          ? `تم الصرف من ${financial.find((x: any) => String(x.id) === String(form.financial_account_id))?.account_name || "الحساب المالي"} وإنشاء السند والقيد.`
+          ? `تم الصرف من ${financial.find((x) => String(x.id) === String(form.financial_account_id))?.account_name || "الحساب المالي"} وإنشاء السند والقيد.`
           : "تم إثبات المصروف كمستحق دون حركة نقدية.",
       );
       setShow(false);
@@ -315,8 +321,8 @@ export default function ExpensesPage() {
           }
         >
           <option value="">كل الأنواع</option>
-          {meta.types?.map((x: any) => (
-            <option key={x.id} value={x.id}>
+          {meta.types?.map((x) => (
+            <option key={x.id} value={x.id??undefined}>
               {x.type_name}
             </option>
           ))}
@@ -332,15 +338,15 @@ export default function ExpensesPage() {
           <option value="PAID">مدفوع</option>
           <option value="UNPAID">مستحق</option>
         </select>
-        {meta.branches?.length > 1 && (
+        {(meta.branches?.length||0) > 1 && (
           <select className="rounded-xl border p-3" value={filters.branch_id} onChange={(e)=>setFilters({...filters,branch_id:e.target.value,page:1})}>
             <option value="">كل الفروع</option>
-            {meta.branches.map((branch:any)=><option key={branch.id} value={branch.id}>{branch.branch_name}</option>)}
+            {meta.branches?.map((branch)=><option key={branch.id} value={branch.id}>{branch.branch_name}</option>)}
           </select>
         )}
         <select className="rounded-xl border p-3" value={filters.financial_account_id} onChange={(e)=>setFilters({...filters,financial_account_id:e.target.value,page:1})}>
           <option value="">كل الخزائن والبنوك</option>
-          {meta.financial_accounts.map((account:any)=><option key={account.id} value={account.id}>{account.account_name}</option>)}
+          {meta.financial_accounts?.map((account)=><option key={account.id} value={account.id}>{account.account_name}</option>)}
         </select>
       </div>
       <div className="overflow-hidden rounded-3xl border bg-white">
@@ -374,12 +380,12 @@ export default function ExpensesPage() {
                   </td>
                 </tr>
               ) : (
-                rows.map((x: any) => (
+                rows.map((x) => (
                   <tr key={x.id} className="border-t">
                     <td className="p-4">{x.expense_date}</td>
                     <td className="p-4">
                       {meta.branches?.find(
-                        (b: any) => String(b.id) === String(x.branch_id),
+                        (b) => String(b.id) === String(x.branch_id),
                       )?.branch_name ||
                         x.branch_id ||
                         "-"}
@@ -438,7 +444,7 @@ export default function ExpensesPage() {
                   financial_account_id: "",
                 })
               }
-              o={(meta.branches || []).map((x: any) => ({
+              o={(meta.branches || []).map((x) => ({
                 id: x.id,
                 name: x.branch_name,
               }))}
@@ -447,7 +453,7 @@ export default function ExpensesPage() {
               l="نوع المصروف *"
               v={form.expense_type_id}
               set={(v) => {
-                const t = meta.types?.find((x: any) => String(x.id) === v);
+                const t = meta.types?.find((x) => String(x.id) === v);
                 setForm({
                   ...form,
                   expense_type_id: v,
@@ -455,7 +461,7 @@ export default function ExpensesPage() {
                   reference_id: "",
                 });
               }}
-              o={(meta.types || []).map((x: any) => ({
+              o={(meta.types || []).map((x) => ({
                 id: x.id,
                 name: `${x.type_name}${x.account_code ? ` — ${x.account_code} ${x.account_name || ""}` : ""}`,
               }))}
@@ -540,7 +546,7 @@ export default function ExpensesPage() {
                     v === meta.base_currency ? 1 : form.exchange_rate,
                 })
               }
-              o={(meta.currencies || []).map((x: any) => ({
+              o={(meta.currencies || []).map((x) => ({
                 id: x.currency_code,
                 name: `${x.currency_code} - ${x.currency_name}`,
               }))}
@@ -591,13 +597,13 @@ export default function ExpensesPage() {
       )}
       <SystemDialog
         {...dialog}
-        onClose={() => setDialog((d: any) => ({ ...d, open: false }))}
-        onConfirm={() => setDialog((d: any) => ({ ...d, open: false }))}
+        onClose={() => setDialog((d) => ({ ...d, open: false }))}
+        onConfirm={() => setDialog((d) => ({ ...d, open: false }))}
       />
     </section>
   );
 }
-function Card({ t, v }: any) {
+function Card({ t, v }: {t:string;v:ReactNode}) {
   return (
     <div className="rounded-3xl border bg-white p-5">
       <div className="text-sm text-slate-500">{t}</div>
@@ -605,7 +611,7 @@ function Card({ t, v }: any) {
     </div>
   );
 }
-function Modal({ title, close, children }: any) {
+function Modal({ title, close, children }: {title:string;close:()=>void;children:ReactNode}) {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/45 p-4">
       <div className="mx-auto max-w-6xl rounded-3xl bg-white">
@@ -627,7 +633,7 @@ function Input({
   type = "text",
 }: {
   l: string;
-  v: any;
+  v:UiNumber;
   set: (v: string) => void;
   type?: string;
 }) {
@@ -651,9 +657,9 @@ function Select({
   o,
 }: {
   l: string;
-  v: any;
+  v:UiNumber;
   set: (v: string) => void;
-  o: any[];
+  o:{id?:UiId|null;name:ReactNode}[];
 }) {
   return (
     <label>
@@ -664,8 +670,8 @@ function Select({
         onChange={(e) => set(e.target.value)}
       >
         <option value="">اختر</option>
-        {o.map((x: any, i: number) => (
-          <option key={`${x.id}-${i}`} value={x.id}>
+        {o.map((x, i: number) => (
+          <option key={`${x.id}-${i}`} value={x.id??undefined}>
             {x.name}
           </option>
         ))}

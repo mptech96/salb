@@ -44,3 +44,5 @@ test('new/edit selectors preserve petty-cash and advances and reject inactive/fo
   assert.equal(selected.find(account => account.id === 1).account_type, 'OTHER');
   assert.deepEqual(expensePaymentAccounts(accounts, '8').map(account => account.id), [1, 3]);
 });
+
+test('malformed metadata identifiers and display fields fail instead of reaching option rendering',()=>{for(const row of [{id:{}},{id:null},{id:1,account_name:{}},{id:1,is_active:[]}])assert.throws(()=>expenseMetaArray([row],'accounts'),/غير صالحة/);assert.deepEqual(expenseMetaArray([{currency_code:'SAR',currency_name:'ريال'}],'currencies'),[{currency_code:'SAR',currency_name:'ريال'}]);});

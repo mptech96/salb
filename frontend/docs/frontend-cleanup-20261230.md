@@ -131,3 +131,9 @@ Typed stored invoice/meta/detail/draft contracts and dynamic party-key payload c
 Typed voucher rows, draft amounts, filter pages, scoped party lists and operational payment accounts. Debounced search now calls a stable loader with explicit filters; no timer was introduced to conceal a diagnostic. Existing date/reference/positive-amount guards, branch filtering, currency conversion and posting endpoint are retained. Optional missing branch metadata cannot be treated as an available branch list.
 
 - Full voucher page/model/test strict lint **0/0**, TypeScript PASS. **2/2 actual voucher DOM tests PASS**: invalid form sends no POST; foreign/inactive accounts are excluded and a converted payment posts operational bank ID32 (not GL72), branch7 and customer17 with the original 20.25/10.125 base/foreign amounts.
+
+## Batch 19 — expense contracts and checked metadata
+
+Typed the expense draft/list/filter/summary and presentation controls. Strengthened the existing metadata validator with real scalar guards for IDs, labels and active flags instead of asserting unknown records into UI types. Valid direct and paginated responses retain their values; malformed objects are visible errors. Debounced loading remains the same 300ms interaction with stable explicit filter dependencies. No posting amount, scope or account selection rule changed.
+
+- Expense page/helper/tests strict lint **0/0**; TypeScript PASS. **9/9 expense tests PASS** plus seven previously passing financial selection regressions. Tests prove the unchanged expense payload and permission-failure mutation block. The lightweight historical test hook adapter now models useCallback and loads the real error helper; no assertion was removed.

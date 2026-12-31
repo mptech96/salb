@@ -9,6 +9,7 @@ const React = require('react');
 const compile = (file) => ts.transpileModule(fs.readFileSync(new URL(file, import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
+const failureModule={exports:{}};new Function("exports","module",compile("../lib/api-failure.ts"))(failureModule.exports,failureModule);
 const metaModule = { exports: {} };
 new Function('exports', 'module', compile('../lib/expense-meta.ts'))(metaModule.exports, metaModule);
 
@@ -36,6 +37,7 @@ function setup({ rejectMeta = false } = {}) {
       if (!(slot in states)) states[slot] = typeof initial === 'function' ? initial() : initial;
       return [states[slot], (value) => { states[slot] = typeof value === 'function' ? value(states[slot]) : value; }];
     },
+    useCallback:callback=>callback,
     useMemo: (callback) => callback(),
     useEffect: (callback) => effects.push(callback),
   };
@@ -43,6 +45,7 @@ function setup({ rejectMeta = false } = {}) {
   new Function('require', 'exports', 'module', compile('../app/expenses/page.tsx'))((name) => {
     if (name === 'react') return hooks;
     if (name === '../api') return { __esModule: true, default: api };
+    if(name==='@/lib/api-failure')return failureModule.exports;
     if (name === '@/lib/expense-meta') return metaModule.exports;
     if (name === 'react/jsx-runtime') return require(name);
     return { __esModule: true, default: () => null };
