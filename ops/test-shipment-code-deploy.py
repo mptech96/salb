@@ -188,7 +188,7 @@ class StoppedRecoveryTests(unittest.TestCase):
         def trust(path,owners):
             if not path.is_file() or path.is_symlink():raise RuntimeError('TEST_TRUST_FAILURE')
         import contextlib
-        stack=contextlib.ExitStack();stack.enter_context(patch.object(d,'APP',d.RECOVERY_APP));stack.enter_context(patch.object(d,'BACK',back));stack.enter_context(patch.object(d,'FRONT',front));stack.enter_context(patch.object(d,'trusted_attempt'));stack.enter_context(patch.object(d,'trusted_file',trust));stack.enter_context(patch.object(Path,'stat',stat))
+        stack=contextlib.ExitStack();stack.enter_context(patch.object(d,'APP',d.RECOVERY_APP));stack.enter_context(patch.object(d,'BACK',back));stack.enter_context(patch.object(d,'FRONT',front));stack.enter_context(patch.object(d,'trusted_attempt'));stack.enter_context(patch.object(d,'trusted_file',trust));stack.enter_context(patch.object(Path,'stat',stat));stack.enter_context(patch.object(d,'restrict_qualified_code',side_effect=lambda row,root,owners: self.assertEqual(d.digest(Path(row['path'])),row['sha256'])));stack.enter_context(patch.object(d,'code_identity',side_effect=lambda info:tuple(getattr(info,key) for key in ('st_dev','st_ino','st_uid','st_gid','st_nlink','st_size','st_mode','st_mtime_ns','st_mtime_ns'))))
         return obj,back,front,previous,stack
 
     def test_classifies_mixed_live_backend_and_keeps_original_evidence(self):
@@ -203,7 +203,7 @@ class StoppedRecoveryTests(unittest.TestCase):
     def test_unknown_live_backend_stops_without_editing_maintenance(self):
         with tempfile.TemporaryDirectory()as temp:
             obj,back,front,previous,stack=self.fixture(temp);marker=back/'storage/framework/down';before=d.digest(marker);(back/d.PATCH[0]).write_text('unknown code')
-            with stack,self.assertRaisesRegex(RuntimeError,'LIVE_BACKEND_UNKNOWN'):obj.admit_stopped()
+            with stack,self.assertRaisesRegex(RuntimeError,'PERMISSION_BATCH_NOT_QUALIFIED'):obj.admit_stopped()
             self.assertEqual(before,d.digest(marker))
 
     def test_rejects_changed_original_source_and_stage(self):
@@ -219,7 +219,7 @@ class StoppedRecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory()as temp:
             obj,back,front,previous,stack=self.fixture(temp)
             (previous/'backend-files'/d.PATCH[0]).write_bytes((obj.recovery/'source/backend'/d.PATCH[0]).read_bytes())
-            with stack,self.assertRaisesRegex(RuntimeError,'NOT_COHERENT'):obj.admit_stopped()
+            with stack,self.assertRaisesRegex(RuntimeError,'PERMISSION_BATCH_NOT_QUALIFIED'):obj.admit_stopped()
 
     def test_frontend_source_check_rejects_changed_file_or_link(self):
         import os
@@ -321,5 +321,90 @@ class StoppedRecoveryTests(unittest.TestCase):
                 data=json.loads(result.stdout);self.assertEqual(data['shipment_binding'],mutation=='correct')
                 if mutation=='seven_parameters':self.assertFalse(data['binding_checks']['shipment_save'])
                 if mutation=='wrong_hash':self.assertFalse(data['binding_checks']['files'])
+
+
+class PermissionRepairTests(unittest.TestCase):
+    def posix_model(self,path,mode=0o664,uid=0,links=1):
+        import contextlib
+        state={'mode':mode,'uid':uid,'gid':33,'links':links,'ctime':10}
+        real_lstat=Path.lstat;real_fstat=d.os.fstat
+        def metadata(info):
+            return types.SimpleNamespace(st_dev=info.st_dev,st_ino=info.st_ino,st_uid=state['uid'],st_gid=state['gid'],st_nlink=state['links'],st_size=info.st_size,st_mode=0o100000|state['mode'],st_mtime_ns=info.st_mtime_ns,st_ctime_ns=state['ctime'])
+        def lstat(file,*args,**kwargs):
+            info=real_lstat(file,*args,**kwargs)
+            return metadata(info) if file==path else info
+        def chmod(fd,value):state['mode']=value;state['ctime']+=1
+        stack=contextlib.ExitStack();stack.enter_context(patch.object(Path,'lstat',lstat));stack.enter_context(patch.object(d.os,'fstat',side_effect=lambda fd:metadata(real_fstat(fd))));change=stack.enter_context(patch.object(d.os,'fchmod',side_effect=chmod,create=True))
+        return state,stack,change
+
+    def test_664_repair_removes_only_write_bits_and_preserves_bytes_owner_and_mtime(self):
+        for mode,expected in ((0o664,0o644),(0o666,0o644),(0o660,0o640),(0o644,0o644)):
+            with tempfile.TemporaryDirectory()as temp:
+                root=Path(temp);file=root/'code.php';file.write_bytes(b'approved synthetic PHP code');before=file.read_bytes();mtime=file.stat().st_mtime_ns
+                state,stack,change=self.posix_model(file,mode)
+                with stack:
+                    row=d.qualified_code_snapshot(file,root,(0,),{d.digest(file)})
+                    self.assertEqual(row['normalized_mode'],expected)
+                    d.restrict_qualified_code(row,root,(0,))
+                    self.assertEqual(state['mode'],expected);self.assertEqual(state['uid'],0);self.assertEqual(state['gid'],33)
+                    self.assertEqual(change.call_count,int(mode!=expected))
+                self.assertEqual(file.read_bytes(),before);self.assertEqual(file.stat().st_mtime_ns,mtime)
+
+    def test_rejects_unknown_owner_links_special_mode_or_hash_without_chmod(self):
+        for mode,uid,links,wronghash in ((0o664,999,1,False),(0o664,0,2,False),(0o775,0,1,False),(0o2664,0,1,False),(0o120777,0,1,False),(0o664,0,1,True)):
+            with tempfile.TemporaryDirectory()as temp:
+                root=Path(temp);file=root/'code.php';file.write_bytes(b'approved');state,stack,change=self.posix_model(file,mode,uid,links)
+                with stack,self.assertRaises(RuntimeError):d.qualified_code_snapshot(file,root,(0,),{'0'*64 if wronghash else d.digest(file)})
+                change.assert_not_called();self.assertEqual(state['mode'],mode)
+
+    def test_rejects_race_after_qualification_before_chmod(self):
+        for attack in ('content','links','owner'):
+            with tempfile.TemporaryDirectory()as temp:
+                root=Path(temp);file=root/'code.php';file.write_bytes(b'approved');state,stack,change=self.posix_model(file)
+                with stack:
+                    row=d.qualified_code_snapshot(file,root,(0,),{d.digest(file)})
+                    if attack=='content':file.write_bytes(b'changed')
+                    elif attack=='links':state['links']=2
+                    else:state['uid']=999
+                    with self.assertRaises(RuntimeError):d.restrict_qualified_code(row,root,(0,))
+                change.assert_not_called()
+
+    def test_original_strict_file_guard_is_unchanged(self):
+        import subprocess
+        repo=Path(d.__file__).resolve().parent.parent
+        original=subprocess.check_output(['git','show',d.RECOVERY_APP+':ops/shipment-code-deploy.py'],cwd=repo,text=True)
+        def guard(source):return ast.dump(next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef) and node.name=='trusted_file'))
+        self.assertEqual(guard(original),guard(Path(d.__file__).read_text()))
+
+    def test_failed_chmod_stops_with_original_bytes_and_mode(self):
+        with tempfile.TemporaryDirectory()as temp:
+            root=Path(temp);file=root/'code.php';file.write_bytes(b'approved');state,stack,change=self.posix_model(file)
+            with stack:
+                row=d.qualified_code_snapshot(file,root,(0,),{d.digest(file)})
+                with patch.object(d.os,'fchmod',side_effect=PermissionError('injected'),create=True),self.assertRaises(PermissionError):d.restrict_qualified_code(row,root,(0,))
+            self.assertEqual(state['mode'],0o664);self.assertEqual(file.read_bytes(),b'approved')
+
+    def test_all_files_are_checked_before_any_permission_or_copy_change(self):
+        fixture=StoppedRecoveryTests()
+        with tempfile.TemporaryDirectory()as temp:
+            obj,back,front,previous,stack=fixture.fixture(temp)
+            (obj.recovery/'source/backend'/d.PATCH[-1]).write_text('unknown late source')
+            with stack,patch.object(d,'restrict_qualified_code')as restrict,patch.object(d,'protected_code_copy')as copy,patch('builtins.print'),self.assertRaisesRegex(RuntimeError,'PERMISSION_BATCH_NOT_QUALIFIED'):obj.admit_stopped()
+            restrict.assert_not_called();copy.assert_not_called()
+            report=d.json.loads((obj.work/'backend-permission-review-private.json').read_text())
+            self.assertEqual(len(report['files'])+len(report['errors']),3*len(d.PATCH));self.assertEqual(report['status'],'BLOCKED');self.assertTrue((back/'storage/framework/down').exists())
+
+    def test_protected_previous_copy_supports_rollback_without_mutating_original_evidence(self):
+        fixture=StoppedRecoveryTests()
+        with tempfile.TemporaryDirectory()as temp:
+            obj,back,front,previous,stack=fixture.fixture(temp)
+            before={str(file):d.digest(file) for file in obj.recovery.rglob('*') if file.is_file()};saved_before={str(file):d.digest(file) for file in previous.rglob('*') if file.is_file()}
+            obj.previous=obj.work/'new-previous';obj.api_gid=0
+            with stack,patch('builtins.print'),patch.object(d.os,'chown',create=True):
+                obj.admit_stopped();self.assertTrue(obj.rollback_source.is_relative_to(obj.work));obj.old_hashes=obj.backend_hashes(back)
+                obj.patch(restore=True)
+                self.assertEqual(obj.backend_hashes(back),obj.rollback_hashes)
+            self.assertEqual(before,{str(file):d.digest(file) for file in obj.recovery.rglob('*') if file.is_file()})
+            self.assertEqual(saved_before,{str(file):d.digest(file) for file in previous.rglob('*') if file.is_file()});self.assertTrue((back/'storage/framework/down').exists())
 
 if __name__=='__main__':unittest.main(verbosity=2)

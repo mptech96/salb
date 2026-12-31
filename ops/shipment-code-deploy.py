@@ -46,6 +46,58 @@ def trusted_file(path, owners):
     require(not info.st_mode & 0o022, 'WRITABLE_FILE:' + path.name)
 
 
+def code_identity(info):
+    return tuple(getattr(info,key) for key in ('st_dev','st_ino','st_uid','st_gid','st_nlink','st_size','st_mode','st_mtime_ns','st_ctime_ns'))
+
+
+def qualified_code_snapshot(path, root, owners, hashes, missing=False):
+    """Inspect only allowlisted PHP code; no permission or content changes."""
+    no_symlink_chain(path,root)
+    if not path.exists() and not path.is_symlink():
+        require(missing,'BACKEND_FILE_MISSING:'+str(path))
+        return {'path':str(path),'exists':False,'sha256':None}
+    before=path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_uid in owners,'BACKEND_FILE_IDENTITY_REQUIRED:'+str(path))
+    mode=stat.S_IMODE(before.st_mode);normalized=mode&~0o022
+    require(normalized in (0o400,0o440,0o444,0o600,0o640,0o644),'BACKEND_FILE_MODE_NOT_REPAIRABLE:'+str(path))
+    require(before.st_size<=4*1024*1024,'BACKEND_CODE_SIZE_REQUIRED:'+str(path))
+    fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_NONBLOCK',0))
+    with os.fdopen(fd,'rb')as file:
+        opened=os.fstat(file.fileno());require(code_identity(opened)==code_identity(before),'BACKEND_FILE_CHANGED_DURING_INSPECTION:'+str(path))
+        sha=hashlib.sha256(file.read()).hexdigest()
+        require(code_identity(os.fstat(file.fileno()))==code_identity(before) and code_identity(path.lstat())==code_identity(before),'BACKEND_FILE_CHANGED_DURING_INSPECTION:'+str(path))
+    require(sha in hashes,'BACKEND_FILE_HASH_NOT_APPROVED:'+str(path))
+    return {'path':str(path),'exists':True,'sha256':sha,'uid':before.st_uid,'gid':before.st_gid,'mode':mode,'normalized_mode':normalized,'links':before.st_nlink,'identity':list(code_identity(before))}
+
+
+def restrict_qualified_code(row, root, owners):
+    """Remove only group/other write bits through a checked descriptor; never chown."""
+    path=Path(row['path']);no_symlink_chain(path,root)
+    fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_NONBLOCK',0))
+    with os.fdopen(fd,'rb')as file:
+        before=os.fstat(file.fileno())
+        require(list(code_identity(before))==row['identity'] and code_identity(path.lstat())==code_identity(before),'BACKEND_FILE_CHANGED_BEFORE_PERMISSION_REPAIR:'+str(path))
+        require(hashlib.sha256(file.read()).hexdigest()==row['sha256'],'BACKEND_CODE_CHANGED_BEFORE_PERMISSION_REPAIR:'+str(path))
+        require(row['normalized_mode']==stat.S_IMODE(before.st_mode)&~0o022,'BACKEND_PERMISSION_PLAN_INVALID')
+        if row['mode']!=row['normalized_mode']:os.fchmod(file.fileno(),row['normalized_mode'])
+        after=os.fstat(file.fileno());file.seek(0)
+        require(stat.S_IMODE(after.st_mode)==row['normalized_mode'] and after.st_uid==before.st_uid and after.st_gid==before.st_gid and after.st_nlink==1 and after.st_mtime_ns==before.st_mtime_ns and code_identity(path.lstat())==code_identity(after) and hashlib.sha256(file.read()).hexdigest()==row['sha256'],'BACKEND_PERMISSION_REPAIR_VERIFICATION_FAILED:'+str(path))
+    trusted_file(path,owners)  # The original guard is still mandatory.
+
+
+def protected_code_copy(row, root, dest):
+    path=Path(row['path']);no_symlink_chain(path,root)
+    require(list(code_identity(path.lstat()))==row['identity'],'BACKEND_EVIDENCE_CHANGED_BEFORE_COPY:'+str(path))
+    data=path.read_bytes()
+    require(hashlib.sha256(data).hexdigest()==row['sha256'] and list(code_identity(path.lstat()))==row['identity'],'BACKEND_EVIDENCE_CHANGED_BEFORE_COPY:'+str(path))
+    dest.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with dest.open('xb')as file:
+        file.write(data);file.flush();os.fsync(file.fileno())
+    os.chmod(dest,0o600)
+    trusted_file(dest,(0,))
+    require(digest(dest)==row['sha256'] and list(code_identity(path.lstat()))==row['identity'],'BACKEND_EVIDENCE_COPY_FAILED:'+str(path))
+
+
 def safe_env(path, uid):
     """Only revoke excess write/read access on a proven owned regular environment file."""
     info = path.lstat()
@@ -381,26 +433,28 @@ class Deploy:
             trusted_file(old/file,(0,));constant='PHP_CHECK' if file=='check.php' else 'PHP_RUNTIME'
             tree=__import__('ast').parse(original.decode());value=next(node.value.value for node in tree.body if isinstance(node,__import__('ast').Assign) and any(isinstance(t,__import__('ast').Name) and t.id==constant for t in node.targets))
             require((old/file).read_text()==value,'STOPPED_ORIGINAL_TOOL_EVIDENCE_MISMATCH')
-        fallback={};base={};target={};states={}
+        oldenv=old/'source/backend/.env';trusted_file(oldenv,(0,));trusted_file(BACK/'.env',(0,self.api_uid))
+        require(digest(oldenv)==digest(BACK/'.env'),'STOPPED_BACKEND_ENV_CHANGED')
+        base={};target={}
         for name in PATCH:
             app_bytes=self.git_content(APP,'backend/'+name);base_bytes=self.git_content(BASE,'backend/'+name)
             require(app_bytes is not None,'PINNED_BACKEND_SOURCE_REQUIRED')
             target[name]=hashlib.sha256(app_bytes).hexdigest();base[name]=hashlib.sha256(base_bytes).hexdigest() if base_bytes is not None else None
-            src=old/'source/backend'/name;no_symlink_chain(src,old);trusted_file(src,(0,));require(digest(src)==target[name],'STOPPED_SOURCE_CHANGED')
-            saved=previous/'backend-files'/name;no_symlink_chain(saved,previous)
-            if saved.exists() or saved.is_symlink():trusted_file(saved,(0,self.api_uid));fallback[name]=digest(saved)
+        protected_source,protected_previous=self.qualify_stopped_backend(old,previous,target,base)
+        fallback={};states={}
+        for name in PATCH:
+            src=protected_source/name;trusted_file(src,(0,));require(digest(src)==target[name],'STOPPED_SOURCE_CHANGED')
+            saved=protected_previous/name
+            if saved.exists():trusted_file(saved,(0,));fallback[name]=digest(saved)
             else:fallback[name]=None
-            require(fallback[name] in (base[name],target[name]),'STOPPED_PREVIOUS_BACKEND_CHANGED:'+name)
-            live=BACK/name;no_symlink_chain(live,BACK)
-            if live.exists() or live.is_symlink():trusted_file(live,(0,self.api_uid));actual=digest(live)
+            live=BACK/name
+            if live.exists():trusted_file(live,(0,self.api_uid));actual=digest(live)
             else:actual=None
             require(actual in (base[name],target[name],fallback[name]),'STOPPED_LIVE_BACKEND_UNKNOWN:'+name)
             states[name]='TARGET' if actual==target[name] else 'PREVIOUS'
         require(fallback==base or fallback==target,'STOPPED_PREVIOUS_BACKEND_NOT_COHERENT')
-        self.rollback_source=previous/'backend-files';self.rollback_hashes=fallback
+        self.rollback_source=protected_previous;self.rollback_hashes=fallback
         self.recovery_previous=previous;self.fallback_commit=BASE if fallback==base else APP
-        oldenv=old/'source/backend/.env';trusted_file(oldenv,(0,));trusted_file(BACK/'.env',(0,self.api_uid))
-        require(digest(oldenv)==digest(BACK/'.env'),'STOPPED_BACKEND_ENV_CHANGED')
         evidence={'application':APP,'backend_files':states,'original_stage_sha256':digest(old/'stage.json'),'maintenance_sha256':self.maintenance_hash,'previous_backend_commit':self.fallback_commit}
         log=old/'operations-private.log'
         if log.is_file():
@@ -410,6 +464,48 @@ class Deploy:
             evidence['historical_fpm_binding_failure_seen']=b'FPM_SHIPMENT_BINDING_REQUIRED' in tail
         self.work.joinpath('stopped-state-private.json').write_text(json.dumps(evidence,indent=2)+'\n')
         print('stopped_backend_target_files='+str(list(states.values()).count('TARGET'))+' stopped_backend_previous_files='+str(list(states.values()).count('PREVIOUS')),flush=True)
+
+    def qualify_stopped_backend(self, old, previous, target, base):
+        rows=[];errors=[]
+        roots={'source':old,'previous':previous,'live':BACK}
+        for name in PATCH:
+            specs=[('source',old/'source/backend'/name,(0,),{target[name]},False),('previous',previous/'backend-files'/name,(0,self.api_uid),{base[name],target[name]},base[name] is None),('live',BACK/name,(0,self.api_uid),{base[name],target[name]},base[name] is None)]
+            for role,path,owners,hashes,missing in specs:
+                try:
+                    row=qualified_code_snapshot(path,roots[role],owners,hashes,missing)
+                    row.update({'role':role,'name':name,'content_version':'ABSENT' if not row['exists'] else 'TARGET' if row['sha256']==target[name] else 'PREVIOUS'});rows.append(row)
+                except (OSError,RuntimeError)as error:
+                    errors.append({'path':str(path),'role':role,'reason':str(error) if isinstance(error,RuntimeError) else type(error).__name__})
+        fallback={row['name']:row['sha256'] for row in rows if row['role']=='previous'}
+        if len(fallback)==len(PATCH) and fallback not in (base,target):errors.append({'reason':'STOPPED_PREVIOUS_BACKEND_NOT_COHERENT'})
+        report={'application':APP,'status':'BLOCKED' if errors else 'QUALIFIED','files':rows,'errors':errors,'original_artifacts_changed':False}
+        plan=self.work/'backend-permission-review-private.json';plan.write_text(json.dumps(report,indent=2)+'\n')
+        for row in rows:
+            if row['exists'] and row['mode']&0o022:
+                print('backend_permission_candidate='+json.dumps({**{key:row[key] for key in ('path','role','uid','gid','links','sha256','content_version')},'mode':oct(row['mode'])})+' action='+('REMOVE_WRITE_BITS' if row['role']=='live' else 'PROTECTED_COPY'),flush=True)
+        if errors:
+            print('backend_permission_errors='+json.dumps(errors),flush=True)
+            raise RuntimeError('STOPPED_BACKEND_PERMISSION_BATCH_NOT_QUALIFIED')
+        self.own_maintenance()
+        # Recheck the entire set before the first chmod or protected copy.
+        for row in rows:
+            file=Path(row['path']);no_symlink_chain(file,roots[row['role']])
+            if row['exists']:require(list(code_identity(file.lstat()))==row['identity'] and digest(file)==row['sha256'],'BACKEND_PERMISSION_BATCH_CHANGED:'+str(file))
+            else:require(not file.exists() and not file.is_symlink(),'BACKEND_ABSENT_PATH_CHANGED:'+str(file))
+        source=self.work/'qualified-backend/source';saved=self.work/'qualified-backend/previous'
+        source.mkdir(parents=True,mode=0o700);saved.mkdir(mode=0o700)
+        repaired=0
+        for row in rows:
+            if not row['exists']:continue
+            if row['role']=='live':
+                if row['mode']&0o022:
+                    restrict_qualified_code(row,BACK,(0,self.api_uid));repaired+=1
+                else:trusted_file(Path(row['path']),(0,self.api_uid))
+            else:protected_code_copy(row,roots[row['role']],(source if row['role']=='source' else saved)/row['name'])
+        report.update({'status':'VERIFIED','live_permissions_restricted':repaired,'original_artifacts_changed':False})
+        plan.write_text(json.dumps(report,indent=2)+'\n')
+        print('backend_permission_batch=PASS checked='+str(len(rows))+' live_restricted='+str(repaired)+' original_artifacts=PRESERVED',flush=True)
+        return source,saved
 
     def prepare_stopped(self):
         self.own_maintenance()
