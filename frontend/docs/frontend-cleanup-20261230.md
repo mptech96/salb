@@ -149,3 +149,9 @@ Moved prop-derived reset transitions in depreciation/disposal/maintenance/sale/t
 Separated initial request subscriptions from user-triggered loading/error reset in platform dashboard, companies, plans, payments and subscriptions. Existing Promise.all groups, response checks, summary defaults, notification messages and action callbacks are retained. No plan/subscription writes or permission decisions changed.
 
 - Entire system-center strict lint **0/0**; TypeScript PASS. **5/5 actual page DOM tests PASS**, asserting exact existing GET endpoint lists and forbidding all mutation methods during loading.
+
+## Batch 22 — financial setup metadata and drafts
+
+Typed company financial settings, currencies, FX pagination, tax editors and hierarchical cost centers from the existing controller. Removed the unused alternate FX-row expression; the actual renderer still consumes the controller's array. Tax GL references remain explicit string inputs converted by the same save payload. Stable cancellable initial loading preserves manual exchange search/pagination and company-wide role rules.
+
+- Whole setup page/model strict lint **0/0**; TypeScript PASS. **10/10 focused tests PASS**, including saved/raw GL identity for tax editing, operational-account identity elsewhere and failed/malformed remote selector responses.
