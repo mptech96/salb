@@ -19,6 +19,10 @@
     "lib/invoice-uom.ts": "6e50245fbc29ffd23bf874daf5511276aa7c54f773e8444eb96d167f8298fbb6",
     "lib/opening-uom.ts": "1672f8b07897ce36935d50bcee0c8a2b92f21bcf2b081ff882819d69b67d0ec2",
     "lib/shipment-uom.ts": "40c04a70e93730a8b94d4a3128f906ebc590d41a4040c97a3dea5728f507e1c8",
-    "lib/shipment-print.ts": "943854b54a0ea7238fa881cb8e6ca2c5f860610b7e8ff008552a52ae98d146a4"
+    "lib/shipment-print.ts": "943854b54a0ea7238fa881cb8e6ca2c5f860610b7e8ff008552a52ae98d146a4",
+    "lib/print-branding.ts": "390931dae6b50949cda2c6a26656b10dea6d3fa4f9d0df48167cbfbe207e04eb",
+    "components/reports/PrintFooter.tsx": "8002c775f73c8619d942d1d16f423927ab7274b79a602ba30f7acd2c5009857d",
+    "components/print/PrintApprovalBoxes.tsx": "a9b6c6bae850421643a875f90b9ebed20a3238c2bdea14569c834cb272284e99",
+    "components/print/PrintWatermark.tsx": "698563a2a28ca8c5bf9597b8d8cc3bbeac325eb2559808ef7ad325b4a76dab72"
   }
 }

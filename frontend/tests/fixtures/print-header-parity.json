@@ -1,0 +1,80 @@
+{
+  "baseline": "9a2f691d9d2b5941be36345326d69b48ba8cd89e",
+  "cases": [
+    {
+      "props": {
+        "title": "Local report"
+      },
+      "sha256": "ab2c4bc3abde411c8455b6c3b0ef7917a0b734388d3131bd94d5542dbcbfbad5"
+    },
+    {
+      "props": {
+        "title": "Local report",
+        "profile": null
+      },
+      "sha256": "ab2c4bc3abde411c8455b6c3b0ef7917a0b734388d3131bd94d5542dbcbfbad5"
+    },
+    {
+      "props": {
+        "title": "Local report",
+        "family": "report",
+        "profile": {
+          "print_company_name": "شركة محلية",
+          "print_header_texts": {
+            "ar": "رأس محلي"
+          },
+          "default_language": null,
+          "phone": "000",
+          "branch_name": "فرع محلي"
+        }
+      },
+      "sha256": "0deaa331e5fdf6f3e1efb6e21c3f4a9fc34c9afe920c7afa2524c3dfc742719b"
+    },
+    {
+      "props": {
+        "title": "Invoice",
+        "family": "invoice",
+        "profile": {
+          "print_locale": "en",
+          "print_company_name": "Local company",
+          "print_header_texts": {
+            "en": "Local header"
+          },
+          "tax_number": "TEST",
+          "print_options": {
+            "orientation": "landscape",
+            "margin_mm": 12,
+            "templates": {
+              "invoice": {
+                "selected": "COMPACT"
+              }
+            }
+          }
+        }
+      },
+      "sha256": "bd313c4e3508a52129aa574ebf5fb9e738a692762c08ea6eff197a5d8c64ee8a"
+    },
+    {
+      "props": {
+        "title": "Road",
+        "family": "road",
+        "profile": {
+          "company_name": "Local",
+          "print_locale": "ur",
+          "print_options": {
+            "watermark": {
+              "enabled": true,
+              "mode": "TEXT",
+              "text": "LOCAL"
+            },
+            "visibility": {
+              "signature": true
+            }
+          },
+          "has_signature": true
+        }
+      },
+      "sha256": "d42384352082a2a0ca1ff749ac2ef7711a42d855bc3e679625e49f8e35fea544"
+    }
+  ]
+}

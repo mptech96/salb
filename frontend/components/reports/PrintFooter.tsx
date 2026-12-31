@@ -2,9 +2,9 @@
 
 import BrandingAssetImage from "@/components/print/BrandingAssetImage";
 import PrintApprovalBoxes from "@/components/print/PrintApprovalBoxes";
-import { localizedPrintText, localeDirection, resolvePrintLocale, resolvePrintOptions, printVisible, type PrintFamily } from "@/lib/print-branding";
+import { localizedPrintText, localeDirection, resolvePrintLocale, resolvePrintOptions, printVisible, type PrintFamily, type PrintProfile } from "@/lib/print-branding";
 
-export default function PrintFooter({ profile, kind="report", family }: { profile?: any; kind?: "report" | "invoice"; family?: PrintFamily }) {
+export default function PrintFooter({ profile, kind="report", family }: { profile?: PrintProfile|null; kind?: "report" | "invoice"; family?: PrintFamily }) {
   const locale = resolvePrintLocale(profile?.print_locale || profile?.default_language);
   const options = resolvePrintOptions(profile?.print_options, profile?.print_family || family || (kind === "invoice" ? "invoice" : "report"));
   const localized = localizedPrintText(profile?.print_footer_texts, locale);

@@ -67,3 +67,10 @@ Typed worker fields (including nullable legacy columns), loans, attendance, comm
 
 - Worker page/model/harness strict ESLint: **0/0** (previously 52/1). TypeScript: PASS.
 - **34/34 focused tests PASS**, combining 31 locked validation/success snapshots with actual worker form read/update/required-name/API-rejection DOM tests. Error-boundary tests additionally passed. The original object remains available to diagnostics/rethrow; no payroll posting rule or tenant scope was changed.
+
+## Batch 9 — print-profile read contracts
+
+Typed the shared report header/footer, watermark and approval-box profile fields. Existing JSON option/locale/translation resolvers remain authoritative; nullable profile inputs are explicit. The header's already-guarded localized-text read is additionally null-safe for TypeScript. No print layout class, amount, language fallback or asset request changed in this batch.
+
+- Strict lint on all changed print modules/test helpers: **0/0**. TypeScript: PASS.
+- **30/30 focused tests PASS**: 23 whole-module published-runtime checks, five published HTML render snapshots (absent/null/localized/invoice/road profiles), and two shipment print cases. The standalone renderer models Next styled-jsx attributes; it does not claim a production browser image-download test. Asset/lifecycle warnings elsewhere remain pending.

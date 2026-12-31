@@ -1,9 +1,9 @@
 "use client";
 
 import BrandingAssetImage from "@/components/print/BrandingAssetImage";
-import { printVisible, resolvePrintOptions, type PrintFamily } from "@/lib/print-branding";
+import { printVisible, resolvePrintOptions, type PrintFamily, type PrintProfile } from "@/lib/print-branding";
 
-export default function PrintApprovalBoxes({ profile, family }: { profile?: any; family: PrintFamily }) {
+export default function PrintApprovalBoxes({ profile, family }: { profile?: PrintProfile|null; family: PrintFamily }) {
   const options = resolvePrintOptions(profile?.print_options, family);
   const signature = printVisible(options, "signature") && Boolean(profile?.signature_url || profile?.signature_path || profile?.has_signature);
   const stamp = printVisible(options, "stamp") && Boolean(profile?.stamp_url || profile?.stamp_path || profile?.has_stamp);

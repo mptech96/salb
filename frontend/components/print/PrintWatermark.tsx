@@ -1,9 +1,9 @@
 "use client";
 
 import BrandingAssetImage from "@/components/print/BrandingAssetImage";
-import { resolvePrintOptions, type PrintFamily } from "@/lib/print-branding";
+import { resolvePrintOptions, type PrintFamily, type PrintProfile } from "@/lib/print-branding";
 
-export default function PrintWatermark({ profile, family = "report" }: { profile?: any; family?: PrintFamily }) {
+export default function PrintWatermark({ profile, family = "report" }: { profile?: PrintProfile|null; family?: PrintFamily }) {
   const options = resolvePrintOptions(profile?.print_options, family);
   const mark = options.watermark;
   if (!mark?.enabled || options.visibility?.watermark === false) return null;

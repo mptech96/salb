@@ -1,10 +1,10 @@
 "use client";
 import BrandingAssetImage from "@/components/print/BrandingAssetImage";
 import PrintWatermark from "@/components/print/PrintWatermark";
-import { localizedPrintText, localeDirection, resolvePrintLocale, resolvePrintOptions, printVisible, type PrintFamily } from "@/lib/print-branding";
+import { localizedPrintText, localeDirection, resolvePrintLocale, resolvePrintOptions, printVisible, type PrintFamily, type PrintProfile } from "@/lib/print-branding";
 
 type Props = {
-  profile?: any;
+  profile?: PrintProfile|null;
   title: string;
   filters?: { from_date?: string; to_date?: string };
   family?: PrintFamily;
@@ -42,7 +42,7 @@ export default function PrintHeader({ profile, title, filters, family="report", 
               ].filter(Boolean).join(" • ")}
             </div>
             {fieldVisible("address") && (profile?.address || profile?.print_address) ? <div className="text-xs text-slate-500">{profile.address || profile.print_address}</div> : null}</>}
-            {localizedPrintText(profile?.print_header_texts, locale) ? <div className="mt-2 whitespace-pre-line text-xs">{localizedPrintText(profile.print_header_texts, locale)}</div> : null}
+            {localizedPrintText(profile?.print_header_texts, locale) ? <div className="mt-2 whitespace-pre-line text-xs">{localizedPrintText(profile?.print_header_texts, locale)}</div> : null}
           </div>
         </div>
         <div className="text-left text-xs text-slate-500">
