@@ -81,3 +81,10 @@ Typed generation/payment confirmation state, active operational-account metadata
 
 - Whole payroll page strict ESLint: **0/0** (previously 31/1). TypeScript: PASS.
 - **57/57 focused tests PASS**: 51 published validation/success snapshots plus worker/payroll DOM flows. Payroll tests prove read-only inspection, explicit approval confirmation, and bank payment using operational account ID 32 (not GL ID 72 or an inactive/foreign-branch default). All API mutations in these tests are in-memory fixtures.
+
+## Batch 11 — salary-slip route isolation
+
+Typed read-only salary/print contracts. Resource-keyed state and abort handling prevent a previous employee response or cached render from appearing after route changes; monetary formatting and endpoint payloads are unchanged. Standalone test rendering models Next styled-jsx markers without filtering arbitrary attributes.
+
+- Salary-slip and test helpers strict lint: **0/0**. TypeScript: PASS.
+- **13/13 focused tests PASS**, including the first committed frame on employee change, delayed-response isolation, payroll approval/payment, published print-header output and framework adapter assertions. No production/API writes occurred.

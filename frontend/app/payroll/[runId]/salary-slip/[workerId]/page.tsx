@@ -1,4 +1,8 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
+import type {PrintProfile} from "@/lib/print-branding";
+import type {UiNumber} from "@/lib/shipment-page-types";
+import type {ReactNode} from "react";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -8,8 +12,8 @@ import PrintFooter from "@/components/reports/PrintFooter";
 import { printWhenReady } from "@/lib/print-branding";
 
 type SalarySlipData = {
-  company?: any;
-  salary?: any;
+  company?:PrintProfile&{name?:string|null};
+  salary?:{worker_name:string;employee_no?:string|null;job_title?:string|null;department?:string|null;national_id?:string|null;iqama_number?:string|null;phone?:string|null;bank_name?:string|null;iban?:string|null;branch_name?:string|null;run_number?:string|null;salary_month:string;run_status:string|null;payment_status:string|null;payment_method:string|null;run_journal_entry_id?:number|null;basic_amount?:UiNumber;overtime_amount?:UiNumber;allowance_amount?:UiNumber;bonus_amount?:UiNumber;commission_amount?:UiNumber;loan_deduction?:UiNumber;other_deduction?:UiNumber};
   summary?: {
     total_additions: number;
     total_deductions: number;
@@ -18,54 +22,26 @@ type SalarySlipData = {
 };
 
 export default function SalarySlipPage() {
-  const params = useParams();
+  const params = useParams<{runId:string;workerId:string}>();
 
   const runId = params?.runId;
   const workerId = params?.workerId;
 
-  const [data, setData] = useState<SalarySlipData | null>(null);
-  const [printProfile, setPrintProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!runId || !workerId) return;
-
-    loadSalarySlip();
-  }, [runId, workerId]);
-
-  async function loadSalarySlip() {
-    setLoading(true);
-    setError("");
-
-    try {
-      const [res, settings] = await Promise.all([
-        api.get(`/payroll/${runId}/salary-slip/${workerId}`),
-        api.get("/company-settings").catch(() => null),
-      ]);
-
-      setData(res?.data?.data || null);
-      const company = res?.data?.data?.company || {};
-      const saved = settings?.data?.data || {};
-      setPrintProfile({
-        ...company,
-        ...saved,
-        company_name: saved.print_company_name || company.company_name || company.name,
-        phone: saved.print_phone || company.phone,
-        email: saved.print_email || company.email,
-        address: saved.print_address || company.address,
-        city: saved.print_city || company.city,
-        branch_name: res?.data?.data?.salary?.branch_name,
-      });
-    } catch (e: any) {
-      setError(
-        e?.response?.data?.message ||
-          "تعذر تحميل كشف الراتب."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  const key=`${runId}:${workerId}`;
+  const [result,setResult]=useState<{key:string;data:SalarySlipData|null;profile:PrintProfile|null;error:string}|null>(null);
+  const current=result?.key===key?result:null;
+  const data=current?.data||null,printProfile=current?.profile||null,error=current?.error||"",loading=current===null;
+  useEffect(()=>{
+    if(!runId||!workerId)return;
+    const controller=new AbortController();
+    void Promise.all([api.get<{data?:SalarySlipData}>(`/payroll/${runId}/salary-slip/${workerId}`,{signal:controller.signal}),api.get<{data?:PrintProfile}>("/company-settings",{signal:controller.signal}).catch(()=>null)]).then(([res,settings])=>{
+      if(controller.signal.aborted)return;
+      const value=res?.data?.data||null,company=value?.company||{},saved=settings?.data?.data||{};
+      const profile={...company,...saved,company_name:saved.print_company_name||company.company_name||company.name,phone:saved.print_phone||company.phone,email:saved.print_email||company.email,address:saved.print_address||company.address,city:saved.print_city||company.city,branch_name:value?.salary?.branch_name};
+      setResult({key,data:value,profile,error:""});
+    }).catch((error:unknown)=>{if(!controller.signal.aborted)setResult({key,data:null,profile:null,error:apiFailure(error).response?.data?.message||"تعذر تحميل كشف الراتب."})});
+    return()=>controller.abort();
+  },[runId,workerId,key]);
 
   if (loading) {
     return (
@@ -111,7 +87,6 @@ export default function SalarySlipPage() {
   }
 
   const salary = data.salary;
-  const company = data.company || {};
   const summary = data.summary || {
     total_additions: 0,
     total_deductions: 0,
@@ -354,7 +329,7 @@ function InfoCard({
   items,
 }: {
   title: string;
-  items: Array<[string, any]>;
+  items: Array<[string, ReactNode]>;
 }) {
   return (
     <div className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
@@ -388,7 +363,7 @@ function SummaryCard({
   className = "text-[#0B2A4A]",
 }: {
   title: string;
-  value: any;
+  value: UiNumber|undefined;
   className?: string;
 }) {
   return (
@@ -410,8 +385,8 @@ function SalaryRow({
   deduction = 0,
 }: {
   title: string;
-  earning?: any;
-  deduction?: any;
+  earning?: UiNumber;
+  deduction?: UiNumber;
 }) {
   return (
     <tr className="border-t hover:bg-slate-50">
@@ -452,19 +427,19 @@ function StatusCard({
   );
 }
 
-function money(value: any): string {
+function money(value: unknown): string {
   return number(value).toLocaleString("ar-SA", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 }
 
-function number(value: any): number {
+function number(value: unknown): number {
   const parsed = Number(value || 0);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function formatMonth(value: any): string {
+function formatMonth(value: unknown): string {
   if (!value) return "-";
 
   const month = String(value).slice(0, 7);
@@ -480,30 +455,30 @@ function formatMonth(value: any): string {
   });
 }
 
-function translateRunStatus(value: string): string {
+function translateRunStatus(value: string|null|undefined): string {
   const map: Record<string, string> = {
     DRAFT: "مسودة",
     APPROVED: "معتمد",
     PAID: "مدفوع",
   };
 
-  return map[value] || value || "-";
+  return map[value||""] || value || "-";
 }
 
-function translatePaymentStatus(value: string): string {
+function translatePaymentStatus(value: string|null|undefined): string {
   const map: Record<string, string> = {
     UNPAID: "غير مدفوع",
     PAID: "مدفوع",
   };
 
-  return map[value] || value || "-";
+  return map[value||""] || value || "-";
 }
 
-function translatePaymentMethod(value: string): string {
+function translatePaymentMethod(value: string|null|undefined): string {
   const map: Record<string, string> = {
     CASH: "نقدًا",
     BANK: "تحويل بنكي",
   };
 
-  return map[value] || value || "-";
+  return map[value||""] || value || "-";
 }
