@@ -59,6 +59,12 @@
       "normalizeMonth": "e1ea5ff79a7b89036f09e272aa8584872601d57df3b395f2ef8ad16c3cc24d78",
       "formatMonth": "cb42ec7d85e48c9b23baed130648a82e83e32a29a4f02b6270d9e8a5a63dfbf7",
       "getCompanyId": "204da121c3c6eb08ef194a6f95f575783c14cb5b5a4adf12685ab85f6a6e159f"
+    },
+    "app/opening-balances/page.tsx": {
+      "txt": "f96d594965162bcef8dcb748f45a4feb1b89ae13e897a408ebd2e79e1d112444",
+      "rateText": "cc0aa1d816daaecc87cf42a1693e8e0f74a72157ab59b46fe148780358e93bfb",
+      "cleanAccount": "98ce7f707aaaf0db52a4f7bfe358d352c6d414e1d53d455db2533e0549c26c2d",
+      "cleanAsset": "20cafbb763abb70ae259f74009676ddc7a3ccd1adeb8f39cb548ca65e253a217"
     }
   }
 }

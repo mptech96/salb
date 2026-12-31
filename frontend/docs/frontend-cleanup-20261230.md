@@ -161,3 +161,9 @@ Typed company financial settings, currencies, FX pagination, tax editors and hie
 Typed commercial documents, editors, lines and metadata. Reused the existing support-action capability checks unchanged. Dynamic party/date/line keys are modeled explicitly; a readonly literal tuple describes the actual six editable cells. Null text/control values display as empty while state/payload remains intact. Initial list loading is cancellable and does not fetch on filter edits until the existing action requests it.
 
 - Shared commercial page/model strict lint **0/0**; TypeScript PASS. Commercial BASE/legacy payload, exact support WRITE/action capability and captured-unit render regressions PASS within the 63-test related run below. No invoice conversion/posting permission changed.
+
+## Batch 24 — opening-balance editor and lookup contracts
+
+Typed opening batch/meta/read detail and separate account/inventory/asset editors. Replaced unconstrained Function setters with generic Dispatch/SetStateAction and key/value pairs. Lookup fields and option cells now have scalar contracts. Removed only an unused legacy inventory conversion function; active openingInventoryPayload remains authoritative. Stable initial loading retains explicit batch-search pagination.
+
+- Whole opening page/model/lookup strict lint **0/0**; TypeScript PASS. **63/63 related tests PASS**, including 55 published handler snapshots, unchanged account/asset cleaning and FX formatting, exact BASE opening and legacy kilograms, commercial/support and stored-unit read tests. No historical Backfill or production financial tests were run.
