@@ -108,7 +108,7 @@ export default function VouchersPage() {
           md.currencies?.[0]?.currency_code ||
           "",
       }));
-    } catch (e: any) {
+    } catch (e: unknown) {
       message("error", "تعذر تحميل السندات", apiMsg(e));
     } finally {
       setLoading(false);
@@ -222,7 +222,7 @@ export default function VouchersPage() {
       );
       setShow(false);
       await load();
-    } catch (e: any) {
+    } catch (e: unknown) {
       message("error", "تعذر حفظ السند", apiMsg(e));
     } finally {
       setSaving(false);

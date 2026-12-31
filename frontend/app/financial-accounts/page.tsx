@@ -115,7 +115,7 @@ export default function FinancialAccountsPage() {
             md.currencies[0]?.currency_code ||
             "",
         }));
-    } catch (e: any) {
+    } catch (e: unknown) {
       notify("error", "تعذر تحميل الخزائن والبنوك", message(e));
     } finally {
       setLoading(false);
@@ -191,7 +191,7 @@ export default function FinancialAccountsPage() {
         "تم الحفظ",
         res.data?.message || "تم حفظ الحساب المالي.",
       );
-    } catch (e: any) {
+    } catch (e: unknown) {
       notify("error", "تعذر الحفظ", message(e));
     } finally {
       setSaving(false);
@@ -213,7 +213,7 @@ export default function FinancialAccountsPage() {
           setDialog(closed);
           await load();
           notify("success", "تم التنفيذ", res.data?.message || "تم التنفيذ.");
-        } catch (e: any) {
+        } catch (e: unknown) {
           notify("error", "تعذر التنفيذ", message(e));
         } finally {
           setDialogLoading(false);
@@ -230,7 +230,7 @@ export default function FinancialAccountsPage() {
       setLedgerRows(res.data?.data?.data || []);
       setLedgerMeta(res.data?.data || {});
       setLedgerSummary(res.data?.summary || {});
-    } catch (e: any) {
+    } catch (e: unknown) {
       notify("error", "تعذر تحميل الحركة", message(e));
     }
   };

@@ -1,4 +1,6 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
+
 
 import { useEffect, useMemo, useState } from "react";
 import api from "../api";
@@ -41,11 +43,11 @@ export default function AccountsPage() {
     try {
       const res = await api.get("/accounts/tree");
       setAccounts(res.data.data || []);
-    } catch (e: any) {
+    } catch (e: unknown) {const caughtApiError0=apiFailure(e);
       setMsg({
         type: "error",
         title: "تعذر تحميل الحسابات",
-        text: e?.response?.data?.message || "حدث خطأ أثناء تحميل شجرة الحسابات.",
+        text: caughtApiError0?.response?.data?.message || "حدث خطأ أثناء تحميل شجرة الحسابات.",
       });
     }
   }
@@ -66,11 +68,11 @@ export default function AccountsPage() {
       setShowForm(false);
       setForm(emptyForm);
       loadAccounts();
-    } catch (e: any) {
+    } catch (e: unknown) {const caughtApiError1=apiFailure(e);
       setMsg({
         type: "error",
         title: "فشل إنشاء الحساب",
-        text: e?.response?.data?.message || "حدث خطأ أثناء حفظ الحساب.",
+        text: caughtApiError1?.response?.data?.message || "حدث خطأ أثناء حفظ الحساب.",
       });
     }
   }

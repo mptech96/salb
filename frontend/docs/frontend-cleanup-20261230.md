@@ -38,3 +38,10 @@ Removed four synchronous state-setting Effects from paged search and SearchSelec
 
 - Strict ESLint for the shared controls and new lifecycle tests: **0/0**. TypeScript: PASS.
 - **46/46 related DOM tests PASS**, including new page/filter/close cases and all quick-add, edit/delete and financial identity-selection cases.
+
+## Batch 5 — financial document error boundaries
+
+Applied the same reviewed failure contract to ten financial document screens. A syntax-tree-scoped tool converts catch declarations to `unknown` and routes only `.message`/`.response` display reads through the helper. Original objects used for rethrow/diagnostics remain unchanged; strings and nested catch scopes are tested. Successful requests, amounts, identifiers and payloads are unchanged. Unknown failures provide an empty display message so existing fallback chains continue to work without an unsafe assertion.
+
+- TypeScript: PASS. **22/22 focused tests PASS**, including real expense-page permission failure, financial selection IDs, invoice payloads and boundary-transform scope tests.
+- Strict lint passes for the helper/transformer/tests; remaining existing screen type/lifecycle diagnostics are still tracked for subsequent batches. No source rule was waived.

@@ -1,4 +1,6 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
+
 
 import { useEffect, useMemo, useState } from "react";
 import api from "../api";
@@ -123,14 +125,14 @@ export default function JournalEntriesPage() {
       const page=response.data.data||{};
       setEntries(page.data || []);
       setPagination(page);
-    } catch (e: any) {
+    } catch (e: unknown) {const caughtApiError0=apiFailure(e);
       setEntries([]);
       setDialog({
         open: true,
         type: "error",
         title: "تعذر تحميل القيود",
         message:
-          e?.response?.data?.message ||
+          caughtApiError0?.response?.data?.message ||
           "تعذر قراءة دفتر اليومية.",
       });
     } finally {
@@ -329,13 +331,13 @@ export default function JournalEntriesPage() {
       setShowForm(false);
       resetForm();
       await loadEntries();
-    } catch (e: any) {
+    } catch (e: unknown) {const caughtApiError1=apiFailure(e);
       setDialog({
         open: true,
         type: "error",
         title: "تعذر ترحيل القيد",
         message:
-          e?.response?.data?.message ||
+          caughtApiError1?.response?.data?.message ||
           "حدث خطأ أثناء ترحيل القيد.",
       });
     } finally {
@@ -347,13 +349,13 @@ export default function JournalEntriesPage() {
     try {
       const response = await api.get(`/journal-entries/${id}`);
       setDetail(response.data.data);
-    } catch (e: any) {
+    } catch (e: unknown) {const caughtApiError2=apiFailure(e);
       setDialog({
         open: true,
         type: "error",
         title: "تعذر فتح القيد",
         message:
-          e?.response?.data?.message ||
+          caughtApiError2?.response?.data?.message ||
           "تعذر قراءة تفاصيل القيد.",
       });
     }
@@ -399,13 +401,13 @@ export default function JournalEntriesPage() {
       });
 
       await loadEntries();
-    } catch (e: any) {
+    } catch (e: unknown) {const caughtApiError3=apiFailure(e);
       setDialog({
         open: true,
         type: "error",
         title: "تعذر عكس القيد",
         message:
-          e?.response?.data?.message ||
+          caughtApiError3?.response?.data?.message ||
           "تعذر إنشاء القيد العكسي.",
       });
     } finally {

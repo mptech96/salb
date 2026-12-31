@@ -11,7 +11,7 @@ test("valid API validation messages, HTTP status and normal Error messages remai
  assert.equal(apiFailure(new Error("offline")).message,"offline");
 });
 test("malformed failures use existing UI fallback instead of leaking token/header/config fields",()=>{
- for(const value of [null,undefined,3,"offline",[]])assert.equal(apiFailure(value).message,undefined);
+ for(const value of [null,undefined,3,"offline",[]])assert.equal(apiFailure(value).message,"");
  const result=apiFailure({response:{status:401,data:{message:{token:"private"},errors:[]},headers:{Authorization:"private"}},config:{password:"private"}});
  assert.equal(result.response.status,401);assert.equal(result.response.data.message,undefined);assert.equal(result.response.data.errors,undefined);
  assert.equal(JSON.stringify(result).includes("private"),false);

@@ -115,7 +115,7 @@ export default function ExpensesPage() {
           md.currencies?.[0]?.currency_code ||
           "",
       }));
-    } catch (e: any) {
+    } catch (e: unknown) {
       setLoadError(apiMsg(e));
       setMetaReady(false);
       say("error", "تعذر تحميل المصروفات", apiMsg(e));
@@ -249,7 +249,7 @@ export default function ExpensesPage() {
       );
       setShow(false);
       await load();
-    } catch (e: any) {
+    } catch (e: unknown) {
       say("error", "تعذر حفظ المصروف", apiMsg(e));
     } finally {
       setSaving(false);
