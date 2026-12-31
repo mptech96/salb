@@ -19,6 +19,24 @@
       "saveWeight": "59e19c00a8531dd8990749fd920e2a41f519b7ff24bfa17f90cfd797999ae063",
       "cancelReading": "b7f07f42a257f94e652cf0caf0d9a6aa325ef805be0b75baa113a49ce345545c",
       "submitReasonAction": "b39a3ae5c8dff6a20da528faab75979011c11392cb16143803fcbd55b2b27b51"
+    },
+    "app/workers/page.tsx": {
+      "defaultWorker": "2947b333c1b705a29d5934f536fdf60a9610f12ac4cb42474c95178e6199a0bd",
+      "openWorker": "9e7f8df86b855c612ecebc04f4f24538dccceeace1e532cfe2a34b699a1d23ed",
+      "openNew": "96de8f47f6ec431a8ea07cf03148d298f29a5b52c0810f3b7172952140c6fb9c",
+      "saveWorker": "bbe6ad2df4245d13a4b7d679bee459afa37e4d997e05d0fe9a3cc824b39b2ed6",
+      "deleteWorker": "6e3b9e240c0b9bb920dd8ac4e5da5b8f7948a0e6c38764596a490ba27e339f5c",
+      "saveLoan": "e3d3ac21fc1fa1ec077eb0225bcce9fc03a3e93366225f2f8400a5a4ae63ce3f",
+      "saveCommission": "b4878c91a3143f2bef5d91e7ef627230d7c1e316c201b2017dd7598e96f5cead",
+      "saveAttendance": "e17ac58876d9b859c3d32930de13c85645cc7e7156e68ed01cd130e3b9103bcf",
+      "Stat": "5d16e9d56a618870356b69db384eb7c1f1957e3040076b7eb349a7c3e539acc1",
+      "Input": "b09765e95864266fa98c6dec7175654e8a8f550fbf4720721a4792e3a35482bc",
+      "Select": "84cf5fdba0b73e0c6e11ff80c9dbc6d85acafa97aa9e201b8ade16b3c2d38ac2",
+      "TabBox": "c3dd871ea3731cbc033833977d2d140db1263665f1ccdd227bb9399d830cba35",
+      "MiniTable": "d25d40712c89369a0339a8028460fc5e814b29889abc9b3ac0f5083439d38b37",
+      "salaryTypeLabel": "eaf413db98fb4cc52ed0d741d60ebbe4d539b50bd1f14bd8031f434e49d80f02",
+      "money": "a20f27768b334381fdf0a3db5478f5a916cd524e9a55ad1ae9bbe97a063b7610",
+      "commissionStatusLabel": "b87e73996d80a7754fec6da2c096001e2db3886ef825d00a4194ac5b5eb6f892"
     }
   }
 }

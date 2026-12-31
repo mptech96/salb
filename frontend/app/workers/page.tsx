@@ -1,6 +1,8 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
+import type {WorkerEditor,WorkerRow,WorkerDetail} from "@/lib/worker-page-types";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import api from "../api";
 import useSystemFeedback from "@/components/common/useSystemFeedback";
 import { PageHeader, primaryButtonClassName, fieldClassName } from "@/components/ui/enterprise";
@@ -8,9 +10,9 @@ import { EnterpriseFilterBar, EnterpriseTable } from "@/components/design-system
 import { LifecycleStrip, ModuleLinks, WorkspaceNotice } from "@/components/design-system/LifecycleWorkspace";
 
 export default function WorkersPage() {
-  const [workers, setWorkers] = useState<any[]>([]);
-  const [selected, setSelected] = useState<any>(null);
-  const [workerDetails, setWorkerDetails] = useState<any>(null);
+  const [workers, setWorkers] = useState<WorkerRow[]>([]);
+  const [selected, setSelected] = useState<WorkerRow|null>(null);
+  const [workerDetails, setWorkerDetails] = useState<WorkerDetail|null>(null);
   const [showForm, setShowForm] = useState(false);
   const [activeTab, setActiveTab] = useState("INFO");
   const [search, setSearch] = useState("");
@@ -24,19 +26,10 @@ export default function WorkersPage() {
   const [saving, setSaving] = useState(false);
   const { notify, requestConfirmation, feedbackDialog } = useSystemFeedback();
 
-  useEffect(() => {
-    loadWorkers();
-  }, []);
-
-  async function loadWorkers() {
-  try {
-    const res = await api.get("/workers");
-    setWorkers(Array.isArray(res.data.data) ? res.data.data : []);
-  } catch (e: any) {
-    notify(e?.response?.data?.message || "فشل تحميل العمال", "error");
-    setWorkers([]);
-  }
-}
+  const loadWorkers=useCallback((signal?:AbortSignal)=>api.get<{data:WorkerRow[]}>("/workers",{signal}).then(res=>{
+    if(!signal?.aborted)setWorkers(Array.isArray(res.data.data)?res.data.data:[]);
+  }).catch((error:unknown)=>{if(signal?.aborted)return;notify(apiFailure(error).response?.data?.message||"فشل تحميل العمال","error");setWorkers([])}),[notify]);
+  useEffect(()=>{const controller=new AbortController();void loadWorkers(controller.signal);return()=>controller.abort()},[loadWorkers]);
 
   async function openWorker(id: number) {
     const res = await api.get(`/workers/${id}`);
@@ -76,8 +69,8 @@ export default function WorkersPage() {
 
       setShowForm(false);
       await loadWorkers();
-    } catch (e: any) {
-      notify(e?.response?.data?.message || "فشل حفظ العامل", "error");
+    } catch (e: unknown) {const caughtApiError0=apiFailure(e);
+      notify(caughtApiError0?.response?.data?.message || "فشل حفظ العامل", "error");
     } finally {
       setSaving(false);
     }
@@ -104,8 +97,8 @@ export default function WorkersPage() {
       notify("تم حفظ السلفة", "success");
       setLoan({ loan_date: today(), amount: "", payment_method: "CASH", notes: "" });
       await openWorker(selected.id);
-    } catch (e: any) {
-      notify(e?.response?.data?.message || "فشل حفظ السلفة", "error");
+    } catch (e: unknown) {const caughtApiError1=apiFailure(e);
+      notify(caughtApiError1?.response?.data?.message || "فشل حفظ السلفة", "error");
     } finally {
       setSaving(false);
     }
@@ -137,32 +130,34 @@ export default function WorkersPage() {
     });
 
     await openWorker(selected.id);
-  } catch (e: any) {
-    notify(e?.response?.data?.message || "فشل حفظ العمولة", "error");
+  } catch (e: unknown) {const caughtApiError2=apiFailure(e);
+    notify(caughtApiError2?.response?.data?.message || "فشل حفظ العمولة", "error");
   } finally {
     setSaving(false);
   }
 }
 function approveCommission(id: number) {
+  if(!selected)return;
   requestConfirmation("اعتماد العمولة وإنشاء قيد استحقاق؟", async () => {
     try {
       await api.post(`/workers/commissions/${id}/approve`);
       notify("تم اعتماد العمولة وإنشاء القيد", "success");
       await openWorker(selected.id);
-    } catch (e: any) {
-      notify(e?.response?.data?.message || "فشل اعتماد العمولة", "error");
+    } catch (e: unknown) {const caughtApiError3=apiFailure(e);
+      notify(caughtApiError3?.response?.data?.message || "فشل اعتماد العمولة", "error");
     }
   }, "تأكيد اعتماد العمولة");
 }
 
 function payCommission(id: number) {
+  if(!selected)return;
   requestConfirmation("دفع العمولة وإنشاء سند صرف وقيد دفع؟", async () => {
     try {
       await api.post(`/workers/commissions/${id}/pay`);
       notify("تم دفع العمولة", "success");
       await openWorker(selected.id);
-    } catch (e: any) {
-      notify(e?.response?.data?.message || "فشل دفع العمولة", "error");
+    } catch (e: unknown) {const caughtApiError4=apiFailure(e);
+      notify(caughtApiError4?.response?.data?.message || "فشل دفع العمولة", "error");
     }
   }, "تأكيد دفع العمولة");
 }
@@ -181,8 +176,8 @@ function payCommission(id: number) {
       notify("تم حفظ الحضور", "success");
       setAttendance({ attendance_date: today(), check_in: "", check_out: "", work_hours: "", overtime_hours: "", status: "PRESENT", notes: "" });
       await openWorker(selected.id);
-    } catch (e: any) {
-      notify(e?.response?.data?.message || "فشل حفظ الحضور", "error");
+    } catch (e: unknown) {const caughtApiError5=apiFailure(e);
+      notify(caughtApiError5?.response?.data?.message || "فشل حفظ الحضور", "error");
     } finally {
       setSaving(false);
     }
@@ -321,44 +316,44 @@ function payCommission(id: number) {
               {activeTab === "INFO" && (
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-                    <Input label="رقم العامل" value={form.employee_no} onChange={(v: any) => setForm({ ...form, employee_no: v })} />
-                    <Input label="اسم العامل *" value={form.worker_name} onChange={(v: any) => setForm({ ...form, worker_name: v })} />
-                    <Input label="الجوال" value={form.phone} onChange={(v: any) => setForm({ ...form, phone: v })} />
-                    <Input label="البريد" value={form.email} onChange={(v: any) => setForm({ ...form, email: v })} />
+                    <Input label="رقم العامل" value={form.employee_no} onChange={(v) => setForm({ ...form, employee_no: v })} />
+                    <Input label="اسم العامل *" value={form.worker_name} onChange={(v) => setForm({ ...form, worker_name: v })} />
+                    <Input label="الجوال" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+                    <Input label="البريد" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
 
-                    <Input label="الوظيفة" value={form.job_title} onChange={(v: any) => setForm({ ...form, job_title: v })} />
-                    <Input label="القسم" value={form.department} onChange={(v: any) => setForm({ ...form, department: v })} />
+                    <Input label="الوظيفة" value={form.job_title} onChange={(v) => setForm({ ...form, job_title: v })} />
+                    <Input label="القسم" value={form.department} onChange={(v) => setForm({ ...form, department: v })} />
 
-                    <Select label="نوع الراتب" value={form.salary_type} onChange={(v: any) => setForm({ ...form, salary_type: v })} options={[
+                    <Select label="نوع الراتب" value={form.salary_type} onChange={(v) => setForm({ ...form, salary_type: v })} options={[
                       { id: "HOURLY", name: "بالساعة" },
                       { id: "DAILY", name: "باليوم" },
                       { id: "WEEKLY", name: "بالأسبوع" },
                       { id: "MONTHLY", name: "بالشهر" },
                     ]} />
 
-                    <Input type="number" label="الأجر" value={form.salary_rate} onChange={(v: any) => setForm({ ...form, salary_rate: v })} />
+                    <Input type="number" label="الأجر" value={form.salary_rate} onChange={(v) => setForm({ ...form, salary_rate: v })} />
 
-                    <Input type="date" label="تاريخ التعيين" value={form.hire_date} onChange={(v: any) => setForm({ ...form, hire_date: v })} />
-                    <Input type="date" label="تاريخ الانتهاء" value={form.end_date} onChange={(v: any) => setForm({ ...form, end_date: v })} />
+                    <Input type="date" label="تاريخ التعيين" value={form.hire_date} onChange={(v) => setForm({ ...form, hire_date: v })} />
+                    <Input type="date" label="تاريخ الانتهاء" value={form.end_date} onChange={(v) => setForm({ ...form, end_date: v })} />
 
-                    <Input label="رقم الهوية" value={form.national_id} onChange={(v: any) => setForm({ ...form, national_id: v })} />
-                    <Input label="رقم الإقامة" value={form.iqama_number} onChange={(v: any) => setForm({ ...form, iqama_number: v })} />
-                    <Input label="رقم الجواز" value={form.passport_number} onChange={(v: any) => setForm({ ...form, passport_number: v })} />
-                    <Input label="الجنسية" value={form.nationality} onChange={(v: any) => setForm({ ...form, nationality: v })} />
+                    <Input label="رقم الهوية" value={form.national_id} onChange={(v) => setForm({ ...form, national_id: v })} />
+                    <Input label="رقم الإقامة" value={form.iqama_number} onChange={(v) => setForm({ ...form, iqama_number: v })} />
+                    <Input label="رقم الجواز" value={form.passport_number} onChange={(v) => setForm({ ...form, passport_number: v })} />
+                    <Input label="الجنسية" value={form.nationality} onChange={(v) => setForm({ ...form, nationality: v })} />
 
-                    <Input label="البنك" value={form.bank_name} onChange={(v: any) => setForm({ ...form, bank_name: v })} />
-                    <Input label="IBAN" value={form.iban} onChange={(v: any) => setForm({ ...form, iban: v })} />
+                    <Input label="البنك" value={form.bank_name} onChange={(v) => setForm({ ...form, bank_name: v })} />
+                    <Input label="IBAN" value={form.iban} onChange={(v) => setForm({ ...form, iban: v })} />
 
-                    <Input label="جهة الطوارئ" value={form.emergency_contact} onChange={(v: any) => setForm({ ...form, emergency_contact: v })} />
-                    <Input label="جوال الطوارئ" value={form.emergency_phone} onChange={(v: any) => setForm({ ...form, emergency_phone: v })} />
+                    <Input label="جهة الطوارئ" value={form.emergency_contact} onChange={(v) => setForm({ ...form, emergency_contact: v })} />
+                    <Input label="جوال الطوارئ" value={form.emergency_phone} onChange={(v) => setForm({ ...form, emergency_phone: v })} />
 
-                    <Select label="نوع العقد" value={form.contract_type} onChange={(v: any) => setForm({ ...form, contract_type: v })} options={[
+                    <Select label="نوع العقد" value={form.contract_type} onChange={(v) => setForm({ ...form, contract_type: v })} options={[
                       { id: "FULL_TIME", name: "دوام كامل" },
                       { id: "PART_TIME", name: "دوام جزئي" },
                       { id: "TEMP", name: "مؤقت" },
                     ]} />
 
-                    <Select label="الحالة" value={form.worker_status} onChange={(v: any) => setForm({ ...form, worker_status: v })} options={[
+                    <Select label="الحالة" value={form.worker_status} onChange={(v) => setForm({ ...form, worker_status: v })} options={[
                       { id: "ACTIVE", name: "نشط" },
                       { id: "INACTIVE", name: "غير نشط" },
                       { id: "ENDED", name: "منتهي" },
@@ -379,9 +374,9 @@ function payCommission(id: number) {
                   {!selected ? <EmptyNeedSave /> : (
                     <>
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-                        <Input type="date" label="تاريخ السلفة" value={loan.loan_date} onChange={(v: any) => setLoan({ ...loan, loan_date: v })} />
-                        <Input type="number" label="المبلغ" value={loan.amount} onChange={(v: any) => setLoan({ ...loan, amount: v })} />
-                        <Select label="طريقة الدفع" value={loan.payment_method} onChange={(v: any) => setLoan({ ...loan, payment_method: v })} options={[
+                        <Input type="date" label="تاريخ السلفة" value={loan.loan_date} onChange={(v) => setLoan({ ...loan, loan_date: v })} />
+                        <Input type="number" label="المبلغ" value={loan.amount} onChange={(v) => setLoan({ ...loan, amount: v })} />
+                        <Select label="طريقة الدفع" value={loan.payment_method} onChange={(v) => setLoan({ ...loan, payment_method: v })} options={[
                           { id: "CASH", name: "نقد" },
                           { id: "BANK", name: "تحويل بنكي" },
                           { id: "CARD", name: "بطاقة" },
@@ -408,20 +403,20 @@ function payCommission(id: number) {
             type="date"
             label="تاريخ العمولة"
             value={commission.commission_date}
-            onChange={(v: any) => setCommission({ ...commission, commission_date: v })}
+            onChange={(v) => setCommission({ ...commission, commission_date: v })}
           />
 
           <Input
             type="number"
             label="المبلغ"
             value={commission.amount}
-            onChange={(v: any) => setCommission({ ...commission, amount: v })}
+            onChange={(v) => setCommission({ ...commission, amount: v })}
           />
 
           <Select
             label="الحالة عند الإضافة"
             value={commission.status}
-            onChange={(v: any) => setCommission({ ...commission, status: v })}
+            onChange={(v) => setCommission({ ...commission, status: v })}
             options={[
               { id: "PENDING", name: "معلقة فقط" },
               { id: "APPROVED", name: "معتمدة مع قيد" },
@@ -465,7 +460,7 @@ function payCommission(id: number) {
                   </td>
                 </tr>
               ) : (
-                (workerDetails?.commissions || []).map((r: any) => (
+                (workerDetails?.commissions || []).map((r) => (
                   <tr key={r.id} className="border-t">
                     <td className="p-3">{r.commission_date || "-"}</td>
                     <td className="p-3 font-bold">{money(r.amount)}</td>
@@ -526,11 +521,11 @@ function payCommission(id: number) {
                   {!selected ? <EmptyNeedSave /> : (
                     <>
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
-                        <Input type="date" label="التاريخ" value={attendance.attendance_date} onChange={(v: any) => setAttendance({ ...attendance, attendance_date: v })} />
-                        <Input type="time" label="دخول" value={attendance.check_in} onChange={(v: any) => setAttendance({ ...attendance, check_in: v })} />
-                        <Input type="time" label="خروج" value={attendance.check_out} onChange={(v: any) => setAttendance({ ...attendance, check_out: v })} />
-                        <Input type="number" label="ساعات العمل" value={attendance.work_hours} onChange={(v: any) => setAttendance({ ...attendance, work_hours: v })} />
-                        <Input type="number" label="إضافي" value={attendance.overtime_hours} onChange={(v: any) => setAttendance({ ...attendance, overtime_hours: v })} />
+                        <Input type="date" label="التاريخ" value={attendance.attendance_date} onChange={(v) => setAttendance({ ...attendance, attendance_date: v })} />
+                        <Input type="time" label="دخول" value={attendance.check_in} onChange={(v) => setAttendance({ ...attendance, check_in: v })} />
+                        <Input type="time" label="خروج" value={attendance.check_out} onChange={(v) => setAttendance({ ...attendance, check_out: v })} />
+                        <Input type="number" label="ساعات العمل" value={attendance.work_hours} onChange={(v) => setAttendance({ ...attendance, work_hours: v })} />
+                        <Input type="number" label="إضافي" value={attendance.overtime_hours} onChange={(v) => setAttendance({ ...attendance, overtime_hours: v })} />
                       </div>
                       <button onClick={saveAttendance} className="mt-3 rounded-2xl bg-[#0B2A4A] px-5 py-3 font-bold text-white">حفظ الحضور</button>
                       <MiniTable rows={workerDetails?.attendance || []} cols={["attendance_date", "check_in", "check_out", "work_hours", "overtime_hours", "status"]} />
@@ -567,7 +562,7 @@ function payCommission(id: number) {
   );
 }
 
-function defaultWorker() {
+function defaultWorker():WorkerEditor {
   return {
     employee_no: "",
     worker_name: "",
@@ -599,7 +594,7 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function Stat({ title, value }: any) {
+function Stat({ title, value }: {title:string;value:ReactNode}) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
       <div className="text-[10px] font-semibold text-slate-500">{title}</div>
@@ -608,7 +603,7 @@ function Stat({ title, value }: any) {
   );
 }
 
-function Input({ label, value, onChange, type = "text" }: any) {
+function Input({ label, value, onChange, type = "text" }: {label:string;value?:string|number|null;onChange:(value:string)=>void;type?:string}) {
   return (
     <label className="block">
       <div className="mb-1 text-sm font-bold text-slate-600">{label}</div>
@@ -617,19 +612,19 @@ function Input({ label, value, onChange, type = "text" }: any) {
   );
 }
 
-function Select({ label, value, onChange, options }: any) {
+function Select({ label, value, onChange, options }: {label:string;value?:string|number|null;onChange:(value:string)=>void;options:{id:string|number;name:ReactNode}[]}) {
   return (
     <label className="block">
       <div className="mb-1 text-sm font-bold text-slate-600">{label}</div>
       <select className="w-full rounded-2xl border bg-slate-50 p-3" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
         <option value="">اختر</option>
-        {options.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        {options.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
     </label>
   );
 }
 
-function TabBox({ title, children }: any) {
+function TabBox({ title, children }: {title:string;children:ReactNode}) {
   return (
     <div className="rounded-3xl border bg-white p-5">
       <h3 className="mb-4 text-xl font-black text-[#0B2A4A]">{title}</h3>
@@ -642,7 +637,7 @@ function EmptyNeedSave() {
   return <div className="rounded-2xl bg-amber-50 p-4 font-bold text-amber-700">احفظ العامل أولًا ثم أضف العمليات.</div>;
 }
 
-function MiniTable({ rows, cols }: any) {
+function MiniTable<T extends Record<string,ReactNode>>({ rows, cols }: {rows:T[];cols:(keyof T&string)[]}) {
   return (
     <div className="mt-5 overflow-x-auto rounded-2xl border">
       <table className="min-w-[700px] w-full text-right">
@@ -655,7 +650,7 @@ function MiniTable({ rows, cols }: any) {
           {rows.length === 0 ? (
             <tr><td colSpan={cols.length} className="p-5 text-center text-slate-500">لا توجد بيانات</td></tr>
           ) : (
-            rows.map((r: any, i: number) => (
+            rows.map((r, i: number) => (
               <tr key={i} className="border-t">
                 {cols.map((c: string) => <td key={c} className="p-3">{r[c] ?? "-"}</td>)}
               </tr>
@@ -667,7 +662,7 @@ function MiniTable({ rows, cols }: any) {
   );
 }
 
-function salaryTypeLabel(v: any) {
+function salaryTypeLabel(v: string|null|undefined) {
   if (v === "HOURLY") return "بالساعة";
   if (v === "DAILY") return "باليوم";
   if (v === "WEEKLY") return "بالأسبوع";
@@ -675,10 +670,10 @@ function salaryTypeLabel(v: any) {
   return v || "-";
 }
 
-function money(v: any) {
+function money(v: unknown) {
   return Number(v || 0).toFixed(3);
 }
-function commissionStatusLabel(v: any) {
+function commissionStatusLabel(v: string|null|undefined) {
   if (v === "PENDING") return "معلقة";
   if (v === "APPROVED") return "معتمدة";
   if (v === "PAID") return "مدفوعة";

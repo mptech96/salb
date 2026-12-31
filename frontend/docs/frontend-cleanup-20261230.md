@@ -60,3 +60,10 @@ Typed operation headers, entered lines/costs, stock-balance metadata, read detai
 - Complete operation page/model strict ESLint: **0/0** (previously 66/1). TypeScript: PASS.
 - **29/29 focused tests PASS**, including financial selector identity, UOM, weighing DOM and 15 published validation/success-path snapshots. Catch/display paths are intentionally tested separately, not claimed identical by those snapshots. Existing selection tests retain every assertion; their lightweight hook adapter now models useCallback.
 - Latest whole-project measurement: **684 errors / 45 warnings**. Remaining work is not accepted as a production release.
+
+## Batch 8 — worker form and read models
+
+Typed worker fields (including nullable legacy columns), loans, attendance, commissions, salary read lines and summaries from WorkerController and the committed schema. Local input callbacks retain their existing string behavior; salary serialization still uses the same Number conversion. Stable network loading handles cancellation without changing successful requests. Commission actions additionally require an active worker before opening confirmation.
+
+- Worker page/model/harness strict ESLint: **0/0** (previously 52/1). TypeScript: PASS.
+- **34/34 focused tests PASS**, combining 31 locked validation/success snapshots with actual worker form read/update/required-name/API-rejection DOM tests. Error-boundary tests additionally passed. The original object remains available to diagnostics/rethrow; no payroll posting rule or tenant scope was changed.
