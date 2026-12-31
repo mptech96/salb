@@ -187,3 +187,9 @@ Batch 26 acceptance correction: the first strict check still found two explicitl
 Typed branch address details and directory failures through the existing unknown boundary. Tuple network requests preserve platform-only company listing and company/branch-manager branch lookup; fallback branch labels and all CRUD validators remain unchanged. Stable party name/code callbacks resolve real memo dependencies without changing filtering.
 
 - Branch and shared customer/supplier modules/test strict lint **0/0**; TypeScript PASS. **4/4 actual directory DOM tests PASS** asserting exact company-owner/platform read scopes and customer/supplier endpoints/labels. No test mutation or production access occurred.
+
+## Batch 28 — user administration contracts and context lifecycle
+
+Typed users, roles, branch/company options and failure messages. Stored-user/form initialization remains client-owned under the authenticated shell; reload updates context on network completion. Guarded company/branch context transitions replace a synchronous Effect without changing role filters. Restored the original loading-protected dialog close handler after focused DOM tests exposed an editing omission, before committing the batch.
+
+- User page/test strict lint **0/0**; TypeScript PASS. **3/3 real DOM tests PASS**: company owners cannot assign SUPER_ADMIN; branch managers cannot assign platform/company-manager roles; self-disable and invalid creation issue no mutation. All original validation rules and request headers remain unchanged.

@@ -1,6 +1,8 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
-import { useEffect, useMemo, useState } from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
+import type {UiId,UiNumber} from "@/lib/shipment-page-types";
 import Link from "next/link";
 import SystemDialog from "../../components/common/SystemDialog";
 import api from "../api";
@@ -118,7 +120,7 @@ function getRequestConfig() {
   return { headers };
 }
 
-function extractApiMessage(error: any): string {
+function extractApiMessage(raw:unknown): string {const error=apiFailure(raw);
   const errors = error?.response?.data?.errors;
 
   if (errors && typeof errors === "object") {
@@ -176,14 +178,18 @@ function validateForm(form: UserForm, editId: number | null): string | null {
   return null;
 }
 
+type UserRow={id:number;company_id?:UiId|null;branch_id?:UiId|null;role_id?:UiId|null;name:string;username:string;email?:string|null;phone?:string|null;is_active?:UiNumber;role_code?:string;role_name?:string;company_name?:string;branch_name?:string;role?:{role_code?:string;role_name?:string}|null};
+type CompanyOption={id?:UiId|null;company_name:string};
+type BranchOption={id:number;company_id:number;branch_name:string};
+type RoleOption={id:number;role_code:string;role_name:string};
 export default function UsersPage() {
-  const [currentUser, setCurrentUser] = useState<StoredUser>({});
-  const [users, setUsers] = useState<any[]>([]);
-  const [companies, setCompanies] = useState<any[]>([]);
-  const [branches, setBranches] = useState<any[]>([]);
-  const [roles, setRoles] = useState<any[]>([]);
+  const [currentUser, setCurrentUser] = useState<StoredUser>(getStoredUser);
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [branches, setBranches] = useState<BranchOption[]>([]);
+  const [roles, setRoles] = useState<RoleOption[]>([]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dialogLoading, setDialogLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -231,23 +237,11 @@ export default function UsersPage() {
     is_active: 1,
   });
 
-  const [form, setForm] = useState<UserForm>({
-    company_id: "",
-    branch_id: "",
-    role_id: "",
-    name: "",
-    username: "",
-    email: "",
-    phone: "",
-    password: "",
-    is_active: 1,
-  });
+  const [form, setForm] = useState<UserForm>(emptyForm);
 
-  const closeDialog = () => {
-    if (!dialogLoading) setDialog(closedDialog);
-  };
+  const closeDialog=()=>{if(!dialogLoading)setDialog(closedDialog)};
 
-  const showMessage = (
+  const showMessage = useCallback((
     type: Exclude<DialogType, "confirm">,
     title: string,
     message: string,
@@ -261,46 +255,33 @@ export default function UsersPage() {
       showCancel: false,
       onConfirm: () => setDialog(closedDialog),
     });
-  };
+  },[]);
 
-  const loadData = async (showErrors = true) => {
-    setLoading(true);
-
-    try {
-      const storedUser = getStoredUser();
-      const storedRoleCode = roleCodeOf(storedUser);
-      const superAdmin = storedRoleCode === SUPER_ADMIN_ROLE;
-
-      setCurrentUser(storedUser);
-
-      const [usersResult, branchesResult, rolesResult, companiesResult] =
-        await Promise.allSettled([
+  const fetchUsers=useCallback((showErrors=true)=>{const storedUser = getStoredUser();
+const storedRoleCode = roleCodeOf(storedUser);
+const superAdmin = storedRoleCode === SUPER_ADMIN_ROLE;
+return Promise.allSettled([
           api.get("/users"),
           api.get("/branches"),
           api.get("/roles"),
           superAdmin ? api.get("/companies") : Promise.resolve(null),
-        ]);
-
-      if (usersResult.status === "fulfilled") {
+        ]).then(([usersResult, branchesResult, rolesResult, companiesResult])=>{setCurrentUser(storedUser);if (usersResult.status === "fulfilled") {
         setUsers(usersResult.value.data.data || []);
       } else {
         setUsers([]);
         throw usersResult.reason;
       }
-
-      if (branchesResult.status === "fulfilled") {
+if (branchesResult.status === "fulfilled") {
         setBranches(branchesResult.value.data.data || []);
       } else {
         setBranches([]);
       }
-
-      if (rolesResult.status === "fulfilled") {
+if (rolesResult.status === "fulfilled") {
         setRoles(rolesResult.value.data.data || []);
       } else {
         setRoles([]);
       }
-
-      if (superAdmin) {
+if (superAdmin) {
         if (companiesResult.status === "fulfilled" && companiesResult.value) {
           setCompanies(companiesResult.value.data.data || []);
         } else {
@@ -316,8 +297,7 @@ export default function UsersPage() {
               "الشركة الحالية",
           },
         ]);
-      }
-    } catch (error: any) {
+      }}).catch((error: unknown)=>{
       if (showErrors) {
         showMessage(
           "error",
@@ -325,24 +305,15 @@ export default function UsersPage() {
           extractApiMessage(error),
         );
       }
-    } finally {
+    }).finally(()=>{
       setLoading(false);
-    }
-  };
+    })},[showMessage]);
+ const loadData=(showErrors=true)=>{setLoading(true);return fetchUsers(showErrors)};
 
-  useEffect(() => {
-    void loadData();
-  }, []);
+  useEffect(()=>{void fetchUsers()},[fetchUsers]);
 
-  useEffect(() => {
-    if (!isSuper && currentCompanyId) {
-      setForm((previous) => ({
-        ...previous,
-        company_id: currentCompanyId,
-        branch_id: isBranchManager ? currentBranchId : previous.branch_id,
-      }));
-    }
-  }, [currentCompanyId, currentBranchId, isBranchManager, isSuper]);
+  const [formContext,setFormContext]=useState({isSuper,currentCompanyId,currentBranchId,isBranchManager});
+  if(formContext.isSuper!==isSuper||formContext.currentCompanyId!==currentCompanyId||formContext.currentBranchId!==currentBranchId||formContext.isBranchManager!==isBranchManager){setFormContext({isSuper,currentCompanyId,currentBranchId,isBranchManager});if(!isSuper&&currentCompanyId)setForm(previous=>({...previous,company_id:currentCompanyId,branch_id:isBranchManager?currentBranchId:previous.branch_id}));}
 
   const companyBranches = useMemo(() => {
     return branches.filter(
@@ -429,14 +400,14 @@ export default function UsersPage() {
             ? "تم حفظ تعديلات المستخدم بنجاح."
             : "تم إنشاء المستخدم وربطه بالشركة والفرع بنجاح."),
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       showMessage("error", "تعذر حفظ المستخدم", extractApiMessage(error));
     } finally {
       setSaving(false);
     }
   };
 
-  const editUser = (user: any) => {
+  const editUser = (user:UserRow) => {
     setEditId(Number(user.id));
     setForm({
       company_id: String(user.company_id || currentCompanyId || ""),
@@ -452,7 +423,7 @@ export default function UsersPage() {
     setShowForm(true);
   };
 
-  const requestDisableUser = (user: any) => {
+  const requestDisableUser = (user:UserRow) => {
     if (String(user.id) === String(currentUser.id)) {
       showMessage(
         "warning",
@@ -486,7 +457,7 @@ export default function UsersPage() {
             "تم تعطيل المستخدم",
             response?.data?.message || "تم تعطيل المستخدم بنجاح.",
           );
-        } catch (error: any) {
+        } catch (error: unknown) {
           setDialog(closedDialog);
           showMessage(
             "error",
@@ -644,7 +615,7 @@ export default function UsersPage() {
                   >
                     <option value="">اختر الشركة</option>
                     {companies.map((company) => (
-                      <option key={company.id} value={company.id}>
+                      <option key={company.id} value={company.id??undefined}>
                         {company.company_name}
                       </option>
                     ))}
