@@ -155,3 +155,9 @@ Separated initial request subscriptions from user-triggered loading/error reset 
 Typed company financial settings, currencies, FX pagination, tax editors and hierarchical cost centers from the existing controller. Removed the unused alternate FX-row expression; the actual renderer still consumes the controller's array. Tax GL references remain explicit string inputs converted by the same save payload. Stable cancellable initial loading preserves manual exchange search/pagination and company-wide role rules.
 
 - Whole setup page/model strict lint **0/0**; TypeScript PASS. **10/10 focused tests PASS**, including saved/raw GL identity for tax editing, operational-account identity elsewhere and failed/malformed remote selector responses.
+
+## Batch 23 — quotation/purchase-order contracts
+
+Typed commercial documents, editors, lines and metadata. Reused the existing support-action capability checks unchanged. Dynamic party/date/line keys are modeled explicitly; a readonly literal tuple describes the actual six editable cells. Null text/control values display as empty while state/payload remains intact. Initial list loading is cancellable and does not fetch on filter edits until the existing action requests it.
+
+- Shared commercial page/model strict lint **0/0**; TypeScript PASS. Commercial BASE/legacy payload, exact support WRITE/action capability and captured-unit render regressions PASS within the 63-test related run below. No invoice conversion/posting permission changed.
