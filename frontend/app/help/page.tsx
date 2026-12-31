@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { RESTART_TOUR_EVENT } from "@/components/experience/EnterpriseExperience";
 import { filterNavigation, MANAGER_ROLES } from "@/components/navigation/access";
 import { companyNavigation, platformNavigation, type NavigationGroup } from "@/components/navigation/menu";
 import { accessibleHelpEntries } from "@/lib/help-content";
-import { readSession } from "@/lib/session";
+import { useBrowserSession } from "@/lib/browser-state";
 
 const QUICK_START = [
   ["مراجعة بيانات الشركة", "/settings"], ["مراجعة الفرع الرئيسي", "/branches"],
@@ -18,18 +18,15 @@ const QUICK_START = [
 
 export default function HelpCenterPage() {
   const [query, setQuery] = useState("");
-  const [groups, setGroups] = useState<NavigationGroup[]>([]);
-  const [platform, setPlatform] = useState(false);
-  const [support, setSupport] = useState(false);
-  useEffect(() => {
-    const session = readSession(); if (!session) return;
+  const session=useBrowserSession();
+  const {groups,platform,support}=useMemo<{groups:NavigationGroup[];platform:boolean;support:boolean}>(()=>{
+    if(!session)return {groups:[],platform:false,support:false};
     const role = String(session.user.role?.role_code || "").toUpperCase();
-    const supportMode = session.user.is_support_mode === true;
-    const platformAdmin = role === "SUPER_ADMIN" && !session.user.company_id && !supportMode;
+    const support = session.user.is_support_mode === true;
+    const platform = role === "SUPER_ADMIN" && !session.user.company_id && !support;
     const features = ((session.subscription as { effective_entitlements?: { features?: Record<string, boolean> } } | null)?.effective_entitlements?.features) ?? {};
-    setPlatform(platformAdmin); setSupport(supportMode);
-    setGroups(platformAdmin ? platformNavigation : filterNavigation(companyNavigation, role, session.permissions, supportMode || MANAGER_ROLES.has(role), features));
-  }, []);
+    return {platform,support,groups:platform?platformNavigation:filterNavigation(companyNavigation,role,session.permissions,support||MANAGER_ROLES.has(role),features)};
+  },[session]);
   const entries = useMemo(() => accessibleHelpEntries(groups, platform).filter((entry) => !query.trim() || [entry.title, entry.category, entry.purpose, entry.when, ...entry.actions].join(" ").includes(query.trim())), [groups, platform, query]);
   const availablePaths = useMemo(() => new Set(groups.flatMap((group) => group.items.map((item) => item.href))), [groups]);
   const categories = useMemo(() => [...new Set(entries.map((entry) => entry.category))], [entries]);

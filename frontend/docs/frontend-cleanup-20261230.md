@@ -239,3 +239,6 @@ Typed settings, attachment and editor props and asynchronous read loaders; retai
 
 ### Batch 37 — Fixed assets
 Typed category GL references and numeric display boundaries. Read-loader state transitions now happen in network callbacks, with explicit user refresh state and branch/report context resets. Existing endpoint/filter/pagination and category action payloads retained. TypeScript and strict file ESLint passed. Nine isolated DOM tests passed (four read/report-scope tests plus five existing asset-dialog lifecycle tests); no writes in read tests.
+
+### Batch 38 — Browser state, help and login
+Replaced synchronous effect-derived state with browser URL/session external-store subscriptions, retaining role/permission filtering and existing login redirect/action logic. Expired-session notice no longer resets form fields; legal content remains explicitly draft/unapproved. Public login logos use fixed-frame Next images. TypeScript, strict file lint and three isolated DOM tests passed (legal deep link/tab, expired notice preserving username/no request, scoped help/signout).

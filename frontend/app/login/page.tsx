@@ -2,6 +2,8 @@
 import {apiFailure} from "@/lib/api-failure";
 
 import Link from "next/link";
+import Image from "next/image";
+import {useBrowserLocation} from "@/lib/browser-state";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -56,17 +58,14 @@ export default function LoginPage() {
       return;
     }
 
-    const query = new URLSearchParams(window.location.search);
-
-    if (query.get("session") === "expired") {
-      setDialog({
-        open: true,
-        type: "info",
-        title: "انتهت الجلسة",
-        message: "انتهت جلسة الدخول حفاظًا على أمان حسابك. سجّل الدخول مرة أخرى.",
-      });
-    }
   }, [router]);
+
+  const query=useBrowserLocation("search");
+  const [handledQuery,setHandledQuery]=useState<string|null>(null);
+  if(query!==null && query!==handledQuery){
+    setHandledQuery(query);
+    if(!readSession()?.user && new URLSearchParams(query).get("session")==="expired")setDialog({open:true,type:"info",title:"انتهت الجلسة",message:"انتهت جلسة الدخول حفاظًا على أمان حسابك. سجّل الدخول مرة أخرى."});
+  }
 
   function showError(message: string) {
     setDialog({
@@ -152,7 +151,7 @@ export default function LoginPage() {
         <section className="hidden rounded-[2rem] border border-white/10 bg-white/[0.06] p-10 text-white shadow-2xl backdrop-blur-xl lg:block">
           <div className="flex items-center gap-4">
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-white p-2 shadow-xl">
-              <img
+              <Image width={96} height={96} loading="eager"
                 src="/sulb-logo.png"
                 alt="شعار صلب ERP"
                 className="h-full w-full object-contain"
@@ -210,7 +209,7 @@ export default function LoginPage() {
           <div className="rounded-[2rem] bg-white p-6 shadow-2xl sm:p-8">
             <div className="mb-8 text-center lg:hidden">
               <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center overflow-hidden rounded-3xl bg-slate-50 p-2 shadow-sm ring-1 ring-slate-200">
-                <img
+                <Image width={96} height={96} loading="eager"
                   src="/sulb-logo.png"
                   alt="شعار صلب ERP"
                   className="h-full w-full object-contain"
