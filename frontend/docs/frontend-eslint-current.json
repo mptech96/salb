@@ -7,11 +7,11 @@
     "build/**",
     "next-env.d.ts"
   ],
-  "errors": 684,
-  "warnings": 45,
+  "errors": 564,
+  "warnings": 41,
   "byRule": {
     "@typescript-eslint/no-explicit-any": {
-      "errors": 629,
+      "errors": 511,
       "warnings": 0
     },
     "react-hooks/set-state-in-effect": {
@@ -20,11 +20,11 @@
     },
     "react-hooks/exhaustive-deps": {
       "errors": 0,
-      "warnings": 30
+      "warnings": 27
     },
     "@typescript-eslint/no-unused-vars": {
       "errors": 0,
-      "warnings": 7
+      "warnings": 6
     },
     "@next/next/no-img-element": {
       "errors": 0,
@@ -35,10 +35,6 @@
       "warnings": 1
     },
     "@typescript-eslint/no-unsafe-function-type": {
-      "errors": 2,
-      "warnings": 0
-    },
-    "react-hooks/immutability": {
       "errors": 2,
       "warnings": 0
     }
@@ -256,91 +252,9 @@
     },
     {
       "file": "app/accounts/AccountForm.tsx",
-      "errors": 9,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 8,
-          "column": 84,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 18,
-          "column": 80,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 19,
-          "column": 80,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 24,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 37,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 47,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 48,
-          "column": 42,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 56,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 64,
-          "column": 75,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/accounts/AccountService.ts",
@@ -362,46 +276,9 @@
     },
     {
       "file": "app/accounts/page.tsx",
-      "errors": 4,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 32,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 34,
-          "column": 34,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 36,
-          "column": 36,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 120,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/api.ts",
@@ -3610,298 +3487,9 @@
     },
     {
       "file": "app/payroll/page.tsx",
-      "errors": 31,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 85,
-          "column": 52,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 91,
-          "column": 50,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 93,
-          "column": 52,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/immutability",
-          "severity": 2,
-          "line": 105,
-          "column": 5,
-          "message": "Error: Cannot access variable before it is declared\n\n`loadPayrollRuns` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\payroll\\page.tsx:105:5\n  103 |\n  104 |   useEffect(() => {\n> 105 |     loadPayrollRuns();\n      |     ^^^^^^^^^^^^^^^ `loadPayrollRuns` accessed before it is declared\n  106 |     api.get(\"/payroll/meta\").then((r) => setPayrollMeta(r?.data?.data || {})).catch(() => setPayrollMeta({ branches: [], financial_accounts: [], base_currency: \"\" }));\n  107 |   }, []);\n  108 |\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\payroll\\page.tsx:109:3\n  107 |   }, []);\n  108 |\n> 109 |   async function loadPayrollRuns() {\n      |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 110 |     setLoading(true);\n      | ^^^^^^^^^^^^^^^^^^^^^\n> 111 |\n      …\n      | ^^^^^^^^^^^^^^^^^^^^^\n> 135 |     }\n      | ^^^^^^^^^^^^^^^^^^^^^\n> 136 |   }\n      | ^^^^ `loadPayrollRuns` is declared here\n  137 |\n  138 |   async function openDetails(run: PayrollRun) {\n  139 |     setSelectedRun(run);",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 107,
-          "column": 6,
-          "message": "React Hook useEffect has a missing dependency: 'loadPayrollRuns'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 124,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 149,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 205,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 256,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 270,
-          "column": 72,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 271,
-          "column": 36,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 291,
-          "column": 62,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 328,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 666,
-          "column": 71,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 691,
-          "column": 28,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 719,
-          "column": 4,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 747,
-          "column": 31,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 758,
-          "column": 31,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 759,
-          "column": 93,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 796,
-          "column": 4,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 827,
-          "column": 31,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 830,
-          "column": 45,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 886,
-          "column": 4,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1172,
-          "column": 4,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1252,
-          "column": 4,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1300,
-          "column": 41,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1321,
-          "column": 4,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1380,
-          "column": 26,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1400,
-          "column": 24,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1405,
-          "column": 23,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1412,
-          "column": 32,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 1417,
-          "column": 29,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/payroll/PayrollDetails.tsx",
@@ -3923,136 +3511,9 @@
     },
     {
       "file": "app/payroll/[runId]/salary-slip/[workerId]/page.tsx",
-      "errors": 12,
-      "warnings": 2,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 13,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 12,
-          "column": 12,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 27,
-          "column": 52,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/immutability",
-          "severity": 2,
-          "line": 34,
-          "column": 5,
-          "message": "Error: Cannot access variable before it is declared\n\n`loadSalarySlip` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\payroll\\[runId]\\salary-slip\\[workerId]\\page.tsx:34:5\n  32 |     if (!runId || !workerId) return;\n  33 |\n> 34 |     loadSalarySlip();\n     |     ^^^^^^^^^^^^^^ `loadSalarySlip` accessed before it is declared\n  35 |   }, [runId, workerId]);\n  36 |\n  37 |   async function loadSalarySlip() {\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\payroll\\[runId]\\salary-slip\\[workerId]\\page.tsx:37:3\n  35 |   }, [runId, workerId]);\n  36 |\n> 37 |   async function loadSalarySlip() {\n     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 38 |     setLoading(true);\n     | ^^^^^^^^^^^^^^^^^^^^^\n> 39 |     setError(\"\");\n     …\n     | ^^^^^^^^^^^^^^^^^^^^^\n> 67 |     }\n     | ^^^^^^^^^^^^^^^^^^^^^\n> 68 |   }\n     | ^^^^ `loadSalarySlip` is declared here\n  69 |\n  70 |   if (loading) {\n  71 |     return (",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 35,
-          "column": 6,
-          "message": "React Hook useEffect has a missing dependency: 'loadSalarySlip'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 60,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-unused-vars",
-          "severity": 1,
-          "line": 114,
-          "column": 9,
-          "message": "'company' is assigned a value but never used.",
-          "priority": "general",
-          "repairRisk": "review emitted runtime parity"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 357,
-          "column": 25,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 391,
-          "column": 10,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 413,
-          "column": 13,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 414,
-          "column": 15,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 455,
-          "column": 23,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 462,
-          "column": 24,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 467,
-          "column": 29,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/permissions-center/page.tsx",
@@ -5661,487 +5122,9 @@
     },
     {
       "file": "app/workers/page.tsx",
-      "errors": 52,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 42,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 12,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 13,
-          "column": 54,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 29,
-          "column": 6,
-          "message": "React Hook useEffect has a missing dependency: 'loadWorkers'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 35,
-          "column": 15,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 79,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 107,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 140,
-          "column": 15,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 152,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 164,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 184,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 324,
-          "column": 86,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 325,
-          "column": 88,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 326,
-          "column": 76,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 327,
-          "column": 76,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 329,
-          "column": 81,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 330,
-          "column": 80,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 332,
-          "column": 87,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 339,
-          "column": 95,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 341,
-          "column": 99,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 342,
-          "column": 99,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 344,
-          "column": 86,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 345,
-          "column": 88,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 346,
-          "column": 90,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 347,
-          "column": 83,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 349,
-          "column": 79,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 350,
-          "column": 73,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 352,
-          "column": 93,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 353,
-          "column": 92,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 355,
-          "column": 88,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 361,
-          "column": 85,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 382,
-          "column": 102,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 383,
-          "column": 95,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 384,
-          "column": 95,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 411,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 418,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 424,
-          "column": 27,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 468,
-          "column": 60,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 529,
-          "column": 109,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 530,
-          "column": 99,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 531,
-          "column": 100,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 532,
-          "column": 110,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 533,
-          "column": 108,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 602,
-          "column": 33,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 611,
-          "column": 59,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 620,
-          "column": 54,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 626,
-          "column": 26,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 632,
-          "column": 38,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 645,
-          "column": 36,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 658,
-          "column": 26,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 670,
-          "column": 29,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 678,
-          "column": 19,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 681,
-          "column": 35,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "components/common/SystemDialog.tsx",
@@ -7051,82 +6034,9 @@
     },
     {
       "file": "components/erp/tree/ERPTree.tsx",
-      "errors": 8,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 6,
-          "column": 7,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 7,
-          "column": 15,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 14,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 13,
-          "column": 9,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 24,
-          "column": 4,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 28,
-          "column": 25,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 31,
-          "column": 22,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 61,
-          "column": 23,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "components/experience/EnterpriseExperience.tsx",
@@ -7451,35 +6361,15 @@
     },
     {
       "file": "components/print/PrintApprovalBoxes.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 6,
-          "column": 77,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "components/print/PrintWatermark.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 6,
-          "column": 84,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "components/print/TaxInvoicePrint.tsx",
@@ -7489,35 +6379,15 @@
     },
     {
       "file": "components/reports/PrintFooter.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 7,
-          "column": 85,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "components/reports/PrintHeader.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 7,
-          "column": 13,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "components/sulb/EnterpriseUI.tsx",
@@ -7569,6 +6439,12 @@
     },
     {
       "file": "eslint.config.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "lib/account-page-types.ts",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -7694,6 +6570,12 @@
       "messages": []
     },
     {
+      "file": "lib/worker-page-types.ts",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "next.config.ts",
       "errors": 0,
       "warnings": 0,
@@ -7742,6 +6624,12 @@
       "messages": []
     },
     {
+      "file": "tests/component-harness.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "tests/driver-shipment-statement.test.mjs",
       "errors": 0,
       "warnings": 0,
@@ -7761,6 +6649,18 @@
     },
     {
       "file": "tests/finance-selection-pages.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/framework-jsx-runtime.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/framework-jsx-runtime.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -7814,7 +6714,37 @@
       "messages": []
     },
     {
+      "file": "tests/operational-handler-parity.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/payroll-page.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/print-header-render.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/print-profile-contract.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "tests/processing-recipe.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/salary-slip-page.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -7857,6 +6787,12 @@
     },
     {
       "file": "tests/weighing-page.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/workers-page.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []

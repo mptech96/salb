@@ -94,3 +94,10 @@ Typed read-only salary/print contracts. Resource-keyed state and abort handling 
 Replaced account/tree/form `any` declarations with the existing account schema and explicit draft setters. No tree ordering, selected identity, filter, flags or save payload changed.
 
 - Changed modules strict lint **0/0**; TypeScript PASS. **35/35 focused tests PASS**, including byte-equivalent emitted JavaScript for the entire account form and tree against published 9a2f691, all existing financial selector regressions and failure-boundary tests.
+
+## Batch 13 — operational financial accounts
+
+Typed the financial-account form, account/meta rows, paginated ledger and summary. Initial requests now use stable cancellable Promise completion; manual search/page/save/delete still use their existing request parameters. Currency initialization reads the current draft, avoiding a stale load overwriting a user selection. GL IDs remain distinct from operational IDs. Error display uses the checked unknown boundary and arbitrary account-type labels retain their fallback.
+
+- Whole page strict lint **0/0**; TypeScript PASS. **13/13 affected tests PASS**, including existing GL/operational ID save regressions, account selector failures and error parsing.
+- Intermediate full-project inventory after batch 12: **564 errors / 41 warnings**; this is an intermediate measurement, not final qualification.

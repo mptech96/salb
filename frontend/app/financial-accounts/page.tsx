@@ -1,6 +1,9 @@
 "use client";
 import AccountSearchSelect from "@/components/finance/AccountSearchSelect";
-import { useEffect, useMemo, useState } from "react";
+import {apiFailure} from "@/lib/api-failure";
+import type {AccountRow} from "@/lib/account-page-types";
+import type {UiNumber} from "@/lib/shipment-page-types";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../api";
 import SystemDialog from "@/components/common/SystemDialog";
 import { readSession } from "@/lib/session";
@@ -8,8 +11,10 @@ import ServerPagination, {
   PaginationMeta,
 } from "@/components/finance/ServerPagination";
 
-type Meta = { branches: any[]; accounts: any[]; currencies: any[] };
-type Row = any;
+type Meta = { branches: {id:number;branch_name:string}[]; accounts: AccountRow[]; currencies: {currency_code:string;currency_name:string;is_base?:UiNumber}[] };
+type Row = {id:number;branch_id?:number|null;branch_name?:string|null;account_code?:string|null;account_name:string;account_type:string;gl_account_id:number;gl_account_code?:string;gl_account_name?:string;currency_code:string;bank_name?:string|null;account_number?:string|null;iban?:string|null;wallet_provider?:string|null;is_default_receipt:UiNumber;is_default_payment:UiNumber;is_active:UiNumber;notes?:string|null;tagged_balance?:UiNumber;gl_balance?:UiNumber;reconciliation_difference?:UiNumber;is_reconciled?:boolean;unmatched_lines_count?:UiNumber};
+type LedgerRow={id:number;entry_date:string;entry_number:string;source_type:string;description?:string|null;debit:UiNumber;credit:UiNumber;running_balance:UiNumber};
+type LedgerSummary={opening_balance?:UiNumber;closing_balance?:UiNumber;tagged_balance?:UiNumber;gl_balance?:UiNumber;difference?:UiNumber};
 type Dialog = {
   open: boolean;
   type: "success" | "error" | "warning" | "info" | "confirm";
@@ -37,7 +42,8 @@ const blank = {
   is_active: true,
   notes: "",
 };
-function message(e: any) {
+function message(raw: unknown) {
+  const e=apiFailure(raw);
   const es = e?.response?.data?.errors;
   if (es) {
     const x = Object.values(es).flat().find(Boolean);
@@ -60,30 +66,30 @@ export default function FinancialAccountsPage() {
     currencies: [],
   });
   const [rows, setRows] = useState<Row[]>([]);
-  const [form, setForm] = useState<any>({ ...blank, branch_id: currentBranch });
+  const [form, setForm] = useState<typeof blank>({ ...blank, branch_id: currentBranch });
   const [editId, setEditId] = useState<number | null>(null);
   const [show, setShow] = useState(false);
-  const [ledger, setLedger] = useState<any>(null);
+  const [ledger, setLedger] = useState<Row|null>(null);
   const [ledgerScope, setLedgerScope] = useState<"tagged"|"unmatched">("tagged");
-  const [ledgerRows, setLedgerRows] = useState<any[]>([]);
+  const [ledgerRows, setLedgerRows] = useState<LedgerRow[]>([]);
   const [ledgerMeta, setLedgerMeta] = useState<PaginationMeta>({
     current_page: 1,
     last_page: 1,
     per_page: 25,
     total: 0,
   });
-  const [ledgerSummary, setLedgerSummary] = useState<any>({
+  const [ledgerSummary, setLedgerSummary] = useState<LedgerSummary>({
     opening_balance: 0,
     closing_balance: 0,
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(closed);
   const [dialogLoading, setDialogLoading] = useState(false);
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [listMeta, setListMeta] = useState<PaginationMeta>({current_page:1,last_page:1,per_page:25,total:0});
-  const notify = (type: Dialog["type"], title: string, msg: string) =>
+  const notify = useCallback((type: Dialog["type"], title: string, msg: string) =>
     setDialog({
       open: true,
       type,
@@ -91,42 +97,42 @@ export default function FinancialAccountsPage() {
       message: msg,
       confirmText: "حسنًا",
       onConfirm: () => setDialog(closed),
-    });
-  const load = async (page=1,perPage=listMeta.per_page,branchFilter=filter) => {
-    setLoading(true);
-    try {
-      const [m, r] = await Promise.all([
-        api.get("/financial-accounts/meta", { params: { include_accounts: false } }),
-        api.get("/financial-accounts",{params:{page,per_page:perPage,search:search||undefined,branch_id:branchFilter!=="ALL"&&branchFilter!=="CENTRAL"?branchFilter:undefined,scope:branchFilter==="CENTRAL"?"CENTRAL":undefined}}),
-      ]);
-      const md = m.data?.data || {};
+    }), []);
+  const fetchAccounts = useCallback((page:number,perPage:number,branchFilter:string,query:string,signal?:AbortSignal) => {
+    return Promise.all([
+        api.get("/financial-accounts/meta", { signal, params: { include_accounts: false } }),
+        api.get("/financial-accounts",{signal,params:{page,per_page:perPage,search:query||undefined,branch_id:branchFilter!=="ALL"&&branchFilter!=="CENTRAL"?branchFilter:undefined,scope:branchFilter==="CENTRAL"?"CENTRAL":undefined}}),
+      ]).then(([m,r])=>{
+      if(signal?.aborted)return;
+      const md:Meta = m.data?.data || {branches:[],accounts:[],currencies:[]};
       setMeta({
         branches: md.branches || [],
         accounts: md.accounts || [],
         currencies: md.currencies || [],
       });
       const pageData=r.data?.data||{};setRows(pageData.data||[]);setListMeta(pageData);
-      if (!form.currency_code && md.currencies?.length)
-        setForm((f: any) => ({
+      if (md.currencies?.length)
+        setForm((f) => f.currency_code?f:({
           ...f,
           currency_code:
-            md.currencies.find((x: any) => Number(x.is_base) === 1)
+            md.currencies.find((x) => Number(x.is_base) === 1)
               ?.currency_code ||
             md.currencies[0]?.currency_code ||
             "",
         }));
-    } catch (e: unknown) {
-      notify("error", "تعذر تحميل الخزائن والبنوك", message(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    void load();
-  }, []);
+    }).catch((e:unknown)=>{
+      if(!signal?.aborted)notify("error", "تعذر تحميل الخزائن والبنوك", message(e));
+    }).finally(()=>{
+      if(!signal?.aborted)setLoading(false);
+    });
+  },[notify]);
+  const load = (page=1,perPage=listMeta.per_page,branchFilter=filter) => {setLoading(true);return fetchAccounts(page,perPage,branchFilter,search);};
+  useEffect(() => {const controller=new AbortController();
+    void fetchAccounts(1,25,"ALL","",controller.signal);return()=>controller.abort();
+  }, [fetchAccounts]);
   const openNew = () => {
     const cur =
-      meta.currencies.find((x: any) => Number(x.is_base) === 1)
+      meta.currencies.find((x) => Number(x.is_base) === 1)
         ?.currency_code ||
       meta.currencies[0]?.currency_code ||
       "";
@@ -138,7 +144,7 @@ export default function FinancialAccountsPage() {
     });
     setShow(true);
   };
-  const edit = (r: any) => {
+  const edit = (r: Row) => {
     setEditId(r.id);
     setForm({
       branch_id: r.branch_id ? String(r.branch_id) : "",
@@ -161,7 +167,7 @@ export default function FinancialAccountsPage() {
   const autoGl = (type: string) => {
     const code = type === "BANK" ? "1120" : type === "WALLET" ? "1130" : "1110";
     return (
-      meta.accounts.find((a: any) => String(a.account_code) === code)?.id || ""
+      meta.accounts.find((a) => String(a.account_code) === code)?.id || ""
     );
   };
   const save = async () => {
@@ -197,7 +203,7 @@ export default function FinancialAccountsPage() {
       setSaving(false);
     }
   };
-  const remove = (r: any) =>
+  const remove = (r: Row) =>
     setDialog({
       open: true,
       type: "confirm",
@@ -220,7 +226,7 @@ export default function FinancialAccountsPage() {
         }
       },
     });
-  const openLedger = async (r: any, page = 1, per_page = 25, scope: "tagged"|"unmatched" = ledgerScope) => {
+  const openLedger = async (r: Row, page = 1, per_page = 25, scope: "tagged"|"unmatched" = ledgerScope) => {
     setLedger(r);
     setLedgerScope(scope);
     try {
@@ -267,7 +273,7 @@ export default function FinancialAccountsPage() {
         >
           <option value="ALL">كل الحسابات المالية</option>
           <option value="CENTRAL">حسابات مركزية للشركة</option>
-          {meta.branches.map((b: any) => (
+          {meta.branches.map((b) => (
             <option key={b.id} value={b.id}>
               {b.branch_name}
             </option>
@@ -305,7 +311,7 @@ export default function FinancialAccountsPage() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((r: any) => (
+              {shown.map((r: Row) => (
                 <tr key={r.id} className="border-t">
                   <td className="p-4">{r.account_code}</td>
                   <td className="font-black text-[#0B2A4A]">
@@ -408,7 +414,7 @@ export default function FinancialAccountsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ledgerRows.map((x: any) => (
+                  {ledgerRows.map((x) => (
                     <tr key={x.id} className="border-t">
                       <td className="p-3">{x.entry_date}</td>
                       <td>{x.entry_number}</td>
@@ -463,7 +469,7 @@ export default function FinancialAccountsPage() {
                   className="input"
                 >
                   <option value="">مركزي - كل الشركة</option>
-                  {meta.branches.map((b: any) => (
+                  {meta.branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.branch_name}
                     </option>
@@ -525,7 +531,7 @@ export default function FinancialAccountsPage() {
                   className="input"
                 >
                   <option value="">اختر العملة</option>
-                  {meta.currencies.map((c: any) => (
+                  {meta.currencies.map((c) => (
                     <option key={c.currency_code} value={c.currency_code}>
                       {c.currency_code} - {c.currency_name}
                     </option>
@@ -648,19 +654,7 @@ export default function FinancialAccountsPage() {
     </section>
   );
 }
-function typeLabel(x: string) {
-  return (
-    (
-      {
-        CASH: "صندوق",
-        PETTY_CASH: "عهدة/صندوق صغير",
-        BANK: "بنك",
-        WALLET: "محفظة",
-        OTHER: "أخرى",
-      } as any
-    )[x] || x
-  );
-}
+function typeLabel(x: string) {const labels:Record<string,string>={CASH:"صندوق",PETTY_CASH:"عهدة/صندوق صغير",BANK:"بنك",WALLET:"محفظة",OTHER:"أخرى"};return labels[x]||x;}
 function Field({ t, children }: { t: string; children: React.ReactNode }) {
   return (
     <label className="space-y-2">
