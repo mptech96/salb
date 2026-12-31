@@ -230,3 +230,6 @@ Typed dynamic report columns/rows/summaries with unknown cells handled by existi
 Typed nullable company settings/address/currency metadata, existing dirty snapshots and upload/error boundaries. Public preview typing now reuses PrintProfile. Upload thumbnails use unoptimized Next Image in an equal-sized scale-down frame, preserving intrinsic maximum sizing without an optimizer request. Road-waybill IDs normalize through the unchanged conversion logic; raw template records are guarded before spreading, without pre-merging a different selected variant.
 
 - Settings/preview/road pages and tests strict lint **0/0**; TypeScript PASS. **3/3 actual page tests PASS** for unchanged legal-setting payload/unsaved-change protection, disabled read-only-support save, and existing road update IDs/quantity. No upload or production operation occurred.
+
+### Batch 35 — Imports
+Typed catalogue, preview and import records and checked API failures; retained Base64, mapping, DRAFT and SKIP_EXISTING requests and confirmation. TypeScript and strict file ESLint passed. Two isolated DOM tests passed: exact CSV preview/confirmed import and rejection before upload. No production requests.
