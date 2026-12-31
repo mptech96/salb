@@ -26,7 +26,7 @@ class ShipmentPreinvoiceMutationTest extends \Tests\TestCase
         Schema::dropAllTables();
         // Structural fixture uses committed column names; never loads a snapshot's data.
         $sql=file_get_contents(database_path('schema/mysql-schema.sql'));
-        $tables=['companies','branches','suppliers','customers','drivers','cars','items','tax_codes','company_settings','entity_addresses','expense_types','financial_accounts','shipments','shipment_items','shipment_costs','weighbridge_cards','shipment_weights','weighbridge_card_item_allocations','invoice_shipment_links','purchase_invoice_shipments','purchase_invoice_lines','sales_invoice_lines','purchase_invoices','sales_invoices','inventory_lots','inventory_operation_lines','sales_line_lot_sources','shipment_adjustments','shipment_cost_distribution','shipment_item_sources','expenses','journal_entries','vouchers','audit_logs'];
+        $tables=['currencies','company_currencies','exchange_rates','companies','branches','suppliers','customers','drivers','cars','items','tax_codes','company_settings','entity_addresses','expense_types','financial_accounts','shipments','shipment_items','shipment_costs','weighbridge_cards','shipment_weights','weighbridge_card_item_allocations','invoice_shipment_links','purchase_invoice_shipments','purchase_invoice_lines','sales_invoice_lines','purchase_invoices','sales_invoices','inventory_lots','inventory_operation_lines','sales_line_lot_sources','shipment_adjustments','shipment_cost_distribution','shipment_item_sources','expenses','journal_entries','vouchers','audit_logs'];
         foreach($tables as $table){
             self::assertSame(1,preg_match('/CREATE TABLE `'.preg_quote($table,'/').'` \\((.*?)\\) ENGINE/s',$sql,$match),$table);
             preg_match_all('/^  `([^`]+)` ([^\\r\\n]+)/m',$match[1],$fields,PREG_SET_ORDER);
@@ -45,6 +45,9 @@ class ShipmentPreinvoiceMutationTest extends \Tests\TestCase
         Schema::table('weighbridge_card_item_allocations',fn(Blueprint $t)=>$t->foreign('shipment_item_id')->references('id')->on('shipment_items')->restrictOnDelete());
         DB::table('companies')->insert([['id'=>1,'company_name'=>'Shipment test only'],['id'=>2,'company_name'=>'Other synthetic tenant']]);
         DB::table('branches')->insert([['id'=>1,'company_id'=>1,'branch_name'=>'Synthetic A','is_active'=>1],['id'=>2,'company_id'=>1,'branch_name'=>'Synthetic B','is_active'=>1],['id'=>3,'company_id'=>2,'branch_name'=>'Other','is_active'=>1]]);
+        DB::table('currencies')->insert([['currency_code'=>'SAR','currency_name'=>'Synthetic SAR','is_active'=>1],['currency_code'=>'USD','currency_name'=>'Synthetic USD','is_active'=>1]]);
+        DB::table('company_currencies')->insert([['company_id'=>1,'currency_code'=>'SAR','is_active'=>1,'is_base'=>1],['company_id'=>1,'currency_code'=>'USD','is_active'=>1,'is_base'=>0]]);
+        DB::table('company_settings')->insert(['company_id'=>1,'base_currency_code'=>'SAR','currency_code'=>'SAR']);
         DB::table('shipments')->insert(['id'=>1,'company_id'=>1,'branch_id'=>1,'shipment_number'=>'SHP-TEST-1','shipment_type'=>'PURCHASE','shipment_date'=>'2026-12-01','commercial_status'=>'DRAFT','status'=>'DRAFT','currency_code'=>'SAR','exchange_rate'=>1,'cost_allocation_method'=>'WEIGHT']);
     }
 
@@ -73,8 +76,8 @@ class ShipmentPreinvoiceMutationTest extends \Tests\TestCase
     {self::assertSame(1,$this->update());self::assertSame('2026-12-02',DB::table('shipments')->value('shipment_date'));self::assertSame('SHP-TEST-1',DB::table('shipments')->value('shipment_number'));self::assertSame(1,DB::table('shipments')->count());self::assertSame('UPDATE',DB::table('audit_logs')->value('action_type'));}
     public function test_open_and_closed_card_corrections_leave_physical_evidence_unchanged(): void
     {foreach(['OPEN','CLOSED'] as $status){if(DB::table('weighbridge_cards')->exists()){DB::table('shipment_weights')->delete();DB::table('weighbridge_cards')->delete();}$this->card($status);$before=(array)DB::table('weighbridge_cards')->first();$this->update();self::assertSame($before,(array)DB::table('weighbridge_cards')->first());self::assertEquals(120,DB::table('shipment_weights')->value('weight_kg'));}}
-    public function test_branch_type_party_currency_are_restricted_after_operation_starts(): void
-    {$this->card('OPEN');foreach([['shipment_type'=>'SALE'],['supplier_id'=>44],['currency_code'=>'USD'],['exchange_rate'=>2],['cost_allocation_method'=>'MANUAL_COST']]as$change)$this->rejects(fn()=>$this->update($change));$this->rejects(fn()=>app(ShipmentService::class)->save($this->payload(['branch_id'=>2]),1,2,7,1,null));self::assertSame(0,DB::table('audit_logs')->count());}
+    public function test_physical_ownership_fields_stay_restricted_after_operation_starts(): void
+    {$this->card('OPEN');foreach([['shipment_type'=>'SALE'],['cost_allocation_method'=>'MANUAL_COST']]as$change)$this->rejects(fn()=>$this->update($change));$this->rejects(fn()=>app(ShipmentService::class)->save($this->payload(['branch_id'=>2]),1,2,7,1,null));self::assertSame(0,DB::table('audit_logs')->count());}
     public function test_delete_without_cards_removes_only_owned_draft_rows(): void
     {DB::table('shipment_items')->insert(['id'=>1,'company_id'=>1,'shipment_id'=>1,'item_id'=>1]);DB::table('shipment_costs')->insert(['id'=>1,'company_id'=>1,'branch_id'=>1,'shipment_id'=>1,'cost_status'=>'DRAFT']);$this->deleteShipment();self::assertSame(0,DB::table('shipments')->count());self::assertSame(0,DB::table('shipment_items')->count());self::assertSame(0,DB::table('shipment_costs')->count());self::assertSame('DELETE',DB::table('audit_logs')->value('action_type'));$this->rejects(fn()=>$this->deleteShipment());self::assertSame(1,DB::table('audit_logs')->count());}
     public static function cardStates(): array{return [['OPEN'],['CLOSED']];}

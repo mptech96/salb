@@ -127,7 +127,24 @@ class DeploymentTests(unittest.TestCase):
         self.assertNotIn('opcache_reset(',source)
         self.assertIn("START TRANSACTION READ ONLY",d.PHP_CHECK)
         self.assertIn("$loader->setPsr4('App\\\\'",d.PHP_CHECK)
-        self.assertEqual(d.APP,'9a2f691d9d2b5941be36345326d69b48ba8cd89e')
-        self.assertEqual(len(d.PATCH),5)
+        self.assertIsNone(d.APP)
+        self.assertEqual(d.BASE,'9a2f691d9d2b5941be36345326d69b48ba8cd89e')
+        self.assertEqual(len(d.PATCH),12)
+        self.assertIn('EXPLICIT_APPROVED_APPLICATION_SHA_REQUIRED',source)
+        self.assertIn("'merge-base','--is-ancestor',BASE,APP",source)
+
+    def test_candidate_check_maps_every_patched_class_not_stale_live_classmap(self):
+        self.assertIn("json_decode($argv[3]",d.PHP_CHECK)
+        for name in d.PATCH:self.assertTrue(name.startswith('app/') and name.endswith('.php'))
+        self.assertIn("getNumberOfParameters()===7",d.PROBE)
+        self.assertIn("getNumberOfParameters()===8",d.PROBE)
+        self.assertIn("'documentRate'",d.PROBE)
+
+    def test_patch_whitelist_covers_only_this_functional_backend_diff(self):
+        import subprocess
+        repo=Path(d.__file__).resolve().parent.parent
+        changed=subprocess.check_output(['git','diff','--name-only',d.BASE,'--','backend/app'],cwd=repo,text=True).splitlines()
+        new=subprocess.check_output(['git','ls-files','--others','--exclude-standard','backend/app'],cwd=repo,text=True).splitlines()
+        self.assertEqual(set(d.PATCH),{path.removeprefix('backend/') for path in changed+new})
 
 if __name__=='__main__':unittest.main(verbosity=2)

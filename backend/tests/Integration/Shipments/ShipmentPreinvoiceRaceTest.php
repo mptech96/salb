@@ -10,7 +10,6 @@ class ShipmentPreinvoiceRaceTest extends \Tests\Feature\Shipments\ShipmentPreinv
     {
         self::assertSame('mysql',DB::connection()->getDriverName());
         DB::table('suppliers')->insert(['id'=>1,'company_id'=>1,'supplier_name'=>'Synthetic supplier','scope_all_branches'=>1,'is_active'=>1]);
-        DB::table('company_settings')->insert(['company_id'=>1,'base_currency_code'=>'SAR','currency_code'=>'SAR']);
         DB::table('items')->insert(['id'=>1,'company_id'=>1,'item_code'=>'SYNTHETIC','item_name'=>'Synthetic stock','item_type'=>'STOCK','track_inventory'=>1,'is_active'=>1,'can_purchase'=>1,'can_sell'=>1]);
         DB::table('shipments')->where('id',1)->update(['supplier_id'=>1,'commercial_status'=>'READY','status'=>'READY']);
         DB::table('shipment_items')->insert(['id'=>1,'company_id'=>1,'shipment_id'=>1,'item_id'=>1,'accepted_qty_kg'=>10,'qty_kg'=>10,'gross_qty_kg'=>10,'sorting_order'=>1,'unit_price_per_kg'=>2,'unit_price'=>2000,'total_before_vat'=>20,'price_unit'=>'KG']);
@@ -54,5 +53,13 @@ class ShipmentPreinvoiceRaceTest extends \Tests\Feature\Shipments\ShipmentPreinv
         try{$this->invoice();$child=$this->worker('update');DB::commit();}
         catch(\Throwable $e){DB::rollBack();if($child)$child->stop(1);throw $e;}
         $child->wait();self::assertSame(1,$child->getExitCode(),$child->getOutput().$child->getErrorOutput());self::assertStringContainsString('REJECTED',$child->getOutput());self::assertSame('2026-12-01',DB::table('shipments')->value('shipment_date'));self::assertSame(0,DB::table('audit_logs')->count());
+    }
+    public function test_first_invoice_wins_waiting_duplicate_reads_current_link_not_old_snapshot():void
+    {
+        $this->prepareInvoice();$child=null;DB::beginTransaction();
+        try{$id=$this->invoice();$child=$this->worker('invoice');DB::commit();}
+        catch(\Throwable $e){DB::rollBack();if($child)$child->stop(1);throw $e;}
+        $child->wait();self::assertSame(1,$child->getExitCode(),$child->getOutput().$child->getErrorOutput());self::assertStringContainsString('مرتبطة بالفعل',$child->getOutput());
+        self::assertSame(1,DB::table('purchase_invoices')->count());self::assertSame(1,DB::table('invoice_shipment_links')->count());self::assertSame($id,(int)DB::table('invoice_shipment_links')->value('invoice_id'));
     }
 }

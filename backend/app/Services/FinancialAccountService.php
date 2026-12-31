@@ -194,6 +194,16 @@ class FinancialAccountService
         return strtoupper(trim((string)($code ?: 'USD')));
     }
 
+    /** Document currencies must be enabled; an explicit rate never bypasses scope or base-currency identity. */
+    public function documentRate(int $companyId,string $currency,string $date,mixed $requested=null):float
+    {
+        $currency=strtoupper(trim($currency));$this->ensureCompanyCurrency($companyId,$currency);
+        $rate=$requested!==null&&$requested!==''?(float)$requested:$this->rate($companyId,$currency,$date);
+        if(!is_finite($rate)||$rate<=0)throw new \RuntimeException('سعر الصرف يجب أن يكون رقمًا موجبًا صالحًا.');
+        if($currency===$this->baseCurrency($companyId)&&abs($rate-1)>0.0000000001)throw new \RuntimeException('سعر صرف العملة الأساسية يجب أن يساوي 1.');
+        return $rate;
+    }
+
     public function rate(int $companyId, string $currency, string $date): float
     {
         $currency=strtoupper(trim($currency));

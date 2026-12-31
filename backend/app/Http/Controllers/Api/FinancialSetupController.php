@@ -22,7 +22,7 @@ class FinancialSetupController extends Controller
         'cost_centers'=>DB::table('cost_centers')->where('company_id',$cid)->where('is_active',1)->when($bid!==null,fn($q)=>$q->where(function($x)use($bid){$x->where('branch_id',$bid)->orWhereNull('branch_id');}))->orderBy('cost_center_code')->get(),
         'has_posting_accounts'=>DB::table('accounts')->where('company_id',$cid)->where('is_active',1)->where('is_group',0)->where('allow_posting',1)->exists(),
         'posting_accounts'=>$r->boolean('include_accounts',true) ? DB::table('accounts')->where('company_id',$cid)->where('is_active',1)->where('is_group',0)->where('allow_posting',1)->orderBy('account_code')->get() : [],
-        'readiness'=>$this->readiness($cid)
+        'tax_mapping_issues'=>$this->taxMappingIssues($cid),'readiness'=>$this->readiness($cid)
     ]]);}
 
     public function settings(Request $r, AccountingContext $c)
@@ -76,4 +76,18 @@ class FinancialSetupController extends Controller
     }
 
     private function costCenterDescendsFrom(int $companyId,int $candidateParentId,int $centerId): bool {for($seen=[];$candidateParentId;){if(isset($seen[$candidateParentId]))return true;$seen[$candidateParentId]=true;if($candidateParentId===$centerId)return true;$candidateParentId=(int)(DB::table('cost_centers')->where('company_id',$companyId)->where('id',$candidateParentId)->value('parent_id')??0);}return false;}
+    /** Zero/exempt/out-of-scope tax does not generate a VAT journal line. */
+    private function taxMappingIssues(int $companyId):array
+    {
+        $issues=[];
+        $taxes=DB::table('tax_codes')->where('company_id',$companyId)->where('is_active',1)->where('rate','>',0)->get();
+        foreach($taxes as $tax){
+            if($tax->is_zero_rated||$tax->is_exempt||$tax->is_out_of_scope)continue;
+            foreach(['PURCHASE'=>'purchase_tax_account_id','SALES'=>'sales_tax_account_id'] as $mode=>$field){
+                try{app(\App\Services\TaxEngineService::class)->taxAccount($companyId,(int)$tax->id,$mode);}
+                catch(\RuntimeException $e){$issues[]=['tax_code_id'=>(int)$tax->id,'tax_code'=>$tax->tax_code,'tax_name'=>$tax->tax_name,'field'=>$field,'required_at'=>'POST_WITH_POSITIVE_VAT','message'=>$e->getMessage()];}
+            }
+        }
+        return $issues;
+    }
 }

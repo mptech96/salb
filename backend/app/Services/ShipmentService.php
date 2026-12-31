@@ -69,10 +69,11 @@ class ShipmentService
 
             $date=(string)($d['shipment_date'] ?? ($old->shipment_date ?? date('Y-m-d')));
             $currency=strtoupper(trim((string)($d['currency_code'] ?? ($old->currency_code ?? $this->money->baseCurrency($cid)))));
-            $rate=isset($d['exchange_rate']) && $d['exchange_rate']!==''
-                ? (float)$d['exchange_rate']
-                : $this->money->rate($cid,$currency,$date);
-            if($rate<=0) throw new \RuntimeException('سعر الصرف يجب أن يكون أكبر من صفر.');
+            $requestedRate=$d['exchange_rate']??($old&&strtoupper((string)$old->currency_code)===$currency?$old->exchange_rate:null);
+            $rate=$this->money->documentRate($cid,$currency,$date,$requestedRate);
+            $moneyChanged=$old&&(strtoupper((string)$old->currency_code)!==$currency||(float)$old->exchange_rate!==$rate);
+            if($old&&strtoupper((string)$old->currency_code)!==$currency&&DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$old->id)->exists()&&!($d['confirm_currency_repricing']??false))
+                throw new \RuntimeException('تغيير عملة شحنة مسعّرة يحتاج إقرارًا صريحًا: ستبقى أرقام الأسعار والخصومات بالعملة الجديدة ويعاد احتساب قيمتها الأساسية دون تغيير الكميات أو الأوزان.');
 
             $number=$old?->shipment_number ?: $this->sequences->next($cid,$bid,'SHIPMENT',$date,'SHP');
             $header=[
@@ -91,10 +92,11 @@ class ShipmentService
                 $sid=DB::table('shipments')->insertGetId($header);
             }
 
+            if($moneyChanged&&!array_key_exists('items',$d))$this->revalueDraftLines($old,$currency,$rate);
             if(array_key_exists('items',$d)) $this->saveItems($sid,$cid,$type,$date,$currency,$rate,$d['items']??[],$identityEnabled);
             if(array_key_exists('items',$d)&&DB::getSchemaBuilder()->hasColumn('shipment_items','uom_version')&&DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->where('uom_version','BASE_V1')->exists())app(\App\Services\Uom\BaseShipmentAdmission::class)->captureCostPolicy($cid,$sid,$uid,$header['cost_allocation_method'],$d['items']??[]);
             $this->recalculateShipment($sid,$cid);
-            if ($old) $mutation->audit($old,$uid,'UPDATE',array_intersect_key($header,array_flip(['shipment_date','branch_id','shipment_type','supplier_id','customer_id','car_id','driver_id','commercial_status'])));
+            if ($old) $mutation->audit($old,$uid,'UPDATE',array_intersect_key($header,array_flip(['shipment_date','branch_id','shipment_type','supplier_id','customer_id','car_id','driver_id','currency_code','exchange_rate','commercial_status'])));
             return $sid;
         });
     }
@@ -218,13 +220,29 @@ class ShipmentService
         $rows=DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->get();
         $gross=0;$ded=0;$accepted=0;$before=0;$vat=0;$after=0;$taxLines=[];
         foreach($rows as$r){$gross+=(float)($r->gross_qty_kg??0);$ded+=(float)($r->deduction_qty_kg??0);$accepted+=(float)($r->accepted_qty_kg??0);$before+=(float)($r->total_before_vat??0);$vat+=(float)($r->vat_amount??0);$after+=(float)($r->total_after_vat??0);$taxLines[]=['tax_code_id'=>$r->tax_code_id??null,'tax_code_snapshot'=>$r->tax_code_snapshot??null,'tax_name_snapshot'=>$r->tax_name_snapshot??null,'tax_rate_snapshot'=>(float)($r->tax_rate_snapshot??0),'vat_amount'=>(float)($r->vat_amount??0),'total_before_vat'=>(float)($r->total_before_vat??0),'total_after_vat'=>(float)($r->total_after_vat??0)];}
-        $rate=(float)($s->exchange_rate?:1);$physical=(float)($s->physical_net_weight_kg??0);
+        $physical=(float)($s->physical_net_weight_kg??0);
         DB::table('shipments')->where('id',$sid)->update([
             'accepted_weight_kg'=>round($accepted,3),'item_deduction_weight_kg'=>round($ded,3),'weight_variance_kg'=>round($gross-$physical,3),
             'total_before_discount'=>round($before,3),'discount_amount'=>round((float)DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->sum('discount_amount'),3),
-            'vat_amount'=>round($vat,3),'total_amount'=>round($after,3),'base_total_before_vat'=>round($before*$rate,3),'base_vat_amount'=>round($vat*$rate,3),'base_total_amount'=>round($after*$rate,3),
+            'vat_amount'=>round($vat,3),'total_amount'=>round($after,3),'base_total_before_vat'=>round((float)$rows->sum('base_total_before_vat'),3),'base_vat_amount'=>round((float)$rows->sum('base_vat_amount'),3),'base_total_amount'=>round((float)$rows->sum('base_total_before_vat')+(float)$rows->sum('base_vat_amount'),3),
             'tax_summary_json'=>json_encode($this->taxes->summary($taxLines),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'updated_at'=>now(),
         ]);
+    }
+
+    /** Header-only FX edits never rebuild identities, allocations or physical evidence. */
+    private function revalueDraftLines(object $old,string $currency,float $rate):void
+    {
+        $rows=DB::table('shipment_items')->where('company_id',$old->company_id)->where('shipment_id',$old->id)->orderBy('id')->lockForUpdate()->get();
+        foreach($rows as $row){
+            if(strtoupper((string)$row->currency_code)!==strtoupper((string)$old->currency_code)||abs((float)$row->exchange_rate-(float)$old->exchange_rate)>0.0000000001)
+                throw new \RuntimeException('عملة أو سعر صرف أحد بنود الشحنة لا يطابق رأسها؛ راجع تجهيز البنود قبل تغيير العملة.');
+            $before=round((float)$row->total_before_vat*$rate,3);$vat=round((float)$row->vat_amount*$rate,3);
+            $values=['currency_code'=>$currency,'exchange_rate'=>$rate,'base_total_before_vat'=>$before,'base_vat_amount'=>$vat,'base_total_after_vat'=>round($before+$vat,3),'base_cost'=>$before,'updated_at'=>now()];
+            if(!\App\Services\Uom\OperationalDocument::isBase($row)){
+                $kg=(float)$row->accepted_qty_kg;$values['final_unit_cost_per_kg']=$kg>0?round($before/$kg,6):0;$values['average_cost']=$kg>0?round($before/($kg/1000),3):0;
+            }
+            DB::table('shipment_items')->where('company_id',$old->company_id)->where('shipment_id',$old->id)->where('id',$row->id)->update($values);
+        }
     }
 
     private function saveItems(int $sid,int $cid,string $type,string $date,string $currency,float $rate,array $items,bool $identityEnabled): void
@@ -268,7 +286,7 @@ class ShipmentService
             $entered=round((float)($r['unit_price']??$r['unit_price_per_kg']??0),6);$perKg=$priceUnit==='TON'?round($entered/1000,6):$entered;$legacyTon=round($perKg*1000,3);
             $disc=round((float)($r['discount_amount']??0),3);$grossValue=round($accepted*$perKg,3);
             $tax=$this->taxes->line($cid,$grossValue,$disc,isset($r['tax_code_id'])&&$r['tax_code_id']!==''?(int)$r['tax_code_id']:null,$date,$type==='SALE'?'SALES':'PURCHASE',isset($r['vat_percent'])?(float)$r['vat_percent']:null);
-            $baseBefore=round((float)$tax['total_before_vat']*$rate,3);$baseVat=round((float)$tax['vat_amount']*$rate,3);$baseAfter=round((float)$tax['total_after_vat']*$rate,3);
+            $baseBefore=round((float)$tax['total_before_vat']*$rate,3);$baseVat=round((float)$tax['vat_amount']*$rate,3);$baseAfter=round($baseBefore+$baseVat,3);
             $values=[
                 'company_id'=>$cid,'shipment_id'=>$sid,'item_id'=>$itemId,'gross_weight'=>0,'tare_weight'=>0,'deduction_weight'=>round($ded/1000,6),'net_weight'=>round($accepted/1000,6),
                 'remaining_qty'=>round($accepted/1000,6),'sold_qty'=>0,'qty_kg'=>$accepted,'remaining_qty_kg'=>$accepted,'sold_qty_kg'=>0,

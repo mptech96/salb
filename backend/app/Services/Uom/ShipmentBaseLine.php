@@ -30,7 +30,7 @@ final class ShipmentBaseLine
             'qty_kg'=>0,'remaining_qty_kg'=>0,'sold_qty_kg'=>0,'inventory_qty_kg'=>0,'price_unit'=>'UNIT','unit_price'=>$snapshot['price'],'unit_price_per_kg'=>0,
             'discount_amount'=>$discount,'vat_percent'=>$tax['tax_rate_snapshot'],'vat_amount'=>$tax['vat_amount'],'total_before_vat'=>$tax['total_before_vat'],'total_after_vat'=>$tax['total_after_vat'],'line_total'=>$tax['line_total'],
             'tax_code_id'=>$tax['tax_code_id'],'tax_code_snapshot'=>$tax['tax_code_snapshot'],'tax_name_snapshot'=>$tax['tax_name_snapshot'],'tax_rate_snapshot'=>$tax['tax_rate_snapshot'],
-            'currency_code'=>$currency,'exchange_rate'=>$rate,'base_total_before_vat'=>$base,'base_vat_amount'=>round((float)$tax['vat_amount']*$rate,3),'base_total_after_vat'=>round((float)$tax['total_after_vat']*$rate,3),
+            'currency_code'=>$currency,'exchange_rate'=>$rate,'base_total_before_vat'=>$base,'base_vat_amount'=>round((float)$tax['vat_amount']*$rate,3),'base_total_after_vat'=>round($base+round((float)$tax['vat_amount']*$rate,3),3),
             'base_cost'=>$base,'cost_share_percent'=>$input['cost_share_percent']??null,'sorting_order'=>$position,'notes'=>$input['notes']??null,'created_at'=>now(),'updated_at'=>now()];
     }
 }

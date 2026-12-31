@@ -36,8 +36,11 @@ class TaxEngineService
 
     public function taxAccount(int $companyId, ?int $taxCodeId, string $mode): int
     {
-        if($taxCodeId){$col=strtoupper($mode)==='PURCHASE'?'purchase_tax_account_id':'sales_tax_account_id';$id=DB::table('tax_codes')->where('company_id',$companyId)->where('id',$taxCodeId)->value($col);if($id)return(int)$id;}
-        $key=strtoupper($mode)==='PURCHASE'?'VAT_INPUT_ACCOUNT':'VAT_OUTPUT_ACCOUNT';$id=DB::table('accounting_settings')->where('company_id',$companyId)->where('setting_key',$key)->value('account_id');
-        if(!$id)throw new \RuntimeException('حساب الضريبة الافتراضي غير مضبوط.'); return(int)$id;
+        $purchase=strtoupper($mode)==='PURCHASE';$id=0;
+        if($taxCodeId){$col=$purchase?'purchase_tax_account_id':'sales_tax_account_id';$id=(int)DB::table('tax_codes')->where('company_id',$companyId)->where('id',$taxCodeId)->value($col);}
+        if(!$id)$id=(int)DB::table('accounting_settings')->where('company_id',$companyId)->where('setting_key',$purchase?'VAT_INPUT_ACCOUNT':'VAT_OUTPUT_ACCOUNT')->value('account_id');
+        if(!$id||!DB::table('accounts')->where('company_id',$companyId)->where('id',$id)->where('is_active',1)->where('allow_posting',1)->where('is_group',0)->exists())
+            throw new \RuntimeException('حساب ضريبة '.($purchase?'المدخلات':'المخرجات').' مفقود أو غير صالح للترحيل؛ اضبط ربط الضريبة في الإعداد المالي.');
+        return $id;
     }
 }

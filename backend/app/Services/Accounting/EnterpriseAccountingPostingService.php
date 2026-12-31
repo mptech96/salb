@@ -50,7 +50,7 @@ class EnterpriseAccountingPostingService
 
         $total=round((float)($inv->base_total_amount??$inv->total_amount),3);
         $ar=$this->accounts->receivable($companyId,(int)$inv->customer_id);
-        $journal[]=['account_id'=>$ar,'debit'=>$total,'credit'=>0,'party_type'=>'CUSTOMER','party_id'=>(int)$inv->customer_id,'description'=>'ذمة العميل - فاتورة '.$inv->invoice_number];
+        $journal[]=['account_id'=>$ar,'debit'=>$total,'credit'=>0,'party_type'=>'CUSTOMER','party_id'=>(int)$inv->customer_id,'foreign_debit'=>$capture===null?(float)$inv->total_amount:0,'foreign_credit'=>0,'description'=>'ذمة العميل - فاتورة '.$inv->invoice_number];
 
         // COGS is determined from the actual FIFO lot sources created immediately before this call.
         foreach($lines as$line){
@@ -103,8 +103,8 @@ class EnterpriseAccountingPostingService
             if($lines->contains(fn($line)=>\App\Services\Uom\OperationalDocument::isBase($line))){
                 foreach(\App\Services\Uom\BaseInvoiceHeaderCost::accountShares($companyId,$inv) as $account=>$amount)if(bccomp($amount,'0',3)>0)$this->pushGrouped($journal,(int)$account,(float)$amount,0,'تكلفة شراء مباشرة وفق توزيع محفوظ');
             }elseif($stockBasisTotal>0){
-                $remain=$headerCosts;$keys=array_keys($stockBasis);$last=end($keys);
-                foreach($stockBasis as$itemId=>$basis){$share=$itemId===$last?$remain:round($headerCosts*($basis/$stockBasisTotal),3);$remain=round($remain-$share,3);$this->pushGrouped($journal,$this->accounts->inventory($companyId,$itemId),$share,0,'تكلفة شراء مباشرة محملة على المخزون');}
+                $shares=LegacyInvoiceHeaderCost::shares($lines,$headerCosts);
+                foreach($lines as $line)if(($shares[$line->id]??0)>0)$this->pushGrouped($journal,$this->accounts->inventory($companyId,(int)$line->item_id),$shares[$line->id],0,'تكلفة شراء مباشرة محملة على المخزون');
             }else{
                 $acc=$lines->isNotEmpty()?$this->accounts->purchaseExpense($companyId,(int)$lines->first()->item_id):$this->accounts->settingAny($companyId,['GENERAL_EXPENSE_ACCOUNT']);
                 $this->pushGrouped($journal,$acc,$headerCosts,0,'تكاليف شراء مباشرة');
@@ -118,7 +118,7 @@ class EnterpriseAccountingPostingService
         $taxDiff=round($vatTotal-$postedTax,3);if(abs($taxDiff)>0.0001){$acc=$this->accounts->settingAny($companyId,['VAT_INPUT_ACCOUNT']);$this->pushGrouped($journal,$acc,$taxDiff>0?$taxDiff:0,$taxDiff<0?abs($taxDiff):0,'تسوية تقريب ضريبة المدخلات');}
 
         $total=round((float)($inv->base_total_amount??$inv->total_amount),3);$ap=$this->accounts->payable($companyId,(int)$inv->supplier_id);
-        $journal[]=['account_id'=>$ap,'debit'=>0,'credit'=>$total,'party_type'=>'SUPPLIER','party_id'=>(int)$inv->supplier_id,'description'=>'ذمة المورد - فاتورة '.$inv->invoice_number];
+        $journal[]=['account_id'=>$ap,'debit'=>0,'credit'=>$total,'party_type'=>'SUPPLIER','party_id'=>(int)$inv->supplier_id,'foreign_debit'=>0,'foreign_credit'=>$capture===null?(float)$inv->total_amount:0,'description'=>'ذمة المورد - فاتورة '.$inv->invoice_number];
 
         $this->assertBalanced($journal,'فاتورة الشراء '.$inv->invoice_number);
         $jid=$this->journals->post([

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Approved 9a2f691 code-only shipment rollout. No SQL mutations or migration entry points."""
+"""Explicitly approved code-only shipment/invoice rollout. No SQL mutations or migration entry points."""
 import hashlib
 import json
 import os
@@ -17,16 +17,13 @@ import sys
 import time
 import uuid
 
-APP = '9a2f691d9d2b5941be36345326d69b48ba8cd89e'
-BASE = '41978b0'  # resolved and checked against the approved commit's sole parent
+APP = None  # Supplied as the owner's exact approved 40-character application SHA.
+BASE = '9a2f691d9d2b5941be36345326d69b48ba8cd89e'  # Current published code, not an arbitrary parent.
 BACK = Path('/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech')
 FRONT = Path('/home/mgye-sulb/htdocs/sulb.mgye.tech')
 NODE = Path('/home/mgye-sulb/.nvm/versions/node/v22.23.2/bin')
 UNIT = 'sulb-frontend.service'
-PATCH = ['app/Services/ShipmentMutationPolicy.php', 'app/Services/ShipmentService.php',
-         'app/Http/Controllers/Api/ShipmentController.php',
-         'app/Http/Controllers/Api/RoadWaybillController.php',
-         'app/Http/Controllers/Api/ExpenseController.php']
+PATCH = ['app/Services/ShipmentMutationPolicy.php', 'app/Services/ShipmentService.php', 'app/Http/Controllers/Api/ShipmentController.php', 'app/Services/FinancialAccountService.php', 'app/Services/EnterpriseInvoiceService.php', 'app/Services/Accounting/EnterpriseAccountingPostingService.php', 'app/Services/Accounting/LegacyInvoiceHeaderCost.php', 'app/Services/TaxEngineService.php', 'app/Services/Uom/ShipmentBaseLine.php', 'app/Http/Controllers/Api/PurchaseInvoiceController.php', 'app/Http/Controllers/Api/SalesInvoiceController.php', 'app/Http/Controllers/Api/FinancialSetupController.php']
 
 
 def require(ok, reason):
@@ -73,7 +70,7 @@ $root=$argv[1];$mode=$argv[2];chdir($root);$loader=require $root.'/vendor/autolo
 if($loader->isClassMapAuthoritative())throw new RuntimeException('AUTHORITATIVE_AUTOLOAD_REQUIRES_REVIEW');
 $loader->setPsr4('App\\',[$root.'/app/']);
 if($mode!=='baseline'){
- foreach(['Services/ShipmentMutationPolicy','Services/ShipmentService','Http/Controllers/Api/ShipmentController','Http/Controllers/Api/RoadWaybillController','Http/Controllers/Api/ExpenseController']as$name)
+ foreach(json_decode($argv[3],true,512,JSON_THROW_ON_ERROR)as$name)
   $loader->addClassMap(['App\\'.str_replace('/','\\',$name)=>$root.'/app/'.$name.'.php']);
 }
 
@@ -134,7 +131,10 @@ $s=function_exists('opcache_get_status')?opcache_get_status(false):false;
 $binding=false;
 if(VERIFY_BINDING){require '/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech/vendor/autoload.php';
  $binding=class_exists(App\Services\ShipmentMutationPolicy::class)
- &&(new ReflectionMethod(App\Services\ShipmentService::class,'save'))->getNumberOfParameters()===6
+ &&(new ReflectionMethod(App\Services\ShipmentService::class,'save'))->getNumberOfParameters()===7
+ &&method_exists(App\Services\FinancialAccountService::class,'documentRate')
+ &&class_exists(App\Services\Accounting\LegacyInvoiceHeaderCost::class)
+ &&(new ReflectionMethod(App\Services\EnterpriseInvoiceService::class,'shipmentLines'))->getNumberOfParameters()===8
  &&method_exists(App\Http\Controllers\Api\ExpenseController::class,'shipmentReference');}
 echo json_encode(['shipment_binding'=>$binding,'uid'=>posix_geteuid(),'sapi'=>PHP_SAPI,'php_major'=>PHP_MAJOR_VERSION,'php_minor'=>PHP_MINOR_VERSION,
 'opcache_enabled'=>is_array($s)&&($s['opcache_enabled']??false),'opcache_status_proven'=>is_array($s)||!filter_var(ini_get('opcache.enable'),FILTER_VALIDATE_BOOL),
@@ -183,7 +183,7 @@ class Deploy:
         return result.stdout.decode().strip() if output else None
 
     def check(self, root, mode):
-        return json.loads(self.run([self.php,self.work/'check.php',root,mode], output=True))
+        return json.loads(self.run([self.php,self.work/'check.php',root,mode,json.dumps([name.removeprefix('app/').removesuffix('.php') for name in PATCH])], output=True))
 
     def http(self, url, expected, bypass=False, json_required=False):
         args=['curl','--silent','--show-error','--fail-with-body','--max-time','30',
@@ -225,17 +225,17 @@ class Deploy:
             r=subprocess.run(['git','-C',str(self.repo),'archive',APP,'backend','frontend','ops/sulb-rc/release-site-runtime.php'],stdout=f,stderr=self.log)
         require(r.returncode==0,'PINNED_SOURCE_EXPORT_FAILED')
         self.run(['tar','-xf',archive,'-C',self.source])
-        parent=self.run(['git','-C',self.repo,'rev-parse',APP+'^'],output=True)
-        require(parent.startswith(BASE),'APPROVED_PARENT_MISMATCH')
+        self.run(['git','-C',str(self.repo),'merge-base','--is-ancestor',BASE,APP])
         for name in PATCH:
             live=BACK/name
-            if name==PATCH[0]:
-                require(not live.exists() or (not live.is_symlink() and digest(live)==digest(self.source/'backend'/name)),'NEW_POLICY_COLLISION')
-            else:
+            baseline=subprocess.run(['git','-C',str(self.repo),'show',BASE+':backend/'+name],stdout=subprocess.PIPE,stderr=self.log)
+            if baseline.returncode==0:
                 trusted_file(live,(0,self.api_uid))
-                # Compare raw Git bytes, never text-normalized production source.
-                raw=subprocess.check_output(['git','-C',str(self.repo),'show',parent+':backend/'+name])
-                require(digest(live) in (hashlib.sha256(raw).hexdigest(),digest(self.source/'backend'/name)), 'BACKEND_SOURCE_DRIFT:'+name)
+                require(digest(live) in (hashlib.sha256(baseline.stdout).hexdigest(),digest(self.source/'backend'/name)), 'BACKEND_SOURCE_DRIFT:'+name)
+            else:
+                require(name=='app/Services/Accounting/LegacyInvoiceHeaderCost.php','UNKNOWN_NEW_BACKEND_PATH')
+                if live.exists():
+                    trusted_file(live,(0,self.api_uid));require(digest(live)==digest(self.source/'backend'/name),'NEW_POLICY_COLLISION')
             require(not live.is_symlink(),'BACKEND_PATCH_SYMLINK')
         for name in ('composer.json','composer.lock'):
             require(digest(BACK/name)==digest(self.source/'backend'/name),'BACKEND_DEPENDENCY_DRIFT')
@@ -438,7 +438,9 @@ class Deploy:
 
 
 def main():
-    require(len(sys.argv)==2,'REPOSITORY_ARGUMENT_REQUIRED')
+    global APP
+    require(len(sys.argv)==3 and re.fullmatch(r'[0-9a-f]{40}',sys.argv[2]) is not None,'EXPLICIT_APPROVED_APPLICATION_SHA_REQUIRED')
+    APP=sys.argv[2]
     require(os.name=='posix' and pwd is not None,'LINUX_REQUIRED')
     require(os.geteuid()==0,'ROOT_REQUIRED')
     import fcntl

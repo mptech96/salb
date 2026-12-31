@@ -79,15 +79,14 @@ class EnterpriseInvoiceService
             if (!$date) throw new \RuntimeException('تاريخ الفاتورة مطلوب.');
 
             $currency = strtoupper(trim((string)($data['currency_code'] ?? $this->money->baseCurrency($companyId))));
-            $rate = isset($data['exchange_rate']) && $data['exchange_rate'] !== ''
-                ? (float)$data['exchange_rate']
-                : $this->money->rate($companyId,$currency,$date);
-            if ($rate <= 0) throw new \RuntimeException('سعر الصرف غير صالح.');
+            $rate=$this->money->documentRate($companyId,$currency,$date,$data['exchange_rate']??null);
 
             $shipmentIds = array_values(array_unique(array_filter(
                 array_map('intval', $data['shipment_ids'] ?? []),
                 fn ($x) => $x > 0
             )));
+
+            sort($shipmentIds,SORT_NUMERIC); // Same parent-lock order for every batch.
 
             // Manual lines are allowed together with shipment-derived lines.
             $manualLines = array_values(array_filter(
@@ -97,7 +96,7 @@ class EnterpriseInvoiceService
             $lines = $manualLines;
             if ($shipmentIds) {
                 $lines = array_merge(
-                    $this->shipmentLines($mode,$companyId,$branchId,$partyId,$shipmentIds,$invoiceId),
+                    $this->shipmentLines($mode,$companyId,$branchId,$partyId,$shipmentIds,$invoiceId,$currency,$rate),
                     $manualLines
                 );
             }
@@ -183,9 +182,11 @@ class EnterpriseInvoiceService
             $taxPrepared = [];
             $itemsBeforeVat = 0.0;
             $vat = 0.0;
+            $cumulativeNet=0.0;$allocatedReduction=0.0;
             foreach ($prepared as $row) {
-                $share = $netBeforeHeader > 0 ? $row['net'] / $netBeforeHeader : 0;
-                $allocatedHeaderDiscount = round($headerReduction * $share,3);
+                $cumulativeNet=round($cumulativeNet+$row['net'],3);
+                $target=$netBeforeHeader>0?round($headerReduction*$cumulativeNet/$netBeforeHeader,3):0;
+                $allocatedHeaderDiscount=round($target-$allocatedReduction,3);$allocatedReduction=$target;
                 $tax = $this->taxes->line(
                     $companyId,
                     $row['gross'],
@@ -208,9 +209,16 @@ class EnterpriseInvoiceService
             $vat = round($vat,3);
             $beforeVat = round($itemsBeforeVat + ($sale ? 0 : $transport + $extra),3);
             $total = round($beforeVat + $vat,3);
-            $baseBefore = round($beforeVat * $rate,3);
-            $baseVat = round($vat * $rate,3);
-            $baseTotal = round($total * $rate,3);
+            // Persist the same rounded line components consumed by inventory and GL.
+            // Re-converting the header independently can differ by 0.001 per line.
+            $baseBefore=round(($sale?0:$transport+$extra)*$rate,3);$baseVat=0.0;
+            foreach($taxPrepared as &$preparedLine){
+                $preparedLine['base_before']=round($preparedLine['total_before_vat']*$rate,3);
+                $preparedLine['base_vat']=round($preparedLine['vat_amount']*$rate,3);
+                $preparedLine['base_after']=round($preparedLine['base_before']+$preparedLine['base_vat'],3);
+                $baseBefore+=$preparedLine['base_before'];$baseVat+=$preparedLine['base_vat'];
+            }unset($preparedLine);
+            $baseBefore=round($baseBefore,3);$baseVat=round($baseVat,3);$baseTotal=round($baseBefore+$baseVat,3);
 
             $manualNo = trim((string)($data['invoice_number'] ?? ''));
             if ($manualNo !== '') {
@@ -316,9 +324,9 @@ class EnterpriseInvoiceService
                     'line_total'=>$row['line_total'],
                     'currency_code'=>$currency,
                     'exchange_rate'=>$rate,
-                    'base_total_before_vat'=>round($row['total_before_vat']*$rate,3),
-                    'base_vat_amount'=>round($row['vat_amount']*$rate,3),
-                    'base_total_after_vat'=>round($row['total_after_vat']*$rate,3),
+                    'base_total_before_vat'=>$row['base_before'],
+                    'base_vat_amount'=>$row['base_vat'],
+                    'base_total_after_vat'=>$row['base_after'],
                     'notes'=>$row['notes'] ?? null,
                     'created_at'=>now(),
                     'updated_at'=>now(),
@@ -405,6 +413,12 @@ class EnterpriseInvoiceService
                 ->orderBy('l.id')->lockForUpdate()->get();
             if($lines->isEmpty())throw new \RuntimeException('الفاتورة لا تحتوي أصنافاً.');
             if($lines->contains(fn($line)=>\App\Services\Uom\OperationalDocument::isBase($line))&&DB::transactionLevel()!==1&&$ownedScope===null&&!$uomOwned)throw new \RuntimeException('UOM_TRUSTED_POSTING_ROOT_REQUIRED');
+
+            $expectedBefore=round((float)$lines->sum('base_total_before_vat')+($sale?0:round(((float)($inv->transport_cost??0)+(float)($inv->extra_cost??0))*(float)$inv->exchange_rate,3)),3);
+            $expectedVat=round((float)$lines->sum('base_vat_amount'),3);
+            if(abs((float)$inv->base_total_before_vat-$expectedBefore)>0.0001||abs((float)$inv->base_vat_amount-$expectedVat)>0.0001||abs((float)$inv->base_total_amount-round($expectedBefore+$expectedVat,3))>0.0001)
+                throw new \RuntimeException('قيم التحويل في مسودة الفاتورة لا تطابق مجموع بنودها؛ افتح تعديل المسودة وأعد حفظها لتحديث التقريب قبل الترحيل. لم يتغير المخزون أو القيد.');
+            foreach($lines as $line)if((float)$line->base_vat_amount>0)$this->taxes->taxAccount($companyId,$line->tax_code_id?(int)$line->tax_code_id:null,$sale?'SALES':'PURCHASE');
 
             // Accounting preflight BEFORE physical stock movement. A missing item/group/category account blocks POST cleanly.
             foreach($lines as $line){
@@ -573,7 +587,7 @@ class EnterpriseInvoiceService
         });
     }
 
-    private function shipmentLines(string $mode,int $companyId,int $branchId,int $partyId,array $ids,?int $editingInvoiceId=null): array
+    private function shipmentLines(string $mode,int $companyId,int $branchId,int $partyId,array $ids,?int $editingInvoiceId=null,?string $currency=null,?float $rate=null): array
     {
         $out=[];
         $type=$mode==='SALE'?'SALE':'PURCHASE';
@@ -586,13 +600,16 @@ class EnterpriseInvoiceService
             if($mode==='SALE'&&(int)$shipment->customer_id!==$partyId)throw new \RuntimeException('كل شحنات البيع يجب أن تخص العميل نفسه.');
             if($mode==='PURCHASE'&&(int)$shipment->supplier_id!==$partyId)throw new \RuntimeException('كل شحنات الشراء يجب أن تخص المورد نفسه.');
 
+            if(strtoupper((string)$shipment->currency_code)!==$currency)throw new \RuntimeException('عملة الشحنة '.$shipment->shipment_number.' لا تطابق عملة الفاتورة؛ اختر العملة نفسها قبل الضم.');
+            if(abs((float)$shipment->exchange_rate-(float)$rate)>0.0000000001)throw new \RuntimeException('سعر صرف الشحنة '.$shipment->shipment_number.' لا يطابق الفاتورة؛ وحّد السعر قبل الضم.');
+
             $linkQ=DB::table('invoice_shipment_links')->where('company_id',$companyId)->where('shipment_id',$shipmentId);
             if($editingInvoiceId)$linkQ->where(function($q)use($mode,$editingInvoiceId){
                 $q->where('invoice_type','<>',$mode)->orWhere('invoice_id','<>',$editingInvoiceId);
             });
-            if($linkQ->exists())throw new \RuntimeException('الشحنة '.$shipment->shipment_number.' مرتبطة بالفعل بفاتورة أخرى.');
+            if($linkQ->lockForUpdate()->first())throw new \RuntimeException('الشحنة '.$shipment->shipment_number.' مرتبطة بالفعل بفاتورة أخرى.');
 
-            $items=DB::table('shipment_items')->where('company_id',$companyId)->where('shipment_id',$shipmentId)->orderBy('sorting_order')->get();
+            $items=DB::table('shipment_items')->where('company_id',$companyId)->where('shipment_id',$shipmentId)->orderBy('sorting_order')->orderBy('id')->lockForUpdate()->get();
             foreach($items as$item){
                 if(\App\Services\Uom\OperationalDocument::isBase($item)){
                     $out[]=['item_id'=>(int)$item->item_id,'quantity'=>(string)$item->quantity,'unit_code'=>$item->unit_code,'price_unit'=>'UNIT','unit_price'=>(string)$item->uom_price_snapshot,'discount_amount'=>$item->discount_amount,'tax_code_id'=>$item->tax_code_id,'vat_percent'=>$item->vat_percent,'shipment_id'=>$shipmentId,'shipment_item_id'=>(int)$item->id,'notes'=>'من الشحنة '.$shipment->shipment_number];
@@ -619,13 +636,12 @@ class EnterpriseInvoiceService
     {
         $stockLines=$lines->filter(fn($line)=>(int)$line->track_inventory_snapshot===1&&strtoupper((string)$line->item_type_snapshot)!=='SERVICE');
         $headerBase=round(((float)($inv->transport_cost??0)+(float)($inv->extra_cost??0))*(float)($inv->exchange_rate?:1),3);
-        $stockBasis=max(0.001,(float)$stockLines->sum('base_total_before_vat'));
         $headerShares=$stockLines->contains(fn($line)=>\App\Services\Uom\OperationalDocument::isBase($line))?\App\Services\Uom\BaseInvoiceHeaderCost::prepare($companyId,$inv,$stockLines):[];
 
+        $legacyShares=$stockLines->contains(fn($line)=>\App\Services\Uom\OperationalDocument::isBase($line))?[]:\App\Services\Accounting\LegacyInvoiceHeaderCost::shares($stockLines,$headerBase);
         foreach($lines as$line){
             if((int)$line->track_inventory_snapshot!==1||strtoupper((string)$line->item_type_snapshot)==='SERVICE')continue;
-            $share=(float)$line->base_total_before_vat/$stockBasis;
-            $base=round((float)$line->base_total_before_vat+$headerBase*$share,3);
+            $base=round((float)$line->base_total_before_vat+($legacyShares[$line->id]??0),3);
             if($headerShares||\App\Services\Uom\OperationalDocument::isBase($line))$base=bcadd((string)$line->base_total_before_vat,$headerShares[$line->id]??'0',3);
             if(\App\Services\Uom\OperationalDocument::isBase($line)){
                 $shipmentSource=\App\Services\Uom\ShipmentBaseLine::invoiceSource($companyId,(int)$inv->branch_id,(int)$inv->id,$line,'PURCHASE');

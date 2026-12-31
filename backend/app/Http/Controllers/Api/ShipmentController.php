@@ -30,6 +30,7 @@ class ShipmentController extends Controller
         return response()->json(['status'=>true,'data'=>[
             'branches'=>$branches,'suppliers'=>$suppliers,'customers'=>$customers,'cars'=>$cars,'drivers'=>$drivers,'items'=>$items,'currencies'=>$currencies,'tax_codes'=>$taxCodes,
             'financial_accounts'=>$financial,'cost_types'=>$costTypes,'base_currency'=>$money->baseCurrency($cid),'scoped_branch_id'=>$scoped,
+            'exchange_rates'=>DB::table('exchange_rates')->where('company_id',$cid)->whereIn('currency_code',$currencies->pluck('currency_code'))->orderByDesc('valid_from')->orderByDesc('id')->get(['currency_code','rate_to_base','valid_from']),
             'settings'=>DB::table('company_settings')->where('company_id',$cid)->first(),
         ]]);
     }
@@ -53,7 +54,7 @@ class ShipmentController extends Controller
         $v=$r->validate([
             'items.*.id'=>'nullable|integer|min:1|distinct',
             'branch_id'=>'nullable|integer','shipment_type'=>'required|in:PURCHASE,SALE,TRANSFER,INTERNAL','shipment_date'=>'required|date','supplier_id'=>'nullable|integer','customer_id'=>'nullable|integer',
-            'car_id'=>'nullable|integer','driver_id'=>'nullable|integer','currency_code'=>'nullable|string|max:10','exchange_rate'=>'nullable|numeric|gt:0','cost_allocation_method'=>'nullable|in:RELATIVE_VALUE,WEIGHT,MANUAL_PERCENT,MANUAL_COST','notes'=>'nullable|string|max:4000',
+            'confirm_currency_repricing'=>'sometimes|boolean','car_id'=>'nullable|integer','driver_id'=>'nullable|integer','currency_code'=>'nullable|string|max:10','exchange_rate'=>'nullable|numeric|gt:0','cost_allocation_method'=>'nullable|in:RELATIVE_VALUE,WEIGHT,MANUAL_PERCENT,MANUAL_COST','notes'=>'nullable|string|max:4000',
             'items'=>'nullable|array|max:300','items.*.item_id'=>'required_with:items|integer','items.*.quantity'=>'required_without:items.*.gross_qty_kg|string|regex:/^\d+(?:\.\d{1,6})?$/D','items.*.unit_code'=>'nullable|string|max:20','items.*.actual_weight_kg'=>'nullable|string|regex:/^\d+(?:\.\d{1,3})?$/D','items.*.gross_qty_kg'=>'required_without:items.*.quantity|numeric|gt:0','items.*.deduction_qty_kg'=>'nullable|numeric|min:0','items.*.accepted_qty_kg'=>'nullable|numeric|min:0',
             'items.*.deduction_reason'=>'nullable|string|max:500','items.*.price_unit'=>'nullable|in:KG,TON,UNIT','items.*.unit_price'=>'nullable|numeric|min:0','items.*.discount_amount'=>'nullable|numeric|min:0','items.*.tax_code_id'=>'nullable|integer','items.*.vat_percent'=>'nullable|numeric|min:0|max:100','items.*.cost_share_percent'=>'nullable|numeric|min:0|max:100','items.*.manual_allocated_cost'=>'nullable|numeric|min:0','items.*.notes'=>'nullable|string|max:1000',
         ]);

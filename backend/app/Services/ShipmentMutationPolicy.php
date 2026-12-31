@@ -9,7 +9,7 @@ final class ShipmentMutationPolicy
 {
     private ?array $schema = null;
     private ?array $foreignKeys = null;
-    public const RESTRICTED = ['branch_id','shipment_type','supplier_id','customer_id','currency_code','exchange_rate','cost_allocation_method'];
+    public const RESTRICTED = ['branch_id','shipment_type','cost_allocation_method'];
     private const OWNED = ['shipment_items','shipment_costs','weighbridge_cards','shipment_weights','weighbridge_card_item_allocations'];
     private const BILLING = ['invoice_shipment_links','purchase_invoice_shipments','purchase_invoice_lines','sales_invoice_lines'];
 
@@ -174,7 +174,7 @@ final class ShipmentMutationPolicy
             if($field==='cost_allocation_method'&&$preparingItems)continue; // Existing validated item-preparation workflow owns cost-basis changes.
             $before=$old->$field ?? null;$after=$header[$field] ?? null;
             $same=$field==='exchange_rate'?(float)$before===(float)$after:(string)($before??'')===(string)($after??'');
-            if (!$same) throw new \RuntimeException('لا يمكن تغيير الفرع أو نوع الشحنة أو الطرف أو العملة وطريقة توزيع التكلفة بعد ارتباط بيانات تشغيل؛ يمكن تصحيح التاريخ والملاحظات والسيارة والسائق الافتراضيين دون تغيير قراءات الميزان.');
+            if (!$same) throw new \RuntimeException('لا يمكن تغيير الفرع أو نوع الشحنة أو طريقة توزيع التكلفة هنا بعد ارتباط بيانات تشغيل؛ تبقى ملكية كروت الميزان وقراءاتها محفوظة.');
         }
     }
 
@@ -193,7 +193,7 @@ final class ShipmentMutationPolicy
         if ($uid<1) throw new \RuntimeException('تعذر إثبات منفذ العملية لتسجيل التدقيق.');
         DB::table('audit_logs')->insert(['company_id'=>$old->company_id,'branch_id'=>$old->branch_id,'user_id'=>$uid,
             'module_name'=>'SHIPMENTS','action_type'=>$action,'record_id'=>$old->id,
-            'description'=>json_encode(['shipment_number'=>$old->shipment_number,'before'=>array_intersect_key((array)$old,array_flip(['shipment_date','branch_id','shipment_type','supplier_id','customer_id','car_id','driver_id','commercial_status'])),'after'=>$after],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),
+            'description'=>json_encode(['shipment_number'=>$old->shipment_number,'before'=>array_intersect_key((array)$old,array_flip(['shipment_date','branch_id','shipment_type','supplier_id','customer_id','car_id','driver_id','currency_code','exchange_rate','commercial_status'])),'after'=>$after],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),
             'created_at'=>now(),'updated_at'=>now()]);
     }
 }
