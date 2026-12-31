@@ -179,3 +179,5 @@ Stabilized entitlement-feature memo identity; mobile-menu closure and open-group
 Typed journal headers/read lines, reversals, account metadata, form setters and confirmation dialogs. Initial list/meta requests subscribe through stable Promise completion; manual filtering still resets loading and sends the same parameters. Quick-entry validation, balance tolerance, explicit post/reverse access and payloads are unchanged.
 
 - Whole journal page strict lint **0/0**, TypeScript PASS. **66/66 focused tests PASS**: 64 published success/validation snapshots (including all nine journal functions) plus two explicit manual/support access regressions. Catch boundaries remain covered separately.
+
+Batch 26 acceptance correction: the first strict check still found two explicitly annotated account/branch callbacks and therefore had not run the new 66-test selection. Removed those final annotations, reran strict lint, **66/66 tests** and TypeScript successfully. Acceptance applies to this follow-up, not the earlier incomplete check.

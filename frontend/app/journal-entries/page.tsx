@@ -410,8 +410,8 @@ export default function JournalEntriesPage() {
           }
           className="rounded-2xl border p-3"
         />
-        {companyWide && branches.length > 1 && <select value={filters.branch_id} onChange={(e)=>setFilters({...filters,branch_id:e.target.value,page:1})} className="rounded-2xl border p-3"><option value="">كل الفروع</option>{branches.map((branch:any)=><option key={branch.id} value={branch.id}>{branch.branch_name}</option>)}</select>}
-        <select value={filters.account_id || ""} onChange={(e)=>setFilters({...filters,account_id:e.target.value,page:1})} className="rounded-2xl border p-3"><option value="">كل الحسابات</option>{accounts.map((account:any)=><option key={account.id} value={account.id}>{account.account_code} — {account.account_name}</option>)}</select>
+        {companyWide && branches.length > 1 && <select value={filters.branch_id} onChange={(e)=>setFilters({...filters,branch_id:e.target.value,page:1})} className="rounded-2xl border p-3"><option value="">كل الفروع</option>{branches.map((branch)=><option key={branch.id} value={branch.id}>{branch.branch_name}</option>)}</select>}
+        <select value={filters.account_id || ""} onChange={(e)=>setFilters({...filters,account_id:e.target.value,page:1})} className="rounded-2xl border p-3"><option value="">كل الحسابات</option>{accounts.map((account)=><option key={account.id} value={account.id}>{account.account_code} — {account.account_name}</option>)}</select>
         <select value={filters.source_type} onChange={(e)=>setFilters({...filters,source_type:e.target.value,page:1})} className="rounded-2xl border p-3"><option value="">كل المصادر</option>{["MANUAL","REVERSAL","EXPENSE","VOUCHER","PURCHASE","SALE","INVENTORY"].map(source=><option key={source} value={source}>{sourceLabel(source)}</option>)}</select>
         <select value={filters.status || ""} onChange={(e)=>setFilters({...filters,status:e.target.value,page:1})} className="rounded-2xl border p-3"><option value="">كل الحالات</option><option value="POSTED">مرحّل</option><option value="DRAFT">مسودة</option></select>
         <input
