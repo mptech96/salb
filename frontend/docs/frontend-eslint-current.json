@@ -7,34 +7,9 @@
     "build/**",
     "next-env.d.ts"
   ],
-  "errors": 135,
-  "warnings": 15,
-  "byRule": {
-    "@typescript-eslint/no-explicit-any": {
-      "errors": 118,
-      "warnings": 0
-    },
-    "react-hooks/set-state-in-effect": {
-      "errors": 17,
-      "warnings": 0
-    },
-    "react-hooks/exhaustive-deps": {
-      "errors": 0,
-      "warnings": 8
-    },
-    "@next/next/no-img-element": {
-      "errors": 0,
-      "warnings": 5
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "errors": 0,
-      "warnings": 1
-    },
-    "jsx-a11y/alt-text": {
-      "errors": 0,
-      "warnings": 1
-    }
-  },
+  "errors": 0,
+  "warnings": 0,
+  "byRule": {},
   "files": [
     {
       "file": "app/accounting/page.tsx",
@@ -110,217 +85,9 @@
     },
     {
       "file": "app/commercial-returns/page.tsx",
-      "errors": 22,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 7,
-          "column": 14,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 8,
-          "column": 118,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 8,
-          "column": 153,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 8,
-          "column": 188,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 8,
-          "column": 227,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 9,
-          "column": 424,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\commercial-returns\\page.tsx:9:424\n   7 | const labels:any={SALES_RETURN:\"مردود مبيعات\",PURCHASE_RETURN:\"مردود مشتريات\"};\n   8 | export default function CommercialReturnsPage(){const[type,setType]=useState(\"SALES_RETURN\"),[rows,setRows]=useState<any[]>([]),[meta,setMeta]=useState<any>({}),[draft,setDraft]=useState<any>(null),[detail,setDetail]=useState<any>(null),[loading,setLoading]=useState(false),[error,setError]=useState(\"\");const {requestConfirmation,requestInput,feedbackDialog}=useSystemFeedback();\n>  9 | async function load(t=type){setLoading(true);setError(\"\");try{const[a,b]=await Promise.all([api.get(\"/commercial-returns\",{params:{type:t}}),api.get(\"/commercial-returns/meta\",{params:{type:t}})]);setRows(a.data.data||[]);setMeta(b.data.data||{})}catch(e:unknown){const caughtApiError0=apiFailure(e);setError(caughtApiError0?.response?.data?.message||\"تعذر تحميل المردودات.\")}finally{setLoading(false)}}useEffect(()=>{void load(type)},[type]);\n     |                                                                                                                                                                                                                                                                                                                                                                                                                                        ^^^^ Avoid calling setState() directly within an effect\n  10 | async function newDraft(){setDraft({id:null,return_type:type,return_date:today(),source_invoice_id:\"\",notes:\"\",lines:[],source:null})}\n  11 | async function chooseInvoice(id:any){if(!id){setDraft((x:any)=>({...x,source_invoice_id:\"\",lines:[],source:null}));return}setLoading(true);try{const r=await api.get(`/commercial-returns/source/${id}`,{params:{type}});const d=r.data.data;setDraft((x:any)=>({...x,source_invoice_id:Number(id),source:d.invoice,lines:(d.lines||[]).filter((z:any)=>Number(z.returnable_qty)>0).map((z:any)=>({...z,return_quantity:\"0\"}))}))}catch(e:unknown){const caughtApiError1=apiFailure(e);setError(caughtApiError1?.response?.data?.message||\"تعذر تحميل أسطر الفاتورة.\")}finally{setLoading(false)}}\n  12 | function setQty(i:number,v:any){setDraft((d:any)=>({...d,lines:d.lines.map((x:any,n:number)=>n===i?{...x,return_quantity:v}:x)}))}",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 9,
-          "column": 436,
-          "message": "React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 33,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 58,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 250,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 339,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 380,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 12,
-          "column": 28,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 12,
-          "column": 45,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 12,
-          "column": 79,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 13,
-          "column": 63,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 13,
-          "column": 105,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 17,
-          "column": 49,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 17,
-          "column": 128,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 17,
-          "column": 1822,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 18,
-          "column": 708,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 18,
-          "column": 1508,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 19,
-          "column": 1232,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/companies/page.tsx",
@@ -390,159 +157,21 @@
     },
     {
       "file": "app/fixed-assets/assets/components/AssetTable.tsx",
-      "errors": 2,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 228,
-          "column": 24,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 233,
-          "column": 23,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/fixed-assets/assets/page.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 162,
-          "column": 5,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\fixed-assets\\assets\\page.tsx:162:5\n  160 |\n  161 |   useEffect(() => {\n> 162 |     loadAssets();\n      |     ^^^^^^^^^^ Avoid calling setState() directly within an effect\n  163 |   }, [loadAssets]);\n  164 |\n  165 |   /*",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/fixed-assets/categories/page.tsx",
-      "errors": 11,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 86,
-          "column": 6,
-          "message": "React Hook useEffect has a missing dependency: 'loadCategories'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 101,
-          "column": 21,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 174,
-          "column": 22,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 177,
-          "column": 22,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 182,
-          "column": 22,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 186,
-          "column": 22,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 190,
-          "column": 22,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 333,
-          "column": 21,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 376,
-          "column": 21,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 650,
-          "column": 24,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 659,
-          "column": 10,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 677,
-          "column": 10,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/fixed-assets/components/CategoryCard.tsx",
@@ -630,28 +259,9 @@
     },
     {
       "file": "app/fixed-assets/workspace/components/ReportsDrawer.tsx",
-      "errors": 2,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 114,
-          "column": 5,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\fixed-assets\\workspace\\components\\ReportsDrawer.tsx:114:5\n  112 |     if (!open) return;\n  113 |\n> 114 |     setBranchId(\n      |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  115 |       defaultBranchId === null ||\n  116 |         defaultBranchId === undefined\n  117 |         ? \"\"",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 228,
-          "column": 5,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\fixed-assets\\workspace\\components\\ReportsDrawer.tsx:228:5\n  226 |   useEffect(() => {\n  227 |     if (!open) return;\n> 228 |     loadCurrentReport(1);\n      |     ^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  229 |   }, [open, activeTab, loadCurrentReport]);\n  230 |\n  231 |   function resetFilters() {",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/fixed-assets/workspace/components/SellDialog.tsx",
@@ -667,19 +277,9 @@
     },
     {
       "file": "app/fixed-assets/workspace/page.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 285,
-          "column": 5,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\fixed-assets\\workspace\\page.tsx:285:5\n  283 |\n  284 |   useEffect(() => {\n> 285 |     loadData();\n      |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  286 |   }, [loadData]);\n  287 |\n  288 |   /*",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/fixed-assets/workspace/services/fixedAssets.ts",
@@ -701,170 +301,15 @@
     },
     {
       "file": "app/help/page.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 30,
-          "column": 5,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\help\\page.tsx:30:5\n  28 |     const platformAdmin = role === \"SUPER_ADMIN\" && !session.user.company_id && !supportMode;\n  29 |     const features = ((session.subscription as { effective_entitlements?: { features?: Record<string, boolean> } } | null)?.effective_entitlements?.features) ?? {};\n> 30 |     setPlatform(platformAdmin); setSupport(supportMode);\n     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  31 |     setGroups(platformAdmin ? platformNavigation : filterNavigation(companyNavigation, role, session.permissions, supportMode || MANAGER_ROLES.has(role), features));\n  32 |   }, []);\n  33 |   const entries = useMemo(() => accessibleHelpEntries(groups, platform).filter((entry) => !query.trim() || [entry.title, entry.category, entry.purpose, entry.when, ...entry.actions].join(\" \").includes(query.trim())), [groups, platform, query]);",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/imports/page.tsx",
-      "errors": 15,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 18,
-          "column": 28,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 31,
-          "column": 84,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 31,
-          "column": 203,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 32,
-          "column": 40,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 36,
-          "column": 46,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 37,
-          "column": 232,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 38,
-          "column": 22,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\imports\\page.tsx:38:22\n  36 |  const historyList=usePagedSearch(history,(x:any)=>`${x.id||\"\"} ${x.entity_code||\"\"} ${x.source_system||\"\"} ${x.posting_mode||\"\"} ${x.status||\"\"} ${x.created_at||\"\"}`,25);\n  37 |  async function load(){try{const r=await api.get(\"/imports/catalog\");setEntities(r.data.data?.entities||[]);setHistory(r.data.data?.history||[]);setBranches(r.data.data?.branches||[]);setLimits(r.data.data?.limits||limits)}catch(e:any){setMsg(e?.response?.data?.message||\"تعذر تحميل مركز نقل البيانات.\")}}\n> 38 |  useEffect(()=>{void load()},[]);\n     |                      ^^^^ Avoid calling setState() directly within an effect\n  39 |  async function previewFile(){\n  40 |   if(!file){setMsg(\"اختر ملف CSV أو TXT أولًا.\");return;}\n  41 |   if(file.size>limits.max_file_bytes){setMsg(`فشل معاينة الملف: الحد الأقصى ${(limits.max_file_bytes/1024/1024).toFixed(0)} MB.`);return;}",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 38,
-          "column": 30,
-          "message": "React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 53,
-          "column": 12,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 71,
-          "column": 12,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 76,
-          "column": 425,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 91,
-          "column": 596,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 94,
-          "column": 959,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 94,
-          "column": 1527,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 94,
-          "column": 1806,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 98,
-          "column": 800,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/inventory/page.tsx",
@@ -880,154 +325,9 @@
     },
     {
       "file": "app/inventory-operations/recipes/page.tsx",
-      "errors": 15,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 12,
-          "column": 32,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 12,
-          "column": 123,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 13,
-          "column": 34,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 19,
-          "column": 17,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\inventory-operations\\recipes\\page.tsx:19:17\n  17 |  useEffect(()=>{void api.get(\"/inventory-operations/meta\",{params:{include_accounts:false}}).then(r=>{setMeta(r.data.data);setBranch(String(r.data.data.branches?.[0]?.id||\"\"))}).catch(e=>setMessage(e?.response?.data?.message||\"تعذر تحميل البيانات\"))},[]);\n  18 |  async function load(){if(!branch)return;const r=await api.get(\"/inventory/recipes\",{params:{branch_id:branch}});setRecipes(r.data.data||[])}\n> 19 |  useEffect(()=>{setCosts([]);setOperation(null);setSelected(\"\");requestKey.current=null;void load().catch(e=>setMessage(e?.response?.data?.message||\"تعذر تحميل الوصفات\"))},[branch]);\n     |                 ^^^^^^^^ Avoid calling setState() directly within an effect\n  20 |  async function action(work:()=>Promise<void>){if(busy)return;setBusy(true);setMessage(\"\");try{await work();await load()}catch(e:any){setMessage(e?.response?.data?.message||e.message||\"تعذر تنفيذ العملية\")}finally{setBusy(false)}}\n  21 |  const items=recipeItems(meta.items);\n  22 |  function editor(title:string,lines:Line[],set:(x:Line[])=>void){return <fieldset className=\"space-y-3 rounded-2xl border p-4\" disabled={busy||!canCreate}><legend className=\"font-bold\">{title}</legend>{lines.map((line,n)=><div key={n} className=\"grid gap-2 md:grid-cols-4\"><label>الصنف<select aria-label={`${title} الصنف ${n+1}`} className={fieldClassName} value={line.item_id} onChange={e=>{const item=items.find((x:any)=>String(x.id)===e.target.value);set(lines.map((l,k)=>k===n?{...l,item_id:e.target.value,unit_code:item?.inventory_quantity_version===\"BASE_V1\"?item.base_unit_code:\"KG\",quantity:\"\"}:l))}}><option value=\"\">اختر الصنف</option>{items.map((x:any)=><option key={x.id} value={x.id}>{x.item_code} — {x.item_name}</option>)}</select></label><label>الكمية<input aria-label={`${title} الكمية ${n+1}`} inputMode=\"decimal\" className={fieldClassName} value={line.quantity} onChange={e=>set(lines.map((l,k)=>k===n?{...l,quantity:e.target.value}:l))}/></label><label>الوحدة<select aria-label={`${title} الوحدة ${n+1}`} className={fieldClassName} value={line.unit_code} onChange={e=>set(lines.map((l,k)=>k===n?{...l,unit_code:e.target.value}:l))}><option value=\"\">اختر الوحدة</option>{recipeUnits(items.find((x:any)=>String(x.id)===line.item_id)).map((u:any)=><option key={u.id} value={u.code}>{u.code}</option>)}</select></label><button type=\"button\" className={secondaryButtonClassName} disabled={lines.length===1&&!(title===\"المخرجات\"&&type===\"SCRAP\")} onClick={()=>set(lines.filter((_,k)=>k!==n))}>حذف السطر</button></div>)}<button type=\"button\" className={secondaryButtonClassName} onClick={()=>set([...lines,blank()])}>إضافة سطر {title}</button></fieldset>}",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 19,
-          "column": 173,
-          "message": "React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 20,
-          "column": 130,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 22,
-          "column": 418,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 22,
-          "column": 660,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 22,
-          "column": 1217,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 22,
-          "column": 1260,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 24,
-          "column": 402,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 26,
-          "column": 413,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 26,
-          "column": 441,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 27,
-          "column": 901,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 27,
-          "column": 968,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 27,
-          "column": 1351,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/items/page.tsx",
@@ -1049,53 +349,15 @@
     },
     {
       "file": "app/legal/page.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 19,
-          "column": 57,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\legal\\page.tsx:19:57\n  17 |   useEffect(() => {\n  18 |     const requested = window.location.hash.slice(1);\n> 19 |     if (POLICIES.some((item) => item.id === requested)) setActive(requested);\n     |                                                         ^^^^^^^^^ Avoid calling setState() directly within an effect\n  20 |   }, []);\n  21 |   const policy = POLICIES.find((item) => item.id === active)!;\n  22 |   return <section dir=\"rtl\" className=\"space-y-4\"><header className=\"border-b border-slate-200 pb-4\"><div className=\"text-[11px] text-slate-500\">صلب ERP / الحوكمة</div><h1 className=\"mt-1 text-xl font-bold text-slate-950\">المركز القانوني والسياسات</h1><p className=\"mt-1 text-xs text-slate-500\">هيكل مراجعة غير منشور كنص قانوني نهائي. جميع الأقسام الموسومة «مسودة» تحتاج اعتمادًا قانونيًا.</p></header><div className=\"rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-950\"><strong>تنبيه مهم:</strong> لا تمثل هذه الصفحة شروطًا قانونية نهائية. لم تُضف التزامات أو وعود أو سياسات غير موجودة في المشروع.</div><div className=\"grid min-w-0 gap-3 lg:grid-cols-[240px_minmax(0,1fr)]\"><nav className=\"flex gap-2 overflow-x-auto rounded-lg border border-slate-200 bg-white p-2 lg:block lg:space-y-1\" aria-label=\"أقسام السياسات\">{POLICIES.map((item) => <button key={item.id} type=\"button\" onClick={() => { setActive(item.id); history.replaceState(null, \"\", `#${item.id}`); }} className={`shrink-0 rounded-md px-3 py-2 text-right text-xs font-semibold lg:w-full ${active === item.id ? \"bg-[var(--sulb-primary)] text-white\" : \"text-slate-600 hover:bg-slate-50\"}`}>{item.title}</button>)}</nav><article id={policy.id} className=\"min-h-72 rounded-lg border border-slate-200 bg-white p-5\"><div className=\"flex flex-wrap items-center justify-between gap-2\"><h2 className=\"text-lg font-bold text-slate-950\">{policy.title}</h2><span className=\"rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800\">DRAFT · غير معتمد</span></div><p className=\"mt-4 text-sm leading-7 text-slate-600\">{policy.summary}</p><div className=\"mt-5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4\"><h3 className=\"text-xs font-bold text-slate-800\">المطلوب قبل النشر</h3><ul className=\"mt-2 list-inside list-disc space-y-1 text-xs leading-6 text-slate-600\"><li>مراجعة وصياغة مستشار قانوني ضمن نطاق الدول التي تقدم فيها الخدمة.</li><li>تحديد الاسم القانوني والسجل والرقم الضريبي والعنوان والبريد الرسمي والهاتف والنطاق لمالك المنصة.</li><li>اعتماد تاريخ السريان وإدارة الإصدارات وآلية قبول المستخدم.</li></ul></div></article></div></section>;",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/login/page.tsx",
-      "errors": 1,
-      "warnings": 2,
-      "messages": [
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 62,
-          "column": 7,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\login\\page.tsx:62:7\n  60 |\n  61 |     if (query.get(\"session\") === \"expired\") {\n> 62 |       setDialog({\n     |       ^^^^^^^^^ Avoid calling setState() directly within an effect\n  63 |         open: true,\n  64 |         type: \"info\",\n  65 |         title: \"انتهت الجلسة\",",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@next/next/no-img-element",
-          "severity": 1,
-          "line": 155,
-          "column": 15,
-          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
-          "priority": "identity-access",
-          "repairRisk": "review emitted runtime parity"
-        },
-        {
-          "ruleId": "@next/next/no-img-element",
-          "severity": 1,
-          "line": 213,
-          "column": 17,
-          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
-          "priority": "identity-access",
-          "repairRisk": "review emitted runtime parity"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/no-access/page.tsx",
@@ -1105,109 +367,9 @@
     },
     {
       "file": "app/official-documents/page.tsx",
-      "errors": 8,
-      "warnings": 3,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 40,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 46,
-          "column": 60,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-unused-vars",
-          "severity": 1,
-          "line": 59,
-          "column": 9,
-          "message": "'fileUrl' is assigned a value but never used.",
-          "priority": "general",
-          "repairRisk": "review emitted runtime parity"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 83,
-          "column": 5,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\official-documents\\page.tsx:83:5\n  81 |\n  82 |   useEffect(() => {\n> 83 |     loadDocs();\n     |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  84 |     loadSettings();\n  85 |   }, []);\n  86 |",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 198,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 213,
-          "column": 49,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@next/next/no-img-element",
-          "severity": 1,
-          "line": 562,
-          "column": 23,
-          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
-          "priority": "general",
-          "repairRisk": "review emitted runtime parity"
-        },
-        {
-          "ruleId": "jsx-a11y/alt-text",
-          "severity": 1,
-          "line": 562,
-          "column": 23,
-          "message": "img elements must have an alt prop, either with meaningful text, or an empty string for decorative images.",
-          "priority": "general",
-          "repairRisk": "review emitted runtime parity"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 653,
-          "column": 33,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 662,
-          "column": 37,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 671,
-          "column": 53,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/opening-balances/page.tsx",
@@ -1295,287 +457,15 @@
     },
     {
       "file": "app/reports/page.tsx",
-      "errors": 14,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 14,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 63,
-          "column": 42,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 64,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 66,
-          "column": 36,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 70,
-          "column": 40,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 90,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 114,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 121,
-          "column": 26,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\reports\\page.tsx:121:26\n  119 |   }\n  120 |\n> 121 |   useEffect(() => { void loadCatalog(); }, []);\n      |                          ^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  122 |   useEffect(() => { void run(active); }, [active]);\n  123 |\n  124 |   const groups = useMemo(() => {",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 122,
-          "column": 26,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\reports\\page.tsx:122:26\n  120 |\n  121 |   useEffect(() => { void loadCatalog(); }, []);\n> 122 |   useEffect(() => { void run(active); }, [active]);\n      |                          ^^^ Avoid calling setState() directly within an effect\n  123 |\n  124 |   const groups = useMemo(() => {\n  125 |     const m: Record<string, any[]> = {};",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 122,
-          "column": 42,
-          "message": "React Hook useEffect has a missing dependency: 'run'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 125,
-          "column": 29,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 140,
-          "column": 28,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 186,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 193,
-          "column": 41,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 195,
-          "column": 43,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/road-waybills/page.tsx",
-      "errors": 14,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 14,
-          "column": 31,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 22,
-          "column": 114,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 22,
-          "column": 196,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 28,
-          "column": 16,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 30,
-          "column": 23,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\road-waybills\\page.tsx:30:23\n  28 |     } catch (e:any) {setError(e?.response?.data?.message||\"تعذر تحميل طلبات نقل المواد.\");}\n  29 |   }\n> 30 |   useEffect(()=>{void load(1,\"\");},[]);\n     |                       ^^^^ Avoid calling setState() directly within an effect\n  31 |   function change(key:keyof Waybill,value:string){setForm(current=>({...current,[key]:value}));}\n  32 |   function changeLine(index:number,key:keyof Line,value:string){setForm(current=>({...current,lines:current.lines.map((line,i)=>i===index?{...line,[key]:value}:line)}));}\n  33 |   function selectDriver(id:string){const driver=meta.drivers?.find((x:any)=>String(x.id)===id);setForm(current=>({...current,driver_id:id,driver_name:driver?.driver_name||current.driver_name}));}",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 30,
-          "column": 36,
-          "message": "React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 33,
-          "column": 71,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 34,
-          "column": 62,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 35,
-          "column": 177,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 36,
-          "column": 576,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 41,
-          "column": 309,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 41,
-          "column": 1233,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 41,
-          "column": 1492,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 41,
-          "column": 1772,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 41,
-          "column": 3827,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/sales/page.tsx",
@@ -1585,100 +475,9 @@
     },
     {
       "file": "app/settings/page.tsx",
-      "errors": 8,
-      "warnings": 2,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 13,
-          "column": 14,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 22,
-          "column": 21,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 27,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 35,
-          "column": 73,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 47,
-          "column": 21,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 49,
-          "column": 26,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\settings\\page.tsx:49:26\n  47 |     } catch (error: any) { notify(\"error\", \"تعذر تحميل الإعدادات\", err(error)); } finally { setLoading(false); }\n  48 |   };\n> 49 |   useEffect(() => { void load(); }, []);\n     |                          ^^^^ Avoid calling setState() directly within an effect\n  50 |   useEffect(() => { if (!dirty) return; const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); }; window.addEventListener(\"beforeunload\", warn); return () => window.removeEventListener(\"beforeunload\", warn); }, [dirty]);\n  51 |\n  52 |   const save = async () => {",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 49,
-          "column": 37,
-          "message": "React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 59,
-          "column": 21,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 68,
-          "column": 304,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@next/next/no-img-element",
-          "severity": 1,
-          "line": 87,
-          "column": 400,
-          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
-          "priority": "general",
-          "repairRisk": "review emitted runtime parity"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/settings/print-branding/page.tsx",
@@ -1688,19 +487,9 @@
     },
     {
       "file": "app/settings/print-branding/preview/page.tsx",
-      "errors": 1,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 10,
-          "column": 31,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "app/shipments/page.tsx",
@@ -1710,118 +499,9 @@
     },
     {
       "file": "app/statements/page.tsx",
-      "errors": 11,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 13,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 19,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 20,
-          "column": 44,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 25,
-          "column": 36,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 26,
-          "column": 42,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 30,
-          "column": 40,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 33,
-          "column": 22,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 41,
-          "column": 26,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\app\\statements\\page.tsx:41:26\n  39 |   }\n  40 |\n> 41 |   useEffect(() => { void loadEntities(); }, [endpoint, branch]);\n     |                          ^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  42 |   useEffect(() => {\n  43 |     api.get(\"/reports/catalog\").then((r) => {\n  44 |       setProfile(r.data.data?.print_profile || null);",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "react-hooks/exhaustive-deps",
-          "severity": 1,
-          "line": 41,
-          "column": 45,
-          "message": "React Hook useEffect has a missing dependency: 'loadEntities'. Either include it or remove the dependency array.",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 56,
-          "column": 17,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 63,
-          "column": 399,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 97,
-          "column": 333,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "general",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "app/suppliers/page.tsx",
@@ -2095,64 +775,9 @@
     },
     {
       "file": "components/inventory/ProcessingCostEditor.tsx",
-      "errors": 6,
+      "errors": 0,
       "warnings": 0,
-      "messages": [
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 4,
-          "column": 90,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 5,
-          "column": 73,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 7,
-          "column": 16,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 11,
-          "column": 189,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 15,
-          "column": 99,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        },
-        {
-          "ruleId": "@typescript-eslint/no-explicit-any",
-          "severity": 2,
-          "line": 16,
-          "column": 170,
-          "message": "Unexpected any. Specify a different type.",
-          "priority": "financial-operational",
-          "repairRisk": "requires API and value-contract review"
-        }
-      ]
+      "messages": []
     },
     {
       "file": "components/layout/AppShell.tsx",
@@ -2198,28 +823,9 @@
     },
     {
       "file": "components/print/BrandingAssetImage.tsx",
-      "errors": 1,
-      "warnings": 1,
-      "messages": [
-        {
-          "ruleId": "react-hooks/set-state-in-effect",
-          "severity": 2,
-          "line": 9,
-          "column": 54,
-          "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\nC:\\Users\\mptec\\.codex\\worktrees\\sulb-complete-rc\\scrap-system\\frontend\\components\\print\\BrandingAssetImage.tsx:9:54\n   7 |   const identity=`${scopeKey ?? \"\"}:${asset}:${version ?? \"\"}`;\n   8 |   const [image,setImage]=useState<{identity:string;url:string}|null>(null);\n>  9 |   useEffect(()=>{let active=true,url=\"\";if(!enabled){setImage(null);return()=>{active=false}}const request=api.get(`/company-settings/assets/${asset}`,{responseType:\"blob\"}).then(r=>{url=URL.createObjectURL(r.data);if(active)setImage({identity,url})}).catch(()=>{if(active)setImage(null)});void registerPrintAsset(request);return()=>{active=false;if(url)URL.revokeObjectURL(url)}},[asset,version,enabled,scopeKey,identity]);\n     |                                                      ^^^^^^^^ Avoid calling setState() directly within an effect\n  10 |   return enabled && image?.identity===identity ? <img src={image.url} className={className} alt={alt} style={style}/> : null;\n  11 | }\n  12 |",
-          "priority": "lifecycle",
-          "repairRisk": "requires lifecycle acceptance"
-        },
-        {
-          "ruleId": "@next/next/no-img-element",
-          "severity": 1,
-          "line": 10,
-          "column": 50,
-          "message": "Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element",
-          "priority": "general",
-          "repairRisk": "review emitted runtime parity"
-        }
-      ]
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
     },
     {
       "file": "components/print/PrintApprovalBoxes.tsx",
@@ -2324,7 +930,19 @@
       "messages": []
     },
     {
+      "file": "lib/browser-state.ts",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "lib/commercial-page-types.ts",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "lib/commercial-return-types.ts",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -2409,6 +1027,12 @@
     },
     {
       "file": "lib/print-branding.ts",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "lib/processing-recipe-types.ts",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -2528,13 +1152,37 @@
       "messages": []
     },
     {
+      "file": "tests/branding-asset-resource.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/browser-state-pages.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "tests/catch-boundary-transform.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []
     },
     {
+      "file": "tests/commercial-returns-page.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "tests/commercial-uom.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/company-documents-pages.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -2600,6 +1248,12 @@
       "messages": []
     },
     {
+      "file": "tests/fixed-assets-read-pages.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "tests/framework-jsx-runtime.mjs",
       "errors": 0,
       "warnings": 0,
@@ -2613,6 +1267,12 @@
     },
     {
       "file": "tests/frontend-type-parity.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/imports-page.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -2655,6 +1315,12 @@
     },
     {
       "file": "tests/new-base-item.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/official-documents-page.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []
@@ -2703,6 +1369,18 @@
     },
     {
       "file": "tests/processing-recipe.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/processing-recipes-page.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
+      "file": "tests/report-statement-pages.test.mjs",
       "errors": 0,
       "warnings": 0,
       "messages": []

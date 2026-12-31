@@ -242,3 +242,6 @@ Typed category GL references and numeric display boundaries. Read-loader state t
 
 ### Batch 38 — Browser state, help and login
 Replaced synchronous effect-derived state with browser URL/session external-store subscriptions, retaining role/permission filtering and existing login redirect/action logic. Expired-session notice no longer resets form fields; legal content remains explicitly draft/unapproved. Public login logos use fixed-frame Next images. TypeScript, strict file lint and three isolated DOM tests passed (legal deep link/tab, expired notice preserving username/no request, scoped help/signout).
+
+### Batch 39 — Authenticated print images
+Each enabled company/asset/version now owns its authenticated blob, abort and cleanup. Late cancelled responses cannot create stale URLs; decode joins print readiness. Next images remain unoptimized for private blobs; explicit intrinsic/width/height/box sizing preserves caller layout and natural dimensions. TypeScript, strict lint and three resource lifecycle tests passed; all eight published document HTML parity tests and three settings/waybill DOM tests passed. Full lint snapshot is now 0 errors / 0 warnings; final build/full-suite/browser acceptance still pending.

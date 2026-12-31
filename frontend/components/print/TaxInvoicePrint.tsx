@@ -88,10 +88,10 @@ export default function TaxInvoicePrint({ data, profile }: { data: unknown; kind
     <style jsx global>{`@media print { @page { size: A4 ${orientation}; margin: ${margin}mm; } }`}</style>
     <PrintWatermark profile={profile} family="invoice" />
     <header className="tax-invoice-branding">
-      {printVisible(options, "header_image") && options.header_mode !== "TEXT" && <BrandingAssetImage asset="header_image" scopeKey={scopeKey} enabled={Boolean(profile?.header_image_url || profile?.has_header_image || profile?.header_image_path)} alt="ترويسة الشركة" className="tax-invoice-header-image" style={{ maxHeight: `${Math.max(10, Math.min(42, Number(options.header_height_mm) || 24))}mm`, objectFit: "contain" }} />}
+      {printVisible(options, "header_image") && options.header_mode !== "TEXT" && <BrandingAssetImage sizing="width" asset="header_image" scopeKey={scopeKey} enabled={Boolean(profile?.header_image_url || profile?.has_header_image || profile?.header_image_path)} alt="ترويسة الشركة" className="tax-invoice-header-image" style={{ maxHeight: `${Math.max(10, Math.min(42, Number(options.header_height_mm) || 24))}mm`, objectFit: "contain" }} />}
       {options.header_mode !== "FULL_IMAGE" && <div className="tax-invoice-brand-row">
         <div className="tax-invoice-company">
-          {printVisible(options, "logo") && options.header_mode !== "TEXT" && <BrandingAssetImage asset="logo" scopeKey={scopeKey} enabled={Boolean(profile?.logo_url || profile?.logo_data_uri || profile?.has_logo || profile?.logo_path)} alt="شعار الشركة" className="tax-invoice-logo" style={{ width: `${logoWidth}mm` }} />}
+          {printVisible(options, "logo") && options.header_mode !== "TEXT" && <BrandingAssetImage sizing="width" asset="logo" scopeKey={scopeKey} enabled={Boolean(profile?.logo_url || profile?.logo_data_uri || profile?.has_logo || profile?.logo_path)} alt="شعار الشركة" className="tax-invoice-logo" style={{ width: `${logoWidth}mm` }} />}
           <div>
             {printVisible(options, "company_name") && <><strong>{companyName}</strong>{companyNameEn && <span lang="en" dir="ltr">{companyNameEn}</span>}</>}
             {printVisible(options, "company_details") && <small>{[

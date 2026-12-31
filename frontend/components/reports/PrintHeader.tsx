@@ -25,11 +25,11 @@ export default function PrintHeader({ profile, title, filters, family="report", 
     <header dir={localeDirection(locale)} className={`print-branding-header relative z-10 border-b-2 ${options.variant === "COMPACT" ? "mb-2 pb-2" : "mb-5 pb-4"}`} style={{borderColor:options.variant === "MODERN" ? profile?.secondary_color || "#123D68" : profile?.primary_color||"#0B2A4A"}}>
       <style jsx global>{`@media print { @page { size: A4 ${orientation}; margin: ${margin}mm; } }`}</style>
       <PrintWatermark profile={profile} family={resolvedFamily} />
-      {printVisible(options,"header_image") && options.header_mode !== "TEXT" && <BrandingAssetImage asset="header_image" scopeKey={profile?.company_id} enabled={Boolean(profile?.header_image_url || profile?.has_header_image || profile?.header_image_path)} alt="ترويسة الشركة" className="mb-2 w-full object-contain" style={{maxHeight:`${Math.max(10,Math.min(60,Number(options.header_height_mm)||28))}mm`}} />}
+      {printVisible(options,"header_image") && options.header_mode !== "TEXT" && <BrandingAssetImage sizing="width" asset="header_image" scopeKey={profile?.company_id} enabled={Boolean(profile?.header_image_url || profile?.has_header_image || profile?.header_image_path)} alt="ترويسة الشركة" className="mb-2 w-full object-contain" style={{maxHeight:`${Math.max(10,Math.min(60,Number(options.header_height_mm)||28))}mm`}} />}
       {options.header_mode !== "FULL_IMAGE" && <>
       <div className="flex items-start justify-between gap-5">
         <div className="flex items-start gap-4">
-          {printVisible(options,"logo") && options.header_mode !== "TEXT" && <BrandingAssetImage asset="logo" scopeKey={profile?.company_id} enabled={Boolean(profile?.logo_url || profile?.logo_data_uri || profile?.has_logo || profile?.logo_path)} alt="شعار الشركة" className="object-contain" style={{width:`${logoWidth}mm`,maxHeight:`${Math.max(12, Math.min(45, logoWidth))}mm`}} />}
+          {printVisible(options,"logo") && options.header_mode !== "TEXT" && <BrandingAssetImage sizing="width" asset="logo" scopeKey={profile?.company_id} enabled={Boolean(profile?.logo_url || profile?.logo_data_uri || profile?.has_logo || profile?.logo_path)} alt="شعار الشركة" className="object-contain" style={{width:`${logoWidth}mm`,maxHeight:`${Math.max(12, Math.min(45, logoWidth))}mm`}} />}
           <div>
             <div className="text-xl font-black text-[#0B2A4A]">
               {printVisible(options,"company_name") ? companyName : null}
@@ -63,8 +63,8 @@ export default function PrintHeader({ profile, title, filters, family="report", 
       </div>
       {showApprovals && resolvedFamily !== "road" && (printVisible(options,"signature") && (profile?.signature_url || profile?.signature_path || profile?.has_signature) || printVisible(options,"stamp") && (profile?.stamp_url || profile?.stamp_path || profile?.has_stamp)) ? (
         <div className="mt-3 flex items-end justify-end gap-5" aria-label="اعتمادات المستند">
-          {printVisible(options,"signature") && <BrandingAssetImage asset="signature" scopeKey={profile?.company_id} enabled={Boolean(profile?.signature_url || profile?.signature_path || profile?.has_signature)} alt="صورة التوقيع المحفوظة؛ ليست توقيعًا إلكترونيًا" className="h-12 max-w-32 object-contain" />}
-          {printVisible(options,"stamp") && <BrandingAssetImage asset="stamp" scopeKey={profile?.company_id} enabled={Boolean(profile?.stamp_url || profile?.stamp_path || profile?.has_stamp)} alt="صورة الختم المحفوظة؛ ليست اعتمادًا إلكترونيًا" className="h-14 w-14 object-contain" />}
+          {printVisible(options,"signature") && <BrandingAssetImage sizing="height" asset="signature" scopeKey={profile?.company_id} enabled={Boolean(profile?.signature_url || profile?.signature_path || profile?.has_signature)} alt="صورة التوقيع المحفوظة؛ ليست توقيعًا إلكترونيًا" className="h-12 max-w-32 object-contain" />}
+          {printVisible(options,"stamp") && <BrandingAssetImage sizing="box" asset="stamp" scopeKey={profile?.company_id} enabled={Boolean(profile?.stamp_url || profile?.stamp_path || profile?.has_stamp)} alt="صورة الختم المحفوظة؛ ليست اعتمادًا إلكترونيًا" className="h-14 w-14 object-contain" />}
         </div>
       ) : null}
     </header>
