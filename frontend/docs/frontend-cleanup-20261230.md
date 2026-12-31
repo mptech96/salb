@@ -88,3 +88,9 @@ Typed read-only salary/print contracts. Resource-keyed state and abort handling 
 
 - Salary-slip and test helpers strict lint: **0/0**. TypeScript: PASS.
 - **13/13 focused tests PASS**, including the first committed frame on employee change, delayed-response isolation, payroll approval/payment, published print-header output and framework adapter assertions. No production/API writes occurred.
+
+## Batch 12 — account tree and draft contracts
+
+Replaced account/tree/form `any` declarations with the existing account schema and explicit draft setters. No tree ordering, selected identity, filter, flags or save payload changed.
+
+- Changed modules strict lint **0/0**; TypeScript PASS. **35/35 focused tests PASS**, including byte-equivalent emitted JavaScript for the entire account form and tree against published 9a2f691, all existing financial selector regressions and failure-boundary tests.

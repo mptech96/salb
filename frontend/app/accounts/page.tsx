@@ -1,8 +1,9 @@
 "use client";
+import type {AccountRow,AccountDraft} from "@/lib/account-page-types";
 import {apiFailure} from "@/lib/api-failure";
 
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import api from "../api";
 
 import ERPPage from "@/components/erp/layout/ERPPage";
@@ -29,11 +30,11 @@ const emptyForm = {
 };
 
 export default function AccountsPage() {
-  const [accounts, setAccounts] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [search, setSearch] = useState("");
-  const [msg, setMsg] = useState<any>(null);
+  const [msg, setMsg] = useState<ComponentProps<typeof ERPMessage>["msg"]>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<any>(emptyForm);
+  const [form, setForm] = useState<AccountDraft>(emptyForm);
 
   useEffect(() => {
     loadAccounts();
@@ -117,7 +118,7 @@ export default function AccountsPage() {
   ) : (
     <ERPTree
       rows={filtered}
-      onSelect={(account: any) => {
+      onSelect={(account) => {
         setMsg({
           type: "info",
           title: account.account_name,

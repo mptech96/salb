@@ -1,16 +1,18 @@
 "use client";
+import type {AccountRow} from "@/lib/account-page-types";
+import type {UiId,UiNumber} from "@/lib/shipment-page-types";
 
 import { useMemo, useState } from "react";
 
 type TreeNode = {
-  id: any;
-  parent_id?: any;
-  label?: string;
-  code?: string;
-  type?: string;
-  is_group?: any;
+  id: UiId;
+  parent_id?: UiId|null;
+  label?: string|null;
+  code?: string|null;
+  type?: string|null;
+  is_group?: UiNumber;
   children?: TreeNode[];
-  raw?: any;
+  raw: AccountRow;
 };
 
 export default function ERPTree({
@@ -21,14 +23,14 @@ export default function ERPTree({
   codeKey = "account_code",
   typeKey = "account_type",
   onSelect,
-}: any) {
+}: {rows?:AccountRow[];idKey?:"id";parentKey?:"parent_id";labelKey?:"account_name"|"label";codeKey?:"account_code"|"code";typeKey?:"account_type"|"type";onSelect?:(row:AccountRow)=>void}) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const tree = useMemo(() => {
-    const map = new Map<any, TreeNode>();
+    const map = new Map<UiId, TreeNode>();
     const roots: TreeNode[] = [];
 
-    rows.forEach((r: any) => {
+    rows.forEach((r) => {
       map.set(r[idKey], {
         id: r[idKey],
         parent_id: r[parentKey],
@@ -58,7 +60,7 @@ export default function ERPTree({
     return roots;
   }, [rows, idKey, parentKey, labelKey, codeKey, typeKey]);
 
-  function toggle(id: any) {
+  function toggle(id: UiId) {
     setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
