@@ -1,5 +1,9 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
 
+
+import type {ComponentProps} from "react";
+import type {UiNumber,UiId} from "@/lib/shipment-page-types";
 import {useEffect,useMemo,useState} from "react";
 import api from "../api";
 import {inventoryBalance,lotQuantity,movementQuantity,isBaseLot} from "@/lib/inventory-uom";
@@ -7,15 +11,19 @@ import SystemDialog from "@/components/common/SystemDialog";
 import {EnterpriseDrawer,EnterpriseFilterBar,EnterpriseTable,EnterpriseTabs} from "@/components/design-system/EnterpriseWorkspace";
 import {PageHeader,StatCard,StatusBadge,SurfaceCard,fieldClassName,secondaryButtonClassName} from "@/components/ui/enterprise";
 
-const n=(v:any,d=3)=>Number(v||0).toLocaleString("ar-SA",{minimumFractionDigits:d,maximumFractionDigits:d});
+type Balance=Parameters<typeof inventoryBalance>[0]&{item_id:number;branch_id?:UiId|null;branch_name?:string|null;item_code?:string;item_name:string;balance_ton?:UiNumber;avg_cost_per_base?:UiNumber;avg_cost_per_kg?:UiNumber;avg_cost_per_ton?:UiNumber;stock_value?:UiNumber;open_lots?:UiNumber};
+type Valuation={balance_kg?:UiNumber;balance_ton?:UiNumber;stock_value?:UiNumber;open_lots?:UiNumber};
+type Lot=Parameters<typeof lotQuantity>[0]&{id:number;lot_number:string;source_type:string;shipment_number?:string;unit_cost_per_base?:UiNumber;unit_cost_per_kg?:UiNumber;lot_status:string};
+type Movement=Parameters<typeof movementQuantity>[0]&{id:number;movement_at?:string;created_at?:string;item_code?:string;item_name?:string;branch_name?:string;lot_number?:string;movement_type:string;source_type?:string};
+const n=(v:unknown,d=3)=>Number(v||0).toLocaleString("ar-SA",{minimumFractionDigits:d,maximumFractionDigits:d});
 
 export default function InventoryPage(){
- const [rows,setRows]=useState<any[]>([]),[valuation,setValuation]=useState<any>({}),[lots,setLots]=useState<any[]>([]),[movements,setMovements]=useState<any[]>([]);
- const [selected,setSelected]=useState<any>(null),[loading,setLoading]=useState(true),[tab,setTab]=useState("balances"),[search,setSearch]=useState(""),[branch,setBranch]=useState("ALL");
- const [dialog,setDialog]=useState<any>({open:false,type:"info",title:"",message:""});
- async function load(){setLoading(true);try{const [a,b,c]=await Promise.all([api.get("/inventory"),api.get("/inventory/valuation"),api.get("/inventory/movements")]);setRows(a.data.data||[]);setValuation(b.data.data||{});setMovements(c.data.data||[]);}catch(e:any){setDialog({open:true,type:"error",title:"تعذر تحميل المخزون",message:e?.response?.data?.message||"تعذر قراءة المخزون."});}finally{setLoading(false);}}
- async function openLots(row:any){try{const r=await api.get("/inventory/lots",{params:{item_id:row.item_id}});setLots(r.data.data||[]);setSelected(row);}catch(e:any){setDialog({open:true,type:"error",title:"تعذر فتح الدفعات",message:e?.response?.data?.message||"تعذر قراءة دفعات الصنف."});}}
- useEffect(()=>{void load();},[]);
+ const [rows,setRows]=useState<Balance[]>([]),[valuation,setValuation]=useState<Valuation>({}),[lots,setLots]=useState<Lot[]>([]),[movements,setMovements]=useState<Movement[]>([]);
+ const [selected,setSelected]=useState<Balance|null>(null),[loading,setLoading]=useState(true),[tab,setTab]=useState("balances"),[search,setSearch]=useState(""),[branch,setBranch]=useState("ALL");
+ const [dialog,setDialog]=useState<Pick<ComponentProps<typeof SystemDialog>,"open"|"type"|"title"|"message">>({open:false,type:"info",title:"",message:""});
+ useEffect(()=>{const controller=new AbortController();const signal=controller.signal;void Promise.all([api.get("/inventory",{signal}),api.get("/inventory/valuation",{signal}),api.get("/inventory/movements",{signal})]).then(([a,b,c])=>{if(signal.aborted)return;setRows(a.data.data||[]);setValuation(b.data.data||{});setMovements(c.data.data||[])}).catch((error:unknown)=>{if(!signal.aborted)setDialog({open:true,type:"error",title:"تعذر تحميل المخزون",message:apiFailure(error).response?.data?.message||"تعذر قراءة المخزون."})}).finally(()=>{if(!signal.aborted)setLoading(false)});return()=>controller.abort()},[]);
+ async function openLots(row:Balance){try{const r=await api.get("/inventory/lots",{params:{item_id:row.item_id}});setLots(r.data.data||[]);setSelected(row);}catch(e:unknown){const caughtApiError0=apiFailure(e);setDialog({open:true,type:"error",title:"تعذر فتح الدفعات",message:caughtApiError0?.response?.data?.message||"تعذر قراءة دفعات الصنف."});}}
+
  const branches=useMemo(()=>Array.from(new Map(rows.filter(x=>x.branch_id).map(x=>[String(x.branch_id),String(x.branch_name||`#${x.branch_id}`)])).entries()),[rows]);
  const filtered=useMemo(()=>rows.filter(r=>{const q=search.trim().toLowerCase();return(branch==="ALL"||String(r.branch_id)===branch)&&(!q||`${r.item_code||""} ${r.item_name||""} ${r.branch_name||""}`.toLowerCase().includes(q));}),[rows,search,branch]);
  const count=useMemo(()=>rows.filter(x=>Number(x.balance_base_quantity??x.balance_kg??0)>0).length,[rows]);

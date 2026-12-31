@@ -113,3 +113,9 @@ Typed item drafts, six inherited GL references, metadata and server quantity/fla
 Added explicit read contracts for overview, integrity, trial balance/income/balance-sheet and VAT endpoints. Numeric formatting remains server-value based. Initial/subsequent request handling now has explicit cancellation and user-triggered refresh boundaries; editing filters still does not issue requests. Tab changes retain current filter parameters. Financial-year permissions/explicit close confirmation and payloads are unchanged; only failure typing and network completion lifecycle changed.
 
 - All five pages/new model/test strict lint **0/0**, TypeScript PASS. **11/11 related tests PASS**: four actual report DOM flows plus manual journal permission tests and published print-header snapshots. Fixtures are isolated; no financial history or production tests were repeated.
+
+## Batch 16 — inventory read dashboard
+
+Typed balance/lot/movement reads from the existing quantity helpers and endpoint fields. Initial Promise subscription is cancellable; lot inspection remains a read-only request using the selected item ID. No quantity conversion, FIFO, valuation or filtering algorithm changed.
+
+- Inventory page strict lint **0/0**, TypeScript PASS. **5/5 related tests PASS** covering exact tiny/negative/large decimal reads, stored BASE invoice/return units, transfer payload and dimensional dashboard display. Standalone legacy renderers emit styled-jsx attribute notices; these are test-adapter notices, not hidden lint findings.
