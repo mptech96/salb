@@ -101,3 +101,9 @@ Typed the financial-account form, account/meta rows, paginated ledger and summar
 
 - Whole page strict lint **0/0**; TypeScript PASS. **13/13 affected tests PASS**, including existing GL/operational ID save regressions, account selector failures and error parsing.
 - Intermediate full-project inventory after batch 12: **564 errors / 41 warnings**; this is an intermediate measurement, not final qualification.
+
+## Batch 14 — item catalogue and unit editor
+
+Typed item drafts, six inherited GL references, metadata and server quantity/flag fields. Readonly tuples identify real account keys; no forced unknown assertions were added. Stable loading preserves include_accounts:false. Unit selection/revision clears dependent state during the render transition instead of a synchronous Effect; the existing network subscription remains cancellable. New-base-item failures use the shared unknown boundary.
+
+- Entire item page, unit editor, new-item form and adjusted test strict lint **0/0**; TypeScript PASS. **12/12 affected tests PASS**, retaining item GL identity, exact conversion/price decimals, schema gating, new-item payload, and financial selector regressions.

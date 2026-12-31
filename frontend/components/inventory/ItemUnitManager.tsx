@@ -24,9 +24,11 @@ export default function ItemUnitManager({ items }: { items: Item[] }) {
   const [message, setMessage] = useState("");
   const [revision, setRevision] = useState(0);
 
+  const resourceKey=`${item}:${revision}`;
+  const [previousKey,setPreviousKey]=useState(resourceKey);
+  if(previousKey!==resourceKey){setPreviousKey(resourceKey);setDefinition(null);setUnit("");setMapping("");setMessage("");}
   useEffect(() => {
     let active = true;
-    setDefinition(null); setUnit(""); setMapping(""); setMessage("");
     if (!item) return;
     api.get(`/items/${item}/units`).then(response => {
       if (active) setDefinition(response.data.data);

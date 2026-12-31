@@ -1,4 +1,6 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
+
 import {useEffect,useState,type FormEvent} from "react";
 import api from "@/app/api";
 
@@ -13,7 +15,7 @@ export default function NewBaseItem({onCreated}:{onCreated?:()=>void}){
     setBusy(true);setMessage("");
     try{await api.post('/items',{item_name:name.trim(),item_code:code.trim()||null,item_type:'STOCK',track_inventory:true,base_uom_id:Number(unit)});
       setName("");setCode("");setMessage('تم إنشاء الصنف ووحدته الأساسية. يمكنك الآن إضافة وحداته الفرعية.');onCreated?.();
-    }catch(error:any){setMessage(error?.response?.data?.message||'تعذر إنشاء الصنف. تحقق من صلاحيات إنشاء الأصناف وإدارة وحداتها.');}finally{setBusy(false);}
+    }catch(error:unknown){const caughtApiError0=apiFailure(error);setMessage(caughtApiError0?.response?.data?.message||'تعذر إنشاء الصنف. تحقق من صلاحيات إنشاء الأصناف وإدارة وحداتها.');}finally{setBusy(false);}
   }
   if(!units.length)return null;
   return <form aria-label="صنف جديد بوحدة أساسية" onSubmit={event=>void create(event)} className="mb-4 grid gap-3 rounded-xl border bg-slate-50 p-4 sm:grid-cols-2" dir="rtl">
