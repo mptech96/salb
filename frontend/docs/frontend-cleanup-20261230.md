@@ -205,3 +205,10 @@ Typed the per-document endpoint map and discriminated print packets for invoices
 Separated initial read completion from manual loading transitions in dashboard/audit; typed audit export rows and scalar request filters. Permission-matrix loading is stable/cancellable; explicit overrides, inherited permissions, selected-user identity and save route remain unchanged.
 
 - All three pages/test strict lint **0/0**, TypeScript PASS. **5/5 related tests PASS**: returned dashboard metrics/dimensional stock text, read-only audit loading, explicit DENY persisted only after save to selected user17, plus existing financial/support capability tests. The matrix test uses a native fixture selector; shared search-select acceptance remains separate.
+
+## Batch 31 — recipe/cost editor contracts and branch transitions
+
+Typed recipe metadata, stored definitions and documented processing costs. Branch selection resets the same dependent draft fields in the branch event/metadata completion rather than a synchronous Effect; recipe reads are cancellable. Request-key retention, approved-definition selection, posting permission and exact decimal payload remain unchanged. A missing selected recipe is explicitly rejected before constructing an operation request.
+
+- Recipe page, cost editor, model and test strict lint **0/0**; TypeScript PASS. **12/12 related tests PASS** (ten quantity/account regressions plus two actual recipe-page flows): retry preserves request key, successful draft cannot be created twice, branch changes clear selected recipe/cost drafts without a POST.
+- Latest complete inventory before this batch: **135 errors / 15 warnings**. Remaining work is still not release-qualified.
