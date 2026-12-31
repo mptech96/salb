@@ -1,7 +1,8 @@
+import type {ShipmentLine} from "./shipment-page-types";
 import { exactQuantity, isBaseLot } from "./inventory-uom";
 
 /** Frozen transaction quantities and independent physical evidence for printing. */
-export function shipmentPrintLine(line: Record<string, any>) {
+export function shipmentPrintLine(line: ShipmentLine) {
   const base = isBaseLot(line);
   return {
     quantity: `${exactQuantity(base ? line.quantity : line.accepted_qty_kg)} ${base ? line.unit_code || "—" : "KG"}`,

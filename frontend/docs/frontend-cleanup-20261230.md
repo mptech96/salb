@@ -16,3 +16,11 @@ Reapplied the reviewed non-shipment changes from 62f8beb, rather than merging it
 - Build and isolated interactive acceptance are required again after the complete cleanup. Production remains unchanged.
 
 Each subsequent batch will record its focused acceptance here. No final Frontend deploy command will point at an unqualified intermediate batch.
+
+## Batch 2 — numeric and UOM helper contracts
+
+Replaced helper `any` inputs with explicit entered/stored quantity, price, identity and snapshot contracts. Decimal strings, null handling, six-place precision, KG/TON behavior, optional physical weight and shipment payload whitelists are unchanged. Five additional whole-module emitted-JavaScript parity checks bind to the published 9a2f691 source. Commercial snapshot stripping now uses explicit deletion from a shallow copy instead of unused destructured bindings; focused tests cover every excluded field, unrelated-field retention and input immutability.
+
+- Strict ESLint on all six changed helpers and the changed acceptance test: 0 errors / 0 warnings.
+- TypeScript: PASS. Related tests: **38/38 PASS**, including 19 published-runtime parity checks.
+- No Backend, API routes, precision algorithms or production changes. Whole-project zero-lint acceptance is still pending.

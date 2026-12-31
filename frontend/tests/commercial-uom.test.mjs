@@ -19,3 +19,10 @@ test('support controls require the exact action capability and WRITE access',()=
   assert.equal(mod.exports.commercialSupportAction(user,'/purchase-orders','create'),false);
   assert.equal(mod.exports.commercialSupportAction({...user,support_access_level:'READ_ONLY'},'/purchase-orders','convert'),false);
 });
+
+test('BASE payload discards only the eight server snapshots and leaves input and unrelated fields intact',()=>{
+ const row=Object.freeze({item_id:7,quantity:'0.000001',unit_price:'0.123456',unit_code:'M',notes:'keep',custom_reference:'retained',qty_kg:17,base_quantity:'9',uom_mapping_id:1,uom_version:'BASE_V1',base_uom_id_snapshot:4,uom_factor_snapshot:'6',uom_price_snapshot:'2',_captured_line_id:8});
+ assert.deepEqual(payload(row,{inventory_quantity_version:'BASE_V1'}),{item_id:7,quantity:'0.000001',unit_price:'0.123456',unit_code:'M',notes:'keep',custom_reference:'retained',price_unit:'UNIT'});
+ assert.equal(row.qty_kg,17);
+ assert.equal(row._captured_line_id,8);
+});

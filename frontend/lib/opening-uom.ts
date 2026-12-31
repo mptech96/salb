@@ -1,4 +1,4 @@
-export function openingInventoryPayload(row: Record<string, any>) {
+export function openingInventoryPayload(row: {branch_id?:string|number;item_id?:string|number;lot_number?:string|null;notes?:string|null;uom_version?:string;quantity?:string|number;unit_code?:string;total_cost?:string|number;qty_kg?:string|number}) {
   const common = { branch_id: Number(row.branch_id), item_id: Number(row.item_id),
     lot_number: row.lot_number || null, notes: row.notes || null };
   return row.uom_version === "BASE_V1"
