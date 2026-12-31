@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import api from "./api";
 import { AccessState, EmptyState, LoadingState, secondaryButtonClassName } from "@/components/ui/enterprise";
-import { formatMoney, formatNumber, formatQuantity } from "@/lib/formatters";
+import { formatMoney, formatNumber } from "@/lib/formatters";
 import { dashboardStockText } from "@/lib/inventory-uom";
 
 type ActivityRecord = { id: number | string; customer_name?: string; supplier_name?: string; invoice_number?: string; invoice_date?: string; voucher_number?: string; payment_method?: string; total_amount?: number | string; amount?: number | string };

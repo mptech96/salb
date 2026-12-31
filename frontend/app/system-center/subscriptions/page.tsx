@@ -125,7 +125,7 @@ export default function SubscriptionsPage() {
   });
 
   const loadData = useCallback(async (manual = false) => {
-    manual ? setRefreshing(true) : setLoading(true);
+    if (manual) setRefreshing(true); else setLoading(true);
     setError("");
 
     try {

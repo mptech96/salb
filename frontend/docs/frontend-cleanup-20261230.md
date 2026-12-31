@@ -1,0 +1,18 @@
+# Frontend cleanup — production base 9a2f691
+
+Status: IN PROGRESS. No deployment authorization or zero-lint acceptance is claimed.
+
+The branch starts at 3db0b57 (published application 9a2f691 plus its deployment tooling). Backend, migrations, private environment and production data are unchanged.
+
+Baseline: **920 errors / 60 warnings** from the exact Git contents of 9a2f691. The earlier 890/55 figure included the previous partial cleanup. The reproducible inventory script uses ESLint with all current rules; only the existing generated QA compiler output is excluded alongside normal Next output. It does not ignore source or disable rules. JSON inventories contain every file/rule/severity and a review priority/risk classification.
+
+## Batch 1 — reviewed shared UI and prior safe fixes
+
+Reapplied the reviewed non-shipment changes from 62f8beb, rather than merging its branch. Typed shared primitive props, formatting inputs, manual journal permissions and recipe inputs; removed unused imports; renamed ordinary waybill handlers misidentified as Hooks; preserved conditional behavior and test assertions. ERPTable now constrains directly rendered values instead of asserting arbitrary objects to ReactNode. All three shipment mutation files remain byte-identical to the published version.
+
+- Whole-project ESLint after batch: **888 errors / 55 warnings**. Remaining diagnostics are work still to do, not waived acceptance.
+- TypeScript: PASS.
+- All current Frontend tests: **102/102 PASS**, including accepted shipment edit/delete/quick-add tests and emitted-runtime parity checks.
+- Build and isolated interactive acceptance are required again after the complete cleanup. Production remains unchanged.
+
+Each subsequent batch will record its focused acceptance here. No final Frontend deploy command will point at an unqualified intermediate batch.

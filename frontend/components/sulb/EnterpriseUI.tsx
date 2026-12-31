@@ -3,12 +3,12 @@
 import {ReactNode} from "react";
 import { formatNumber, formatPercentage } from "@/lib/formatters";
 
-export const latinDigits=(v:any)=>String(v??"")
+export const latinDigits=(v:unknown)=>String(v??"")
   .replace(/[٠-٩]/g,(d)=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
   .replace(/[۰-۹]/g,(d)=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-export const fmt=(v:any,max=3)=>formatNumber(v,{maximumFractionDigits:max});
-export const money=(v:any)=>formatNumber(v,{minimumFractionDigits:2,maximumFractionDigits:3});
-export const percent=(v:any,max=3)=>formatPercentage(v,max);
+export const fmt=(v:Parameters<typeof formatNumber>[0],max=3)=>formatNumber(v,{maximumFractionDigits:max});
+export const money=(v:Parameters<typeof formatNumber>[0])=>formatNumber(v,{minimumFractionDigits:2,maximumFractionDigits:3});
+export const percent=(v:Parameters<typeof formatPercentage>[0],max=3)=>formatPercentage(v,max);
 export const nowLocal=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 export const today=()=>new Date().toISOString().slice(0,10);
 
@@ -22,6 +22,6 @@ export function Modal({title,children,onClose,wide=false,footer}:{title:string;c
 export function Field({label,children,hint}:{label:string;children:ReactNode;hint?:string}){return <label className="block"><span className="mb-1.5 block text-xs font-black text-slate-600">{label}</span>{children}{hint&&<span className="mt-1 block text-[11px] text-slate-400">{hint}</span>}</label>}
 export const inputCls="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm tabular-nums outline-none transition focus:border-[#123D68] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100";
 export function Stat({label,value,sub}:{label:string;value:ReactNode;sub?:string}){return <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><div className="text-xs font-bold text-slate-500">{label}</div><div className="mt-1 text-xl font-black text-[#0B2A4A]">{value}</div>{sub&&<div className="mt-1 text-[11px] text-slate-400">{sub}</div>}</div>}
-export function Badge({children,tone="slate"}:{children:ReactNode;tone?:"slate"|"blue"|"green"|"amber"|"red"|"purple"}){const m:any={slate:"bg-slate-100 text-slate-700",blue:"bg-blue-100 text-blue-800",green:"bg-emerald-100 text-emerald-800",amber:"bg-amber-100 text-amber-800",red:"bg-rose-100 text-rose-800",purple:"bg-violet-100 text-violet-800"};return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-black ${m[tone]}`}>{children}</span>}
-export function Btn({children,onClick,kind="primary",disabled=false,type="button"}:{children:ReactNode;onClick?:()=>void|Promise<void>;kind?:"primary"|"success"|"danger"|"light"|"amber";disabled?:boolean;type?:"button"|"submit"}){const m:any={primary:"bg-[#0B2A4A] text-white hover:bg-[#123D68]",success:"bg-emerald-700 text-white hover:bg-emerald-800",danger:"bg-rose-700 text-white hover:bg-rose-800",light:"border bg-white text-slate-700 hover:bg-slate-50",amber:"bg-amber-500 text-white hover:bg-amber-600"};return <button type={type} onClick={()=>void onClick?.()} disabled={disabled} className={`rounded-xl px-4 py-2.5 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${m[kind]}`}>{children}</button>}
+export function Badge({children,tone="slate"}:{children:ReactNode;tone?:"slate"|"blue"|"green"|"amber"|"red"|"purple"}){const m:Record<string,string>={slate:"bg-slate-100 text-slate-700",blue:"bg-blue-100 text-blue-800",green:"bg-emerald-100 text-emerald-800",amber:"bg-amber-100 text-amber-800",red:"bg-rose-100 text-rose-800",purple:"bg-violet-100 text-violet-800"};return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-black ${m[tone]}`}>{children}</span>}
+export function Btn({children,onClick,kind="primary",disabled=false,type="button"}:{children:ReactNode;onClick?:()=>void|Promise<void>;kind?:"primary"|"success"|"danger"|"light"|"amber";disabled?:boolean;type?:"button"|"submit"}){const m:Record<string,string>={primary:"bg-[#0B2A4A] text-white hover:bg-[#123D68]",success:"bg-emerald-700 text-white hover:bg-emerald-800",danger:"bg-rose-700 text-white hover:bg-rose-800",light:"border bg-white text-slate-700 hover:bg-slate-50",amber:"bg-amber-500 text-white hover:bg-amber-600"};return <button type={type} onClick={()=>void onClick?.()} disabled={disabled} className={`rounded-xl px-4 py-2.5 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${m[kind]}`}>{children}</button>}
 export function Empty({text}:{text:string}){return <div className="p-8 text-center text-sm font-bold text-slate-400">{text}</div>}

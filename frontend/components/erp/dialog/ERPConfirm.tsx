@@ -1,5 +1,7 @@
 "use client";
 
+import type {ReactNode,MouseEventHandler} from "react";
+
 export default function ERPConfirm({
   open,
   title = "تأكيد العملية",
@@ -9,7 +11,7 @@ export default function ERPConfirm({
   type = "warning",
   onConfirm,
   onCancel,
-}: any) {
+}: {open:boolean;title?:ReactNode;text?:ReactNode;confirmText?:ReactNode;cancelText?:ReactNode;type?:string;onConfirm?:MouseEventHandler<HTMLButtonElement>;onCancel?:MouseEventHandler<HTMLButtonElement>}) {
   if (!open) return null;
 
   const confirmClass =

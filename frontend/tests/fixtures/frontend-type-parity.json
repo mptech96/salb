@@ -1,0 +1,19 @@
+{
+  "baseline": "692f242ce326011cc2f00ef6cd45df7d2852fa7e",
+  "files": {
+    "components/erp/buttons/ERPButton.tsx": "d896f9b6c8bb93bb4fc8ae49b1f7626e1a5ffaba27dc2f11e1b33812bb716e49",
+    "components/erp/cards/ERPEmpty.tsx": "65a8e32b7df881e68b559ac61dbde1b1baa3db45a50e3ad621c499be44f28d78",
+    "components/erp/dialog/ERPConfirm.tsx": "1db6e6a7a0730b54122cfd53367a2ce4dd5b1d5d4d0a5ef2b600bc51a472314d",
+    "components/erp/form/ERPInput.tsx": "038298e40972767eddd2d84d8a179f723d7ee4e985a57bb55a84ee6d3934ff21",
+    "components/erp/form/ERPTextarea.tsx": "6b191e681fa98303fd0f9636f9eec78c1ace3828949adc92be5825ba88c30527",
+    "components/erp/layout/ERPHeader.tsx": "ae228b2b05cbd82ca641b7d5aab9a96854fde123efd2e8cb23180871d1ea5c6c",
+    "components/erp/layout/ERPPage.tsx": "d10681fd0d280a4e4949e3343b358802923c2fa6b71663d74b9b2841c2b34a9c",
+    "components/erp/layout/ERPToolbar.tsx": "40a7019062fe2c0243fdd94e69fa8249c5ac84d6fe399f269a881e03dd50ba84",
+    "components/sulb/EnterpriseUI.tsx": "481f6f3de944e6354510ba842012ad12c64ac735287f80be59fcbe4c2127f6a7",
+    "lib/manual-journal.ts": "bb4cb0c38119c2178c6c04ce6eca029a996d127181f101874f56ba98123939ca",
+    "lib/processing-recipe.ts": "1bb162c4f1bab4fd853a58b9abf3768ed019a2e196418b4f97f2f874551be504",
+    "components/erp/form/ERPSelect.tsx": "e4ad8d4a1d6f2ad4dad1affb8d6ffdeb95d4aca13c45b2099038a5eed4a45f0d",
+    "components/erp/table/ERPTable.tsx": "aaa59fa9797adb6acb6ed9e5f37d5e889e51d69068cd93b66fa26dc3d9e76dbc",
+    "components/common/useSystemFeedback.tsx": "a00f45ad2d49d4f5fe77b20fd021895b2e265166de77a6174c59d95c494efd1b"
+  }
+}

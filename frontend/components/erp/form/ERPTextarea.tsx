@@ -1,12 +1,14 @@
 "use client";
 
+import type {ReactNode} from "react";
+
 export default function ERPTextarea({
   label,
   value,
   onChange,
   disabled = false,
   placeholder = "",
-}: any) {
+}: {label?:ReactNode;value?:string|number|null;onChange:(value:string)=>void;disabled?:boolean;placeholder?:string}) {
   return (
     <label className="block">
       {label && <div className="mb-1 text-sm font-bold text-slate-600">{label}</div>}

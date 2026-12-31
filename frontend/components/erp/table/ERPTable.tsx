@@ -2,24 +2,24 @@
 
 import { ReactNode } from "react";
 
-interface Column {
+interface Column<T extends Record<string,ReactNode>> {
   key: string;
   title: string;
   width?: string;
-  render?: (row: any) => ReactNode;
+  render?: (row: T) => ReactNode;
 }
 
-interface Props {
-  columns: Column[];
-  rows: any[];
+interface Props<T extends Record<string,ReactNode>> {
+  columns: Column<T>[];
+  rows: T[];
   emptyText?: string;
 }
 
-export default function ERPTable({
+export default function ERPTable<T extends Record<string,ReactNode>>({
   columns,
   rows,
   emptyText = "لا توجد بيانات",
-}: Props) {
+}: Props<T>) {
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
 

@@ -101,8 +101,8 @@ export default function useSystemFeedback() {
       setDialog((current) =>
         current.action === action ? { ...current, open: false } : current,
       );
-    } catch (error: any) {
-      notify(error?.response?.data?.message || "تعذر تنفيذ العملية.", "error");
+    } catch (error: unknown) {
+      notify((error as {response?:{data?:{message?:string}}})?.response?.data?.message || "تعذر تنفيذ العملية.", "error");
     } finally {
       setBusy(false);
     }
