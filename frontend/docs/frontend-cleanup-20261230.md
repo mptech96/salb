@@ -119,3 +119,9 @@ Added explicit read contracts for overview, integrity, trial balance/income/bala
 Typed balance/lot/movement reads from the existing quantity helpers and endpoint fields. Initial Promise subscription is cancellable; lot inspection remains a read-only request using the selected item ID. No quantity conversion, FIFO, valuation or filtering algorithm changed.
 
 - Inventory page strict lint **0/0**, TypeScript PASS. **5/5 related tests PASS** covering exact tiny/negative/large decimal reads, stored BASE invoice/return units, transfer payload and dimensional dashboard display. Standalone legacy renderers emit styled-jsx attribute notices; these are test-adapter notices, not hidden lint findings.
+
+## Batch 17 — sales/purchase invoice workspace
+
+Typed stored invoice/meta/detail/draft contracts and dynamic party-key payload construction. The existing BASE discriminator now has an accurate TypeScript type predicate; emitted helper JavaScript remains identical. Closed-editor callbacks explicitly retain null rather than constructing an invalid draft. Initial list/meta loading is a cancellable Promise subscription; save/post/void guards, numeric conversion and existing endpoints remain unchanged.
+
+- Entire shared invoice page/model/helper/test strict lint **0/0**; TypeScript PASS. **34 focused assertions PASS** across 31 published runtime/UOM/read tests and three real invoice DOM flows. Sale/purchase draft edits preserve branch/party/item/quantity/price; posted documents expose no edit/delete, and blank reversal reasons produce no POST. Initial DOM test expected an incorrect button caption; corrected to the existing «فتح» caption before acceptance.

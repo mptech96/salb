@@ -2,7 +2,7 @@
 type Value=string|number|null;
 type Row={item_id?:Value;discount_amount?:Value;tax_code_id?:Value;vat_percent?:Value;notes?:string|null;quantity?:Value;unit_code?:string;unit_price?:Value;qty_kg?:Value;qty?:Value;price_unit?:string;uom_version?:string;item_type_snapshot?:string;uom_price_snapshot?:Value;unit_price_per_kg?:Value};
 type Item={inventory_quantity_version?:string;item_type?:string};
-export const baseItem = (item?: Item) => item?.inventory_quantity_version === "BASE_V1";
+export const baseItem = (item?: Item):item is Item & {inventory_quantity_version:"BASE_V1"} => item?.inventory_quantity_version === "BASE_V1";
 export const baseLine = (line: Row) => line.uom_version === "BASE_V1";
 export function operationalInvoiceLine(row: Row, item?: Item) {
   const service = item?.item_type === "SERVICE";
