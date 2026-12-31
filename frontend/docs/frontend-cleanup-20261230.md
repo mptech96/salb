@@ -181,3 +181,9 @@ Typed journal headers/read lines, reversals, account metadata, form setters and 
 - Whole journal page strict lint **0/0**, TypeScript PASS. **66/66 focused tests PASS**: 64 published success/validation snapshots (including all nine journal functions) plus two explicit manual/support access regressions. Catch boundaries remain covered separately.
 
 Batch 26 acceptance correction: the first strict check still found two explicitly annotated account/branch callbacks and therefore had not run the new 66-test selection. Removed those final annotations, reran strict lint, **66/66 tests** and TypeScript successfully. Acceptance applies to this follow-up, not the earlier incomplete check.
+
+## Batch 27 — branch and party directory loading
+
+Typed branch address details and directory failures through the existing unknown boundary. Tuple network requests preserve platform-only company listing and company/branch-manager branch lookup; fallback branch labels and all CRUD validators remain unchanged. Stable party name/code callbacks resolve real memo dependencies without changing filtering.
+
+- Branch and shared customer/supplier modules/test strict lint **0/0**; TypeScript PASS. **4/4 actual directory DOM tests PASS** asserting exact company-owner/platform read scopes and customer/supplier endpoints/labels. No test mutation or production access occurred.
