@@ -1380,6 +1380,12 @@
       "messages": []
     },
     {
+      "file": "tests/remaining-read-loaders.test.mjs",
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    {
       "file": "tests/report-statement-pages.test.mjs",
       "errors": 0,
       "warnings": 0,

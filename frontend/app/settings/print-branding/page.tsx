@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect,useState } from "react";
+import { useCallback,useEffect,useState } from "react";
 import api from "../../api";
 import BrandingAssetImage from "@/components/print/BrandingAssetImage";
 import { FormSection,LoadingState,PageHeader,fieldClassName,primaryButtonClassName,secondaryButtonClassName } from "@/components/ui/enterprise";
@@ -19,9 +19,9 @@ const variantLabels:Record<PrintVariant,string>={CLASSIC:"رسمي كلاسيك�
 export default function PrintBrandingPage(){
  const [form,setForm]=useState<Settings>(base),[locale,setLocale]=useState<PrintLocale>("ar"),[family,setFamily]=useState<PrintFamily>("invoice"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[busy,setBusy]=useState<PrintAsset|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[version,setVersion]=useState<Record<PrintAsset,number>>({logo:0,header_image:0,footer_image:0,signature:0,stamp:0,watermark:0});
  const session=readSession(),readOnly=Boolean(session?.user.is_support_mode&&session.user.support_access_level!=="WRITE");
- async function load(){setLoading(true);try{const r=await api.get("/company-settings"),x=r.data?.data||{},strings=Object.fromEntries(["print_company_name","print_phone","print_email","print_city","print_address","tax_number","commercial_register"].map(key=>[key,x[key]??""])),localized=(value?:Partial<Record<PrintLocale,string|null>>)=>Object.fromEntries(locales.map(item=>[item.code,value?.[item.code]??""])) as Record<PrintLocale,string>;setForm({...base,...x,...strings,print_header_texts:localized(x.print_header_texts),print_footer_texts:localized(x.print_footer_texts),print_options:{...base.print_options,...x.print_options}})}catch(e){setError(errorMessage(e))}finally{setLoading(false)}}
- // eslint-disable-next-line react-hooks/set-state-in-effect
- useEffect(()=>{void load()},[]);
+ const fetchSettings=useCallback(()=>api.get("/company-settings").then(r=>{const x=r.data?.data||{},strings=Object.fromEntries(["print_company_name","print_phone","print_email","print_city","print_address","tax_number","commercial_register"].map(key=>[key,x[key]??""])),localized=(value?:Partial<Record<PrintLocale,string|null>>)=>Object.fromEntries(locales.map(item=>[item.code,value?.[item.code]??""])) as Record<PrintLocale,string>;setForm({...base,...x,...strings,print_header_texts:localized(x.print_header_texts),print_footer_texts:localized(x.print_footer_texts),print_options:{...base.print_options,...x.print_options}})}).catch((error:unknown)=>setError(errorMessage(error))).finally(()=>setLoading(false)),[]);
+ function load(){setLoading(true);return fetchSettings()}
+ useEffect(()=>{void fetchSettings()},[fetchSettings]);
  const set=(key:keyof Settings,value:unknown)=>setForm(f=>({...f,[key]:value}));
  const setOption=(key:keyof Options,value:unknown)=>setForm(f=>({...f,print_options:{...f.print_options,[key]:value}}));
  const setVisibility=(key:PrintElement,value:boolean)=>setForm(f=>({...f,print_options:{...f.print_options,visibility:{...f.print_options.visibility,[key]:value}}}));

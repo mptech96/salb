@@ -1,6 +1,6 @@
 # Frontend cleanup — production base 9a2f691
 
-Status: IN PROGRESS. No deployment authorization or zero-lint acceptance is claimed.
+Status: LOCAL ACCEPTANCE COMPLETE — 0 lint errors / 0 warnings; TypeScript/build and all 275 tests PASS. Not deployed; final owner approval is required.
 
 The branch starts at 3db0b57 (published application 9a2f691 plus its deployment tooling). Backend, migrations, private environment and production data are unchanged.
 
@@ -248,3 +248,21 @@ Each enabled company/asset/version now owns its authenticated blob, abort and cl
 
 ### Batch 40 — Footer compatibility acceptance
 The first full-suite run exposed a reviewed sizing prop changing the bytecode of the previously parity-locked PrintFooter. Restored that call site exactly and made footer-image width preservation the private image component's default. The original fixture was not regenerated or weakened. All 25 whole-module parity checks, private-image tests and the full suite now pass.
+
+### Batch 41 — Remove inherited lint suppressions
+Removed the two pre-existing set-state-in-effect suppression comments in expense types and print branding. Stable network callbacks handle initial completion; explicit user-action reloads preserve loading/error semantics. Expense errors now use the checked failure boundary rather than an unchecked assertion. Two additional isolated DOM read-contract tests pass, including allowed private image reads. No endpoint, permissions, save payload or settings defaults changed.
+
+## Final local acceptance — COMPLETE, NOT DEPLOYED
+
+- Exact published-source baseline: **920 errors / 60 warnings**. Final complete Frontend ESLint: **0 errors / 0 warnings**, including `eslint . --no-inline-config --max-warnings 0`. No source rule was disabled, no TypeScript suppression added, and both inherited inline disables were removed. Generated Next/QA output is the only added ignore.
+- `tsc --noEmit --incremental false`: PASS.
+- Full optimized Next.js 16.2.9 build: PASS, 62 static pages generated. Build used loopback API fixture URL; no production credentials or API were used. Production deployment must rebuild with its preserved environment.
+- **All 275 Frontend tests PASS**, zero failed/skipped/cancelled, using `node --test --test-concurrency=2` over every `tests/*.test.mjs`. Includes shipment quick-add/edit/delete and invoiced refusal UI, quantity/UOM, invoice/return/voucher/journal/expense/opening payloads, payroll isolation, permissions/users, print parity and new lifecycle tests.
+- Browser acceptance used the actual production-mode local Next build on 127.0.0.1:3107 and an in-memory loopback fixture on port 18157. Verified sale and purchase forms, car/driver save and auto-selection, disabled repeat-save controls, cancel preserving shipment notes, actual API error message, unbilled edit/save, billed edit/delete absent, fixture login and limited-user quick-add controls absent. These are isolated UI/contract checks, not a claim of production API authorization testing.
+- RTL/mobile: actual 390x844 viewport, document width 375px with no page-level horizontal overflow; nested editor and shipment footer remained usable. Viewport reset and temporary tab closed. Both owned local servers stopped after testing. Browser captured no console errors in the verified shipment/login flow.
+- Shared private print images additionally passed resource/abort/aspect-ratio DOM tests. The interactive flow did not test uploading private print images or all 115 application files visually. Eight printed-document HTML snapshots and 25 whole-module emitted-code baselines remain bound to published 9a2f691; financial formatting fixtures were not regenerated from current code.
+- Shipment, car-directory and driver-directory page files remain byte-identical to published 9a2f691. Changes to shared components were covered by the existing transport tests and actual browser flow.
+- Reviewed source scope: 115 Frontend application files; full changed-file inventory is `frontend-cleanup-files.md`. Detailed original diagnostics by file/rule/severity and review risk are in `frontend-eslint-baseline.json`; final results are in `frontend-eslint-current.json`.
+- All cleanup commits descend from published 9a2f691. Backend, database, migrations, package manifests/lockfiles, secrets and VPS remain unchanged. No production writes or deployment occurred.
+- No remaining ESLint diagnostics or known unsafe deferred lint fixes. This acceptance does not certify new Backend or production-data behavior; those were outside scope.
+- The existing proven Frontend-only deployment tool is reused, pinned independently to 692f242ce326011cc2f00ef6cd45df7d2852fa7e. One Bash command, automatic code-only rollback and verification expectations are in `frontend-cleanup-deployment.md`. Bash syntax: PASS. Actual VPS activation is pending explicit approval of the final cleanup commit.

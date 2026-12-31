@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../api";
+import {apiFailure} from "@/lib/api-failure";
 import useSystemFeedback from "@/components/common/useSystemFeedback";
 import {
   DataTableShell,
@@ -34,10 +35,8 @@ type ExpenseType = {
 };
 
 type ExpenseAccount = { id: number; account_code: string; account_name: string };
-type ApiFailure = { response?: { data?: { message?: string } } };
-
 function apiMessage(error: unknown, fallback: string) {
-  return (error as ApiFailure)?.response?.data?.message || fallback;
+  return apiFailure(error)?.response?.data?.message || fallback;
 }
 
 const emptyForm = () => ({
@@ -65,22 +64,11 @@ export default function ExpenseTypesPage() {
   const canUpdate = !readOnly && (manager || session?.permissions.includes("expenses.update"));
   const canDelete = !readOnly && (manager || session?.permissions.includes("expenses.delete"));
 
-  async function loadAll() {
-    setLoading(true); setError("");
-    try {
-      const [typeResponse, accountResponse] = await Promise.all([
-        api.get("/expense-types"), api.get("/expense-types/accounts"),
-      ]);
-      setTypes(typeResponse.data.data || []);
-      setAccounts(accountResponse.data.data || []);
-    } catch (requestError: unknown) {
-      setError(apiMessage(requestError, "تعذر تحميل أنواع المصروفات."));
-    } finally { setLoading(false); }
-  }
-
-  // Initial API synchronization is intentionally performed once on mount.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void loadAll(); }, []);
+  const fetchAll=useCallback(()=>Promise.all([api.get("/expense-types"),api.get("/expense-types/accounts")]).then(([typeResponse,accountResponse])=>{
+    setTypes(typeResponse.data.data||[]);setAccounts(accountResponse.data.data||[]);
+  }).catch((requestError:unknown)=>setError(apiMessage(requestError,"تعذر تحميل أنواع المصروفات."))).finally(()=>setLoading(false)),[]);
+  function loadAll(){setLoading(true);setError("");return fetchAll()}
+  useEffect(()=>{void fetchAll()},[fetchAll]);
 
   const filtered = useMemo(() => types.filter((row) =>
     `${row.type_name} ${row.type_code || ""} ${row.account_name || ""} ${row.account_code || ""}`
