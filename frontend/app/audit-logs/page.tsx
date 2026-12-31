@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback,useEffect, useMemo, useState,type ReactNode } from "react";
 import api from "../api";
 
+type AuditRow={id:number;created_at:string;company_name?:string;branch_name?:string;user_name?:string;username?:string;module_name:string;action_type:string;description?:string;ip_address?:string};
 export default function AuditLogsPage() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [logs, setLogs] = useState<AuditRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const [filters, setFilters] = useState({
     search: "",
@@ -13,24 +14,9 @@ export default function AuditLogsPage() {
     action_type: "",
   });
 
-  const loadLogs = async () => {
-    setLoading(true);
-    try {
-      const params: any = {};
-      if (filters.search) params.search = filters.search;
-      if (filters.module_name) params.module_name = filters.module_name;
-      if (filters.action_type) params.action_type = filters.action_type;
-
-      const res = await api.get("/audit-logs", { params });
-      setLogs(res.data.data || []);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadLogs();
-  }, []);
+  const fetchLogs=useCallback((query:typeof filters)=>{const params:Record<string,string>={};if(query.search)params.search=query.search;if(query.module_name)params.module_name=query.module_name;if(query.action_type)params.action_type=query.action_type;return api.get("/audit-logs",{params}).then(res=>setLogs(res.data.data||[])).finally(()=>setLoading(false))},[]);
+  function loadLogs(){setLoading(true);return fetchLogs(filters)}
+  useEffect(()=>{void fetchLogs({search:"",module_name:"",action_type:""})},[fetchLogs]);
 
   const modules = useMemo(() => {
     return Array.from(new Set(logs.map((x) => x.module_name).filter(Boolean)));
@@ -198,7 +184,7 @@ export default function AuditLogsPage() {
   );
 }
 
-function Stat({ title, value }: any) {
+function Stat({ title, value }: {title:string;value:ReactNode}) {
   return (
     <div className="rounded-3xl bg-white p-5 shadow-sm">
       <div className="text-sm text-slate-500">{title}</div>

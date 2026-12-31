@@ -1,6 +1,6 @@
 "use client";
 import {apiFailure} from "@/lib/api-failure";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback,useEffect, useMemo, useRef, useState } from "react";
 import api from "../api";
 import SearchSelect from "@/components/sulb/SearchSelect";
 import SystemDialog from "@/components/common/SystemDialog";
@@ -25,8 +25,8 @@ export default function PermissionsCenter() {
   const [q,setQ]=useState("");
   const [dialog,setDialog]=useState<MatrixDialog>({open:false,type:"info",title:"",message:""});
 
-  async function load(){try{const r=await api.get("/permission-matrix");setUsers(r.data.data?.users||[]);setPerms(r.data.data?.permissions||[])}catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);setDialog({open:true,type:"error",title:"تعذر فتح مركز الصلاحيات",message:e?.response?.data?.message||"هذه الشاشة متاحة للمستخدم الرئيسي/مدير الشركة فقط."})}}
-  useEffect(()=>{void load()},[]);
+  const load=useCallback((signal?:AbortSignal)=>api.get("/permission-matrix",{signal}).then(r=>{if(signal?.aborted)return;setUsers(r.data.data?.users||[]);setPerms(r.data.data?.permissions||[])}).catch((error:unknown)=>{if(!signal?.aborted)setDialog({open:true,type:"error",title:"تعذر فتح مركز الصلاحيات",message:apiFailure(error).response?.data?.message||"هذه الشاشة متاحة للمستخدم الرئيسي/مدير الشركة فقط."})}),[]);
+  useEffect(()=>{const controller=new AbortController();void load(controller.signal);return()=>controller.abort()},[load]);
   async function pick(id:string){setUserId(id);if(!id){setDetail(null);return}try{const r=await api.get<{data:MatrixDetail}>(`/permission-matrix/users/${id}`),d=r.data.data;setDetail(d);const m:Record<string,Effect>={};for(const x of d.overrides||[])m[x.permission_code]=x.effect;setOver(m)}catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);setDialog({open:true,type:"error",title:"تعذر تحميل المستخدم",message:e?.response?.data?.message||"حدث خطأ."})}}
   async function save(){if(!userId)return;setSaving(true);try{const payload:Record<string,Effect>={};for(const p of perms)payload[p.permission_code]=over[p.permission_code]||"INHERIT";await api.put(`/permission-matrix/users/${userId}`,{overrides:payload});await pick(userId);await load();setDialog({open:true,type:"success",title:"تم حفظ الصلاحيات",message:"تم تطبيق صلاحيات الإجراءات على المستخدم."})}catch(caughtFailure:unknown){const e=apiFailure(caughtFailure);setDialog({open:true,type:"error",title:"تعذر الحفظ",message:e?.response?.data?.message||"حدث خطأ."})}finally{setSaving(false)}}
 

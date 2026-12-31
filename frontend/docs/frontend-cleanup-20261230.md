@@ -199,3 +199,9 @@ Typed users, roles, branch/company options and failure messages. Stored-user/for
 Typed the per-document endpoint map and discriminated print packets for invoices/commercial documents/weighing/shipments/journals/vouchers/expenses/operations/returns. Reused the canonical TaxInvoicePrint renderer; removed its unreachable private predecessor and exclusively referenced helpers. Historical profile snapshots are read through scalar guards, not assertions. Keyed route state and cancellation prevent previous document/company branding from appearing on route transitions. Existing API fallback occurs only after 404; optional branding failure stays nonfatal.
 
 - Whole print route/models/tests strict lint **0/0**; TypeScript PASS. **15/15 final focused tests PASS**: eight HTML SHA256 baselines generated exclusively from published 9a2f691, two real route/cancellation tests and five existing print-header snapshots. Amounts, captured units, table markup/classes and active document render output match the published baseline for all eight non-invoice families. Additional published type-runtime checks passed before final acceptance.
+
+## Batch 30 — dashboard, audit and permission-matrix subscriptions
+
+Separated initial read completion from manual loading transitions in dashboard/audit; typed audit export rows and scalar request filters. Permission-matrix loading is stable/cancellable; explicit overrides, inherited permissions, selected-user identity and save route remain unchanged.
+
+- All three pages/test strict lint **0/0**, TypeScript PASS. **5/5 related tests PASS**: returned dashboard metrics/dimensional stock text, read-only audit loading, explicit DENY persisted only after save to selected user17, plus existing financial/support capability tests. The matrix test uses a native fixture selector; shared search-select acceptance remains separate.

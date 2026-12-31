@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import {apiFailure} from "@/lib/api-failure";
+import {useCallback, useEffect, useState, type ReactNode } from "react";
 import api from "./api";
 import { AccessState, EmptyState, LoadingState, secondaryButtonClassName } from "@/components/ui/enterprise";
 import { formatMoney, formatNumber } from "@/lib/formatters";
@@ -14,8 +15,9 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  async function loadDashboard() { setLoading(true); setError(null); try { const response = await api.get("/dashboard"); setData(response.data); } catch (requestError: any) { setError(requestError?.response?.data?.message || "تعذر تحميل ملخص لوحة التحكم."); } finally { setLoading(false); } }
-  useEffect(() => { void loadDashboard(); }, []);
+  const fetchDashboard=useCallback((signal?:AbortSignal)=>api.get("/dashboard",{signal}).then(response=>{if(!signal?.aborted)setData(response.data)}).catch((error:unknown)=>{if(!signal?.aborted)setError(apiFailure(error).response?.data?.message||"تعذر تحميل ملخص لوحة التحكم.")}).finally(()=>{if(!signal?.aborted)setLoading(false)}),[]);
+  function loadDashboard(){setLoading(true);setError(null);return fetchDashboard()}
+  useEffect(()=>{const controller=new AbortController();void fetchDashboard(controller.signal);return()=>controller.abort()},[fetchDashboard]);
 
   if (loading && !data) return <DashboardSkeleton />;
   if (error && !data) return <AccessState title="تعذر تحميل مساحة العمل" description={error} tone="danger" action={<button type="button" onClick={() => void loadDashboard()} className={secondaryButtonClassName}>إعادة المحاولة</button>} />;
