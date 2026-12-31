@@ -74,3 +74,10 @@ Typed the shared report header/footer, watermark and approval-box profile fields
 
 - Strict lint on all changed print modules/test helpers: **0/0**. TypeScript: PASS.
 - **30/30 focused tests PASS**: 23 whole-module published-runtime checks, five published HTML render snapshots (absent/null/localized/invoice/road profiles), and two shipment print cases. The standalone renderer models Next styled-jsx attributes; it does not claim a production browser image-download test. Asset/lifecycle warnings elsewhere remain pending.
+
+## Batch 10 — payroll workspace
+
+Typed generation/payment confirmation state, active operational-account metadata, dialog/drawer callbacks and read summaries. Initial loading now starts in its actual loading state and completes through a cancellable external request; the declaration-order/stale dependency diagnostics are resolved without a timer or waived rule. Manual refresh and every financial mutation remain separate and retain their existing validators/payloads.
+
+- Whole payroll page strict ESLint: **0/0** (previously 31/1). TypeScript: PASS.
+- **57/57 focused tests PASS**: 51 published validation/success snapshots plus worker/payroll DOM flows. Payroll tests prove read-only inspection, explicit approval confirmation, and bank payment using operational account ID 32 (not GL ID 72 or an inactive/foreign-branch default). All API mutations in these tests are in-memory fixtures.

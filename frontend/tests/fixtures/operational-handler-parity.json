@@ -37,6 +37,28 @@
       "salaryTypeLabel": "eaf413db98fb4cc52ed0d741d60ebbe4d539b50bd1f14bd8031f434e49d80f02",
       "money": "a20f27768b334381fdf0a3db5478f5a916cd524e9a55ad1ae9bbe97a063b7610",
       "commissionStatusLabel": "b87e73996d80a7754fec6da2c096001e2db3886ef825d00a4194ac5b5eb6f892"
+    },
+    "app/payroll/page.tsx": {
+      "openDetails": "e60847cadc3ac6f76b1c1fd9edea5c25149451f4ffe21cb50171df9a2599850f",
+      "generatePayroll": "72e9fe2f88a38b2bb0cd583a535ce9193a7256551cf8d3a9feb2daabd0a5e4e8",
+      "requestApprove": "8c3c93f607e8b16cea490b5691bfbc619d9447f004efbb02e3fe867865bf9750",
+      "approvePayroll": "6524137cdefe2a62f9eb373c27a44facea9ed2271707217f9f0e1d7d6e8f9e89",
+      "openPaymentDialog": "bcb147e81235c5e02345d0be7ff33ba17ef232cab4186200124d00a2b9e4ec03",
+      "requestPayment": "1596654d52182d6ed2fe0dac01085245a9c8f65f05ac0fcbe8b76e1d93f61861",
+      "payPayroll": "60328a89ea05d9edb5b01c489ef69c75af75e02a0d5b09e0c9e4ed1cacce1473",
+      "closeConfirm": "bfad018e4bf28401bbf8a2b6ccc9886cd0d925659db2cc44f38d1e2f4e380806",
+      "GeneratePayrollDialog": "2b5b10374c33e7eed2dafd24217dc702362a223381a60625087bf7f8b32ea41f",
+      "PaymentDialog": "1d050642b0d3571bf21ac764b46848ad023f6a0e301bb5b180111a5208b44c0f",
+      "PayrollDetailsDrawer": "b74c3046043ff2d37c0df39ce97db2aca0381be420a765d8cd26967b872f104f",
+      "PayrollMobileCard": "6ef30b0a8259a2edfcf50c82c7736212b36602ea36b43e2436b9280524411cef",
+      "MiniValue": "916fae2e17a2b3d2c56e8ed410559292c0ac67e8e1249532e773ddabcc754704",
+      "PaymentStatusBadge": "eb42f7a0e37bf1af33014a0cbfea25fb75b730f32ce980a449e26083df0865e8",
+      "SmallButton": "f26273e7bca0d06e7bac4989534bfe4a2e33122046807ad9c1907f2a19ea0adc",
+      "number": "539944df9a4a2bf1f482629809878d87c012cd1bb72a3767c6fc612ef6d0b761",
+      "money": "ec2170f53c874259010b31a10dceeafe89eb7ad2cfd924650f0dfc92641393b5",
+      "normalizeMonth": "e1ea5ff79a7b89036f09e272aa8584872601d57df3b395f2ef8ad16c3cc24d78",
+      "formatMonth": "cb42ec7d85e48c9b23baed130648a82e83e32a29a4f02b6270d9e8a5a63dfbf7",
+      "getCompanyId": "204da121c3c6eb08ef194a6f95f575783c14cb5b5a4adf12685ab85f6a6e159f"
     }
   }
 }

@@ -7,7 +7,7 @@ import {JSDOM} from 'jsdom';
 const base=path.resolve(import.meta.dirname,'..');
 export function installDom(){
  const dom=new JSDOM('<!doctype html><html dir="rtl"><body></body></html>',{url:'http://localhost:3107'});
- for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLTextAreaElement','HTMLSelectElement','HTMLDialogElement','Node','Event','MouseEvent','KeyboardEvent','localStorage'])Object.defineProperty(globalThis,key,{configurable:true,value:dom.window[key]});
+ for(const key of ['window','document','HTMLElement','HTMLInputElement','HTMLTextAreaElement','HTMLSelectElement','HTMLDialogElement','Node','Event','MouseEvent','KeyboardEvent','localStorage','sessionStorage'])Object.defineProperty(globalThis,key,{configurable:true,value:dom.window[key]});
  globalThis.IS_REACT_ACT_ENVIRONMENT=true;return dom;
 }
 export function componentLoader(api,overrides={}){

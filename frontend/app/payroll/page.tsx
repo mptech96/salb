@@ -1,6 +1,8 @@
 "use client";
+import {apiFailure} from "@/lib/api-failure";
+import type {UiNumber} from "@/lib/shipment-page-types";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction, type ReactNode, type MouseEventHandler } from "react";
 import api from "../api";
 import AccountSearchSelect from "@/components/finance/AccountSearchSelect";
 
@@ -60,6 +62,17 @@ type MessageState = {
   text: string;
 } | null;
 
+type GenerateForm=typeof emptyGenerateForm;
+type PayAccount={id:number;account_name:string;account_type:string;branch_id?:number|string|null;is_active?:UiNumber};
+type PayMeta={branches?:{id:number;branch_name:string}[];financial_accounts?:PayAccount[];base_currency?:string};
+type ConfirmState={open:boolean;type:string;action:(()=>void|Promise<void>)|null;title:string;text:string;confirmText:string};
+type GenerateDialogProps={form:GenerateForm;setForm:Dispatch<SetStateAction<GenerateForm>>;branches?:NonNullable<PayMeta["branches"]>;loading:boolean;onSave:()=>void|Promise<void>;onClose:()=>void};
+type PaymentDialogProps={run:PayrollRun;paymentMethod:string;setPaymentMethod:Dispatch<SetStateAction<string>>;financialAccountId:string;setFinancialAccountId:Dispatch<SetStateAction<string>>;accounts?:PayAccount[];loading:boolean;onConfirm:()=>void;onClose:()=>void};
+type PayrollDetailsProps={run:PayrollRun|null;lines:PayrollLine[];loading:boolean;actionLoading:boolean;onClose:()=>void;onApprove:()=>void;onPay:()=>void};
+type PayrollMobileProps={run:PayrollRun;actionLoading:boolean;onDetails:()=>void|Promise<void>;onApprove:()=>void;onPay:()=>void};
+type MiniValueProps={title:string;value?:string|number|null;formatMoney?:boolean};
+type SmallButtonProps={children:ReactNode;onClick?:MouseEventHandler<HTMLButtonElement>;variant?:"primary"|"success"|"purple";disabled?:boolean};
+
 const emptyGenerateForm = {
   salary_month: new Date().toISOString().slice(0, 7),
   branch_id: "",
@@ -74,7 +87,7 @@ export default function PayrollPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -82,15 +95,15 @@ export default function PayrollPage() {
   const [showDetails, setShowDetails] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
 
-  const [generateForm, setGenerateForm] = useState<any>(
+  const [generateForm, setGenerateForm] = useState<GenerateForm>(
     emptyGenerateForm
   );
 
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [financialAccountId, setFinancialAccountId] = useState("");
-  const [payrollMeta, setPayrollMeta] = useState<any>({ branches: [], financial_accounts: [], base_currency: "" });
+  const [payrollMeta, setPayrollMeta] = useState<PayMeta>({ branches: [], financial_accounts: [], base_currency: "" });
 
-  const [confirmState, setConfirmState] = useState<any>({
+  const [confirmState, setConfirmState] = useState<ConfirmState>({
     open: false,
     type: "warning",
     action: null,
@@ -101,39 +114,23 @@ export default function PayrollPage() {
 
   const [msg, setMsg] = useState<MessageState>(null);
 
-  useEffect(() => {
-    loadPayrollRuns();
-    api.get("/payroll/meta").then((r) => setPayrollMeta(r?.data?.data || {})).catch(() => setPayrollMeta({ branches: [], financial_accounts: [], base_currency: "" }));
-  }, []);
-
-  async function loadPayrollRuns() {
+  const showMessage=useCallback((type:"success"|"error"|"info"|"warning",title:string,text:string)=>{
+    setMsg({type,title,text});window.scrollTo({top:0,behavior:"smooth"});
+  },[]);
+  const fetchRuns=useCallback((signal?:AbortSignal)=>api.get<{data?:PayrollRun[]|{data?:PayrollRun[]}}>("/payroll",{signal}).then(res=>{
+    const payload=res?.data?.data;
+    return Array.isArray(payload)?payload:Array.isArray(payload?.data)?payload.data:[];
+  }),[]);
+  async function loadPayrollRuns(){
     setLoading(true);
-
-    try {
-      const res = await api.get("/payroll");
-
-      const payload = res?.data?.data;
-
-      const records = Array.isArray(payload)
-        ? payload
-        : Array.isArray(payload?.data)
-        ? payload.data
-        : [];
-
-      setRuns(records);
-    } catch (e: any) {
-      showMessage(
-        "error",
-        "تعذر تحميل مسيرات الرواتب",
-        apiError(
-          e,
-          "حدث خطأ أثناء تحميل بيانات مسيرات الرواتب."
-        )
-      );
-    } finally {
-      setLoading(false);
-    }
+    try{setRuns(await fetchRuns())}catch(error:unknown){showMessage("error","تعذر تحميل مسيرات الرواتب",apiError(error,"حدث خطأ أثناء تحميل بيانات مسيرات الرواتب."))}finally{setLoading(false)}
   }
+  useEffect(()=>{
+    const controller=new AbortController();
+    void fetchRuns(controller.signal).then(records=>{if(!controller.signal.aborted)setRuns(records)}).catch((error:unknown)=>{if(!controller.signal.aborted)showMessage("error","تعذر تحميل مسيرات الرواتب",apiError(error,"حدث خطأ أثناء تحميل بيانات مسيرات الرواتب."))}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});
+    void api.get<{data?:PayMeta}>("/payroll/meta",{signal:controller.signal}).then(r=>{if(!controller.signal.aborted)setPayrollMeta(r?.data?.data||{})}).catch(()=>{if(!controller.signal.aborted)setPayrollMeta({branches:[],financial_accounts:[],base_currency:""})});
+    return()=>controller.abort();
+  },[fetchRuns,showMessage]);
 
   async function openDetails(run: PayrollRun) {
     setSelectedRun(run);
@@ -146,7 +143,7 @@ export default function PayrollPage() {
 
       setSelectedRun(res?.data?.run || run);
       setSelectedLines(res?.data?.lines || []);
-    } catch (e: any) {
+    } catch (e: unknown) {
       showMessage(
         "error",
         "تعذر تحميل تفاصيل المسير",
@@ -202,7 +199,7 @@ export default function PayrollPage() {
       setShowGenerate(false);
       setGenerateForm(emptyGenerateForm);
       await loadPayrollRuns();
-    } catch (e: any) {
+    } catch (e: unknown) {
       showMessage(
         "error",
         "فشل إنشاء مسير الرواتب",
@@ -253,7 +250,7 @@ export default function PayrollPage() {
             res?.data?.data?.journal_entry_id || null,
         });
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       showMessage(
         "error",
         "فشل اعتماد المسير",
@@ -267,8 +264,8 @@ export default function PayrollPage() {
   function openPaymentDialog(run: PayrollRun) {
     setSelectedRun(run);
     setPaymentMethod("CASH");
-    const accounts = (payrollMeta.financial_accounts || []).filter((x: any) => Number(x.is_active) === 1 && (!x.branch_id || String(x.branch_id) === String(run.branch_id || "")));
-    const cash = accounts.find((x: any) => x.account_type === "CASH" || x.account_type === "PETTY_CASH") || accounts[0];
+    const accounts = (payrollMeta.financial_accounts || []).filter((x) => Number(x.is_active) === 1 && (!x.branch_id || String(x.branch_id) === String(run.branch_id || "")));
+    const cash = accounts.find((x) => x.account_type === "CASH" || x.account_type === "PETTY_CASH") || accounts[0];
     setFinancialAccountId(cash ? String(cash.id) : "");
     setShowPayment(true);
   }
@@ -288,7 +285,7 @@ export default function PayrollPage() {
         )} للمسير ${selectedRun.run_number || selectedRun.id} ` +
         `عن طريق ${
           paymentMethod === "CASH" ? "الصندوق" : paymentMethod === "WALLET" ? "المحفظة" : "البنك"
-        } (${(payrollMeta.financial_accounts || []).find((x: any) => String(x.id) === String(financialAccountId))?.account_name || "الحساب الافتراضي"})، وإنشاء قيد صرف نهائي.`,
+        } (${(payrollMeta.financial_accounts || []).find((x) => String(x.id) === String(financialAccountId))?.account_name || "الحساب الافتراضي"})، وإنشاء قيد صرف نهائي.`,
       confirmText: "صرف الرواتب",
       action: payPayroll,
     });
@@ -325,7 +322,7 @@ export default function PayrollPage() {
       setSelectedLines([]);
 
       await loadPayrollRuns();
-    } catch (e: any) {
+    } catch (e: unknown) {
       showMessage(
         "error",
         "فشل صرف الرواتب",
@@ -663,7 +660,7 @@ export default function PayrollPage() {
           setPaymentMethod={setPaymentMethod}
           financialAccountId={financialAccountId}
           setFinancialAccountId={setFinancialAccountId}
-          accounts={(payrollMeta.financial_accounts || []).filter((x: any) => Number(x.is_active) === 1 && (!x.branch_id || String(x.branch_id) === String(selectedRun?.branch_id || "")))}
+          accounts={(payrollMeta.financial_accounts || []).filter((x) => Number(x.is_active) === 1 && (!x.branch_id || String(x.branch_id) === String(selectedRun?.branch_id || "")))}
           loading={actionLoading}
           onConfirm={requestPayment}
           onClose={() => {
@@ -681,32 +678,21 @@ export default function PayrollPage() {
         confirmText={confirmState.confirmText}
         cancelText="إلغاء"
         type={confirmState.type}
-        onConfirm={confirmState.action}
+        onConfirm={()=>void confirmState.action?.()}
         onCancel={closeConfirm}
       />
     </ERPPage>
   );
 
   function closeConfirm() {
-    setConfirmState((prev: any) => ({
+    setConfirmState((prev) => ({
       ...prev,
       open: false,
       action: null,
     }));
   }
 
-  function showMessage(
-    type: "success" | "error" | "info" | "warning",
-    title: string,
-    text: string
-  ) {
-    setMsg({ type, title, text });
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  }
 }
 
 function GeneratePayrollDialog({
@@ -716,7 +702,7 @@ function GeneratePayrollDialog({
   loading,
   onSave,
   onClose,
-}: any) {
+}: GenerateDialogProps) {
   return (
     <div className="fixed inset-0 z-[900] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
       <div
@@ -744,7 +730,7 @@ function GeneratePayrollDialog({
             label="شهر الرواتب"
             type="month"
             value={form.salary_month}
-            onChange={(value: any) =>
+            onChange={(value) =>
               setForm({
                 ...form,
                 salary_month: value,
@@ -755,8 +741,8 @@ function GeneratePayrollDialog({
           <ERPSelect
             label="الفرع"
             value={form.branch_id}
-            onChange={(value: any) => setForm({ ...form, branch_id: value || "" })}
-            options={[{ id: "", name: "كل/الفرع الحالي حسب الصلاحية" }, ...branches.map((x: any) => ({ id: x.id, name: x.branch_name }))]}
+            onChange={(value) => setForm({ ...form, branch_id: value || "" })}
+            options={[{ id: "", name: "كل/الفرع الحالي حسب الصلاحية" }, ...branches.map((x) => ({ id: x.id, name: x.branch_name }))]}
           />
         </div>
 
@@ -793,7 +779,7 @@ function PaymentDialog({
   loading,
   onConfirm,
   onClose,
-}: any) {
+}: PaymentDialogProps) {
   return (
     <div className="fixed inset-0 z-[910] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
       <div
@@ -824,10 +810,10 @@ function PaymentDialog({
           <ERPSelect
             label="طريقة الدفع"
             value={paymentMethod}
-            onChange={(value: any) => {
+            onChange={(value) => {
               setPaymentMethod(value);
               const wanted = ["BANK","BANK_TRANSFER","CARD"].includes(value) ? "BANK" : value === "WALLET" ? "WALLET" : "CASH";
-              const hit = accounts.find((x: any) => x.account_type === wanted) || accounts[0];
+              const hit = accounts.find((x) => x.account_type === wanted) || accounts[0];
               setFinancialAccountId(hit ? String(hit.id) : "");
             }}
             options={[
@@ -883,7 +869,7 @@ function PayrollDetailsDrawer({
   onClose,
   onApprove,
   onPay,
-}: any) {
+}: PayrollDetailsProps) {
   if (!run) return null;
 
   const totals = {
@@ -1169,7 +1155,7 @@ function PayrollMobileCard({
   onDetails,
   onApprove,
   onPay,
-}: any) {
+}: PayrollMobileProps) {
   const remaining =
     number(run.total_amount) - number(run.paid_amount);
 
@@ -1249,7 +1235,7 @@ function MiniValue({
   title,
   value,
   formatMoney = true,
-}: any) {
+}: MiniValueProps) {
   return (
     <div className="rounded-2xl border bg-white p-3">
       <div className="text-xs font-bold text-slate-500">
@@ -1297,7 +1283,7 @@ function PayrollStatusBadge({
   );
 }
 
-function PaymentStatusBadge({ status }: any) {
+function PaymentStatusBadge({ status }: {status?:string|null}) {
   const paid = status === "PAID";
 
   return (
@@ -1318,7 +1304,7 @@ function SmallButton({
   onClick,
   variant = "primary",
   disabled = false,
-}: any) {
+}: SmallButtonProps) {
   const styles: Record<string, string> = {
     primary:
       "bg-[#0B2A4A] text-white hover:bg-[#123D68]",
@@ -1377,7 +1363,8 @@ function getCompanyId(): number | null {
   return 4;
 }
 
-function apiError(error: any, fallback: string): string {
+function apiError(rawError: unknown, fallback: string): string {
+  const error=apiFailure(rawError);
   const response = error?.response?.data;
 
   if (response?.message) {
@@ -1397,24 +1384,24 @@ function apiError(error: any, fallback: string): string {
   return fallback;
 }
 
-function number(value: any): number {
+function number(value: unknown): number {
   const parsed = Number(value || 0);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function money(value: any): string {
+function money(value: unknown): string {
   return number(value).toLocaleString("ar-SA", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
 }
 
-function normalizeMonth(value: any): string {
+function normalizeMonth(value: unknown): string {
   if (!value) return "";
   return String(value).slice(0, 7);
 }
 
-function formatMonth(value: any): string {
+function formatMonth(value: unknown): string {
   if (!value) return "-";
 
   const date = new Date(`${normalizeMonth(value)}-01T00:00:00`);
