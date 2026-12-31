@@ -56,36 +56,27 @@ export default function PlansPage() {
   const [form, setForm] = useState(emptyForm);
   const { notify, requestConfirmation, feedbackDialog } = useSystemFeedback();
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      const response = await api.get("/system-admin/plans");
-
-      setPlans(
+  const fetchInitialData=useCallback(()=>api.get("/system-admin/plans").then((response)=>{setPlans(
         Array.isArray(response.data?.data?.plans)
           ? response.data.data.plans
           : []
       );
-
-      setSummary(
+setSummary(
         response.data?.data?.summary || {
           total: 0,
           active: 0,
           inactive: 0,
           companies: 0,
         }
-      );
-    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
+      );}).catch((caughtFailure:unknown)=>{const error=apiFailure(caughtFailure);
       notify(error?.response?.data?.message || "تعذر تحميل الباقات", "error");
-    } finally {
+    }).finally(()=>{
       setLoading(false);
-    }
-  }, [notify]);
+    }),[notify]);
+ const loadData=useCallback(()=>{setLoading(true);
+return fetchInitialData()},[fetchInitialData]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useEffect(()=>{void fetchInitialData()},[fetchInitialData]);
 
   const filteredPlans = useMemo(() => {
     const q = search.trim().toLowerCase();

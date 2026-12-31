@@ -133,43 +133,33 @@ export default function SystemCenterPage() {
     message: "",
   });
 
-  const loadDashboard = useCallback(async (manualRefresh = false) => {
-    if (manualRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-
-    setError("");
-
-    try {
-      const response = await api.get("/system-admin/dashboard");
-
-      if (!response.data?.status) {
+  const fetchInitialData=useCallback(()=>api.get("/system-admin/dashboard").then((response)=>{if (!response.data?.status) {
         throw new Error(
           response.data?.message || "تعذر تحميل لوحة إدارة المنصة"
         );
       }
-
-      setData({
+setData({
         ...emptyDashboard,
         ...(response.data?.data || {}),
-      });
-    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
+      });}).catch((caughtFailure:unknown)=>{const requestError=apiFailure(caughtFailure);
       setError(
         requestError?.response?.data?.message ||
           requestError?.message ||
           "حدث خطأ أثناء تحميل لوحة إدارة المنصة"
       );
-    } finally {
+    }).finally(()=>{
       setLoading(false);
       setRefreshing(false);
+    }),[]);
+  const loadDashboard=useCallback((manualRefresh = false)=>{if (manualRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
     }
-  }, []);
+setError("");
+return fetchInitialData()},[fetchInitialData]);
 
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  useEffect(()=>{void fetchInitialData()},[fetchInitialData]);
 
   const totalPlanCompanies = useMemo(() => {
     return data.plans_distribution.reduce(

@@ -110,18 +110,11 @@ export default function CompaniesPage() {
   const [supportTicketReference, setSupportTicketReference] = useState("");
   const [supportFormError, setSupportFormError] = useState("");
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      const [companiesResponse, plansResponse] = await Promise.all([
+  const fetchInitialData=useCallback(()=>Promise.all([
         api.get("/companies"),
         api.get("/plans"),
-      ]);
-
-      setCompanies(companiesResponse.data.data || []);
-      setPlans(plansResponse.data.data || []);
-    } catch(caughtFailure:unknown){const error=apiFailure(caughtFailure);
+      ]).then(([companiesResponse, plansResponse])=>{setCompanies(companiesResponse.data.data || []);
+setPlans(plansResponse.data.data || []);}).catch((caughtFailure:unknown)=>{const error=apiFailure(caughtFailure);
       setDialog({
         open: true,
         type: "error",
@@ -132,14 +125,13 @@ export default function CompaniesPage() {
         ),
         action: "none",
       });
-    } finally {
+    }).finally(()=>{
       setLoading(false);
-    }
-  }, []);
+    }),[]);
+ const loadData=useCallback(()=>{setLoading(true);
+return fetchInitialData()},[fetchInitialData]);
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
+  useEffect(()=>{void fetchInitialData()},[fetchInitialData]);
 
   const filteredCompanies = useMemo(() => {
     const query = search.trim().toLowerCase();

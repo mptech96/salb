@@ -125,37 +125,29 @@ export default function SubscriptionsPage() {
     notes: "",
   });
 
-  const loadData = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true); else setLoading(true);
-    setError("");
-
-    try {
-      const [subscriptionsRes, plansRes] = await Promise.all([
+  const fetchInitialData=useCallback(()=>Promise.all([
         api.get("/system-admin/subscriptions"),
         api.get("/plans"),
-      ]);
-
-      setSummary(subscriptionsRes.data?.data?.summary || emptySummary);
-      setSubscriptions(
+      ]).then(([subscriptionsRes, plansRes])=>{setSummary(subscriptionsRes.data?.data?.summary || emptySummary);
+setSubscriptions(
         Array.isArray(subscriptionsRes.data?.data?.subscriptions)
           ? subscriptionsRes.data.data.subscriptions
           : []
       );
-      setPlans(Array.isArray(plansRes.data?.data) ? plansRes.data.data : []);
-    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
+setPlans(Array.isArray(plansRes.data?.data) ? plansRes.data.data : []);}).catch((caughtFailure:unknown)=>{const requestError=apiFailure(caughtFailure);
       setError(
         requestError?.response?.data?.message ||
           "تعذر تحميل بيانات الاشتراكات"
       );
-    } finally {
+    }).finally(()=>{
       setLoading(false);
       setRefreshing(false);
-    }
-  }, []);
+    }),[]);
+ const loadData=useCallback((manual = false)=>{if (manual) setRefreshing(true); else setLoading(true);
+setError("");
+return fetchInitialData()},[fetchInitialData]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useEffect(()=>{void fetchInitialData()},[fetchInitialData]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

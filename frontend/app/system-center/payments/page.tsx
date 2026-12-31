@@ -249,64 +249,52 @@ export default function PaymentsPage() {
     });
   }
 
-  const loadData = useCallback(async (manual = false) => {
-    if (manual) setRefreshing(true); else setLoading(true);
-    setError("");
-
-    try {
-      const [
-        dashboardResponse,
-        invoicesResponse,
-        paymentsResponse,
-        subscriptionsResponse,
-        plansResponse,
-      ] = await Promise.all([
+  const fetchInitialData=useCallback(()=>Promise.all([
         api.get("/system-admin/payment-dashboard"),
         api.get("/system-admin/invoices"),
         api.get("/system-admin/payments"),
         api.get("/system-admin/subscriptions"),
         api.get("/plans"),
-      ]);
-
-      setDashboard(dashboardResponse.data?.data || emptyDashboard);
-
-      setInvoices(
+      ]).then(([
+        dashboardResponse,
+        invoicesResponse,
+        paymentsResponse,
+        subscriptionsResponse,
+        plansResponse,
+      ])=>{setDashboard(dashboardResponse.data?.data || emptyDashboard);
+setInvoices(
         Array.isArray(invoicesResponse.data?.data)
           ? invoicesResponse.data.data
           : []
       );
-
-      setPayments(
+setPayments(
         Array.isArray(paymentsResponse.data?.data)
           ? paymentsResponse.data.data
           : []
       );
-
-      setSubscriptions(
+setSubscriptions(
         Array.isArray(subscriptionsResponse.data?.data?.subscriptions)
           ? subscriptionsResponse.data.data.subscriptions
           : []
       );
-
-      setPlans(
+setPlans(
         Array.isArray(plansResponse.data?.data)
           ? plansResponse.data.data
           : []
-      );
-    } catch(caughtFailure:unknown){const requestError=apiFailure(caughtFailure);
+      );}).catch((caughtFailure:unknown)=>{const requestError=apiFailure(caughtFailure);
       setError(
         requestError?.response?.data?.message ||
           "تعذر تحميل بيانات الفواتير والمدفوعات"
       );
-    } finally {
+    }).finally(()=>{
       setLoading(false);
       setRefreshing(false);
-    }
-  }, []);
+    }),[]);
+ const loadData=useCallback((manual = false)=>{if (manual) setRefreshing(true); else setLoading(true);
+setError("");
+return fetchInitialData()},[fetchInitialData]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useEffect(()=>{void fetchInitialData()},[fetchInitialData]);
 
   const filteredInvoices = useMemo(() => {
     const query = search.trim().toLowerCase();

@@ -143,3 +143,9 @@ Typed the expense draft/list/filter/summary and presentation controls. Strengthe
 Moved prop-derived reset transitions in depreciation/disposal/maintenance/sale/transfer dialogs from synchronous Effects to guarded render transitions. The original open/asset-reference/default-branch dependency semantics and reset values are retained. No validation, service call or asset mutation handler changed.
 
 - All five dialogs/test strict lint **0/0**; TypeScript PASS. **5/5 real DOM lifecycle tests PASS**: local edits reset on reopening, no API request is made, and source asset remains unchanged. An invalid number input in the initial test was corrected to a numeric fixture before acceptance.
+
+## Batch 21 — platform administration request lifecycle
+
+Separated initial request subscriptions from user-triggered loading/error reset in platform dashboard, companies, plans, payments and subscriptions. Existing Promise.all groups, response checks, summary defaults, notification messages and action callbacks are retained. No plan/subscription writes or permission decisions changed.
+
+- Entire system-center strict lint **0/0**; TypeScript PASS. **5/5 actual page DOM tests PASS**, asserting exact existing GET endpoint lists and forbidding all mutation methods during loading.
