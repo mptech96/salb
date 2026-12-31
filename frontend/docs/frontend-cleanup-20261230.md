@@ -212,3 +212,9 @@ Typed recipe metadata, stored definitions and documented processing costs. Branc
 
 - Recipe page, cost editor, model and test strict lint **0/0**; TypeScript PASS. **12/12 related tests PASS** (ten quantity/account regressions plus two actual recipe-page flows): retry preserves request key, successful draft cannot be created twice, branch changes clear selected recipe/cost drafts without a POST.
 - Latest complete inventory before this batch: **135 errors / 15 warnings**. Remaining work is still not release-qualified.
+
+## Batch 32 — commercial return drafts and source contracts
+
+Typed return summaries/details, source invoices/lines and entered quantities against the current service/controller. Void response binding follows the actual service wrapper (return contains the detailed return packet); no Backend contract changed. Closed-draft setters retain null, and valid BASE/legacy serialization still uses returnPayloadLine. Initial type-filter reads are cancellable; real type changes reset the existing loading/error state in their event.
+
+- Whole return page/model/test strict lint **0/0**, TypeScript PASS. **8 distinct related tests PASS** across five existing quantity/read regressions and three actual draft-page flows (the final combined run has five overlapping tests): exact source invoice101/line201 preserved, BASE quantity stays string 0.000001, legacy service quantity stays number1.25, no post endpoint is called, and missing source/quantity sends no request.
