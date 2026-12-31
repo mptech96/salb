@@ -1,0 +1,246 @@
+{
+  "baseline": "9a2f691d9d2b5941be36345326d69b48ba8cd89e",
+  "cases": [
+    {
+      "name": "CommercialDocumentPrint",
+      "props": {
+        "kind": "quotation",
+        "data": {
+          "document": {
+            "id": 8,
+            "document_number": "QA8",
+            "document_date": "2026-01-01",
+            "customer_name": "عميل محلي",
+            "branch_name": "فرع محلي",
+            "status": "DRAFT",
+            "subtotal": "12.345",
+            "tax_amount": "1.234",
+            "total_amount": "13.579",
+            "notes": "ملاحظة",
+            "terms": "شروط"
+          },
+          "lines": [
+            {
+              "id": 81,
+              "item_code": "S",
+              "item_name": "خدمة",
+              "quantity": "2.000001",
+              "unit_code": "UNIT",
+              "price_unit": "UNIT",
+              "unit_price": "6.172500",
+              "discount_amount": 0,
+              "subtotal": "12.345",
+              "tax_amount": "1.234",
+              "total_amount": "13.579"
+            }
+          ]
+        }
+      },
+      "sha256": "721ab4a089f788171c96cc8533a93e868163a022bcba2efda206c47f599014d8"
+    },
+    {
+      "name": "WeighbridgePrint",
+      "props": {
+        "data": {
+          "card": {
+            "id": 8,
+            "card_number": "W8",
+            "transport_mode": "YARD_SCALE",
+            "flow_type": "IN",
+            "status": "CLOSED",
+            "loaded_weight_kg": "20.125",
+            "empty_weight_kg": "10",
+            "net_weight_kg": "10.125",
+            "branch_name": "فرع محلي"
+          },
+          "events": [
+            {
+              "id": 1,
+              "event_type": "LOADED",
+              "effective_weight_type": "LOADED",
+              "weight_kg": "20.125",
+              "scale_name": "ميزان محلي"
+            }
+          ]
+        }
+      },
+      "sha256": "aa975f14dfdbee61d342b8abac1aac2cb175a6def97482b60483b7430ddca44b"
+    },
+    {
+      "name": "ShipmentPrint",
+      "props": {
+        "data": {
+          "shipment": {
+            "id": 8,
+            "shipment_number": "S8",
+            "shipment_type": "SALE",
+            "shipment_date": "2026-01-01",
+            "commercial_status": "DRAFT",
+            "physical_net_weight_kg": "1.234",
+            "accepted_weight_kg": "1.200",
+            "customer_name": "عميل محلي"
+          },
+          "items": [
+            {
+              "id": 81,
+              "item_code": "I",
+              "item_name": "صنف",
+              "gross_qty_kg": "1.234",
+              "deduction_qty_kg": "0.034",
+              "unit_price_per_kg": "2.125"
+            }
+          ],
+          "cards": [
+            {
+              "id": 3,
+              "card_number": "W3",
+              "status": "CLOSED",
+              "net_weight_kg": "1.234",
+              "plate_snapshot": "LOCAL"
+            }
+          ],
+          "costs": [
+            {
+              "id": 2,
+              "amount": "2.125",
+              "currency_code": "SAR",
+              "payment_status": "UNPAID",
+              "capitalizable": 1
+            }
+          ]
+        }
+      },
+      "sha256": "8384a0cd623c797269012dde15e222d5f461618ca87713069799a9b9e54c1c0e"
+    },
+    {
+      "name": "CommercialReturnPrint",
+      "props": {
+        "data": {
+          "return": {
+            "id": 8,
+            "return_number": "R8",
+            "return_type": "SALES_RETURN",
+            "return_date": "2026-01-01",
+            "document_status": "DRAFT",
+            "total_before_vat": "12.345",
+            "vat_amount": "1.234",
+            "total_amount": "13.579"
+          },
+          "lines": [
+            {
+              "id": 81,
+              "item_code": "I",
+              "item_name": "صنف",
+              "uom_version": "BASE_V1",
+              "quantity": "0.000001",
+              "unit_code": "M",
+              "total_before_vat": "12.345",
+              "vat_amount": "1.234",
+              "total_after_vat": "13.579"
+            }
+          ]
+        }
+      },
+      "sha256": "dccb48a8195614c39ff4b77ed8190b04f390bf3f14d93e101247012999da5142"
+    },
+    {
+      "name": "JournalPrint",
+      "props": {
+        "data": {
+          "entry": {
+            "id": 8,
+            "entry_number": "J8",
+            "entry_date": "2026-01-01",
+            "source_type": "MANUAL",
+            "description": "قيد محلي"
+          },
+          "lines": [
+            {
+              "id": 1,
+              "account_code": "1000",
+              "account_name": "نقد",
+              "debit": "12.345",
+              "credit": 0
+            },
+            {
+              "id": 2,
+              "account_code": "2000",
+              "account_name": "التزامات",
+              "debit": 0,
+              "credit": "12.345"
+            }
+          ]
+        }
+      },
+      "sha256": "c53d924e5c90b200213460d100d3bdcd4a08e6d253488fd0486e49b9db3c1785"
+    },
+    {
+      "name": "InventoryOperationPrint",
+      "props": {
+        "data": {
+          "operation": {
+            "id": 8,
+            "operation_number": "O8",
+            "operation_date": "2026-01-01",
+            "operation_type": "TRANSFER",
+            "status": "DRAFT"
+          },
+          "lines": [
+            {
+              "id": 1,
+              "line_type": "FROM",
+              "item_name": "صنف",
+              "uom_version": "BASE_V1",
+              "quantity": "0.000001",
+              "unit_code": "M",
+              "total_cost": "1.125"
+            }
+          ],
+          "operation_costs": [
+            {
+              "id": 1,
+              "cost_type": "نقل",
+              "source_reference": "LOCAL",
+              "amount": "1.125",
+              "currency_code": "SAR",
+              "payment_status": "UNPAID"
+            }
+          ]
+        }
+      },
+      "sha256": "41a3c25dc168335046f55255f60e140875f730972fc9e67806e95843456c1ccc"
+    },
+    {
+      "name": "VoucherPrint",
+      "props": {
+        "data": {
+          "id": 8,
+          "voucher_number": "V8",
+          "voucher_date": "2026-01-01",
+          "amount": "12.345",
+          "currency_code": "SAR",
+          "reference_type": "CUSTOMER",
+          "reference_id": 17,
+          "notes": "ملاحظة محلية"
+        }
+      },
+      "sha256": "0e494a6555511d129018ab03b264f946df4c3f055f2ad91c7d1852387468c03c"
+    },
+    {
+      "name": "ExpensePrint",
+      "props": {
+        "data": {
+          "id": 8,
+          "expense_date": "2026-01-01",
+          "type_name": "تكلفة محلية",
+          "amount": "12.345",
+          "payment_status": "PAID",
+          "currency_code": "SAR",
+          "voucher_number": "V8",
+          "notes": "ملاحظة محلية"
+        }
+      },
+      "sha256": "bf0197dfa4ec9472b06abf8a2a252e48e8ccf8a0b0732b43eacd0c888e2db401"
+    }
+  ]
+}

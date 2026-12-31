@@ -193,3 +193,9 @@ Typed branch address details and directory failures through the existing unknown
 Typed users, roles, branch/company options and failure messages. Stored-user/form initialization remains client-owned under the authenticated shell; reload updates context on network completion. Guarded company/branch context transitions replace a synchronous Effect without changing role filters. Restored the original loading-protected dialog close handler after focused DOM tests exposed an editing omission, before committing the batch.
 
 - User page/test strict lint **0/0**; TypeScript PASS. **3/3 real DOM tests PASS**: company owners cannot assign SUPER_ADMIN; branch managers cannot assign platform/company-manager roles; self-disable and invalid creation issue no mutation. All original validation rules and request headers remain unchanged.
+
+## Batch 29 — document print contracts and route isolation
+
+Typed the per-document endpoint map and discriminated print packets for invoices/commercial documents/weighing/shipments/journals/vouchers/expenses/operations/returns. Reused the canonical TaxInvoicePrint renderer; removed its unreachable private predecessor and exclusively referenced helpers. Historical profile snapshots are read through scalar guards, not assertions. Keyed route state and cancellation prevent previous document/company branding from appearing on route transitions. Existing API fallback occurs only after 404; optional branding failure stays nonfatal.
+
+- Whole print route/models/tests strict lint **0/0**; TypeScript PASS. **15/15 final focused tests PASS**: eight HTML SHA256 baselines generated exclusively from published 9a2f691, two real route/cancellation tests and five existing print-header snapshots. Amounts, captured units, table markup/classes and active document render output match the published baseline for all eight non-invoice families. Additional published type-runtime checks passed before final acceptance.
