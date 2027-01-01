@@ -22,4 +22,7 @@ foreach (['production_connected' => true, 'owned_server_stopped' => false, 'host
 $ok(in_array('CURRENT_ROWS_DIFFER', updateBackupReasons($manifest, $meta, $proof, array_replace($current, ['tables' => []])), true));
 $ok(in_array('SCHEMA_CHANGED', updateBackupReasons($manifest, $meta, $proof, array_replace($current, ['schema_sha256' => str_repeat('b', 64)])), true));
 $ok(updateBackupReasons(array_replace($manifest, ['file_sha256' => null]), array_replace($meta, ['archive_sha256' => null]), array_replace($proof, ['archive_sha256' => null]), $current) !== []);
+$ok(in_array('VERIFIED_CURRENT_BACKUP_REQUIRED', updatePendingGates([]), true));
+$ok(in_array('CURRENT_SNAPSHOT_TWO_MIGRATION_REHEARSAL_REQUIRED', updatePendingGates([['new_migrations_rehearsed' => false]]), true));
+$ok(updatePendingGates([['new_migrations_rehearsed' => true]]) === ['FINAL_OWNER_APPROVAL', 'LIVE_ACTIVATION_PLAN_REVIEW']);
 echo json_encode(['backup_reuse_tests' => 'PASS', 'assertions' => $n, 'database_connections' => 0, 'production_changes' => false]).PHP_EOL;

@@ -27,6 +27,18 @@ function updateBackupReasons(array $manifest, array $meta, array $proof, array $
 
     return $reasons;
 }
+function updatePendingGates(array $matching): array
+{
+    $pending = ['FINAL_OWNER_APPROVAL', 'LIVE_ACTIVATION_PLAN_REVIEW'];
+    if (! $matching) {
+        $pending[] = 'VERIFIED_CURRENT_BACKUP_REQUIRED';
+    }
+    if (! array_filter($matching, fn ($r) => ($r['new_migrations_rehearsed'] ?? false) === true)) {
+        $pending[] = 'CURRENT_SNAPSHOT_TWO_MIGRATION_REHEARSAL_REQUIRED';
+    }
+
+    return $pending;
+}
 function updateCurrentRows(PDO $db, array $inventory): array
 {
     $out = [];
@@ -146,7 +158,7 @@ function updateInspect(array $argv): int
         $evidence = ['application_commit' => commercialPlan()['application_commit'], 'tool_commit' => $tool, 'reviewed_unix' => time(), 'identity' => $identity, 'metadata' => $metadata, 'current' => $current, 'integrity' => $integrity, 'backup_candidates' => $candidates, 'matching_backups' => $valid, 'migrations_applied' => $applied, 'production_rows_written' => false, 'production_activation_authorized' => false];
         historyPrivateJson($work.'/database-review-private.json', $evidence);
         $status = $valid ? 'VERIFIED_EXISTING_SNAPSHOT_MATCHES_CURRENT_ROWS' : 'NO_VERIFIED_CURRENT_MATCH';
-        echo json_encode(['readonly_database_review' => 'PASS', 'backup_status' => $status, 'matching_backups' => count($valid), 'private_evidence' => $work.'/database-review-private.json', 'production_rows_written' => false, 'production_migrations_executed' => 0, 'activation_ready' => false, 'reason' => 'LIVE_WINDOW_AND_FINAL_OWNER_APPROVAL_PENDING']).PHP_EOL;
+        echo json_encode(['readonly_database_review' => 'PASS', 'backup_status' => $status, 'matching_backups' => count($valid), 'private_evidence' => $work.'/database-review-private.json', 'production_rows_written' => false, 'production_migrations_executed' => 0, 'activation_ready' => false, 'pending_gates' => updatePendingGates($valid), 'reason' => 'LIVE_WINDOW_AND_FINAL_OWNER_APPROVAL_PENDING']).PHP_EOL;
 
         return 0;
     } catch (Throwable $e) {
