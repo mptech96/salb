@@ -69,6 +69,9 @@ function rejectAsset(callable $fn, string $code): Throwable
     try {
         $fn();
     } catch (RuntimeException $e) {
+        if ($e->getMessage() !== $code) {
+            throw new RuntimeException('ASSET_TEST_EXPECTED_'.$code.'_ACTUAL_'.$e->getMessage());
+        }
         checkAsset($e->getMessage() === $code);
 
         return $e;
@@ -108,7 +111,7 @@ caseAsset(function ($s) {
     checkAsset(is_link($s['root'].'/public/other'));
 });
 caseAsset(function ($s, $base) {
-    mkdir($base.'/outside/storage', 0700, true);
+    mkdir($base.'/outside/storage/app/public', 0700, true);
     rename($s['root'].'/storage', $s['home'].'/retained');
     symlink($base.'/outside/storage', $s['root'].'/storage');
     rejectAsset(fn () => commercialAssetScope([$s]), 'COMMERCIAL_ASSET_TARGET_OUTSIDE_SITE_HOME');
