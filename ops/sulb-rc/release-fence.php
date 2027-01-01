@@ -13,7 +13,7 @@ function releaseFenceCli(array $argv):int {
     ini_set('display_errors','0');ini_set('log_errors','0');umask(0077);
     try{
         if(count($argv)===2&&$argv[1]==='--review-profile')return reviewReleaseWriterProfile();
-        if(count($argv)!==3||!in_array($argv[1],['--acquire','--prepare-completion','--refresh-workers','--verify-readiness','--release','--resume-workers'],true))throw new RuntimeException('RELEASE_FENCE_MODE_REQUIRED');passthru(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/check-approval.php'),$gate);if($gate!==0)return 78;
+        if(count($argv)!==3||!in_array($argv[1],['--acquire','--prepare-completion','--refresh-workers','--verify-readiness','--release','--resume-workers'],true))throw new RuntimeException('RELEASE_FENCE_MODE_REQUIRED');releaseAccountStatusApproval();
         if(PHP_OS_FAMILY!=='Linux'||posix_geteuid()!==0||!posix_setrlimit(POSIX_RLIMIT_CORE,0,0)||getcwd()!=='/home/sulb-release')throw new RuntimeException('RELEASE_FENCE_APPROVED_OPERATOR_REQUIRED');require_once __DIR__.'/release-backup.php';$backup=$argv[2];releaseBackupPath($backup);$release=releaseWithReviewedFencePlan(json_decode(file_get_contents(__DIR__.'/release.json'),true,512,JSON_THROW_ON_ERROR));$marker='/run/sulb-release.fence';$backend='/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech';$log=$backup.'/fence-operations-private.log';$admin=releaseAdminConnection();
         if($argv[1]==='--prepare-completion'){
             $head=trim(releaseCompletionGit(['rev-parse','HEAD']));

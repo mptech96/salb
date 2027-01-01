@@ -247,7 +247,7 @@ if(VERIFY_BINDING){require $root.'/vendor/autoload.php';
  $checks['legacy_allocator']=class_exists(App\Services\Accounting\LegacyInvoiceHeaderCost::class);
  $checks['invoice_lines']=class_exists(App\Services\EnterpriseInvoiceService::class)&&(new ReflectionMethod(App\Services\EnterpriseInvoiceService::class,'shipmentLines'))->getNumberOfParameters()===8;
  $checks['expense_guard']=method_exists(App\Http\Controllers\Api\ExpenseController::class,'shipmentReference');
- foreach($expected as$name=>$sha)if($sha!==null){$class='App\\'.str_replace('/','\\',substr($name,4,-4));if(!class_exists($class)||realpath((new ReflectionClass($class))->getFileName())!==realpath($root.'/'.$name))$checks['files']=false;}
+ foreach($expected as$name=>$sha)if($sha!==null&&str_starts_with($name,'app/')){$class='App\\'.str_replace('/','\\',substr($name,4,-4));if(!class_exists($class)||realpath((new ReflectionClass($class))->getFileName())!==realpath($root.'/'.$name))$checks['files']=false;}
 }
 echo json_encode(['nonce'=>PROBE_NONCE,'binding_checks'=>$checks,'shipment_binding'=>!in_array(false,$checks,true),'uid'=>posix_geteuid(),'sapi'=>PHP_SAPI,'php_major'=>PHP_MAJOR_VERSION,'php_minor'=>PHP_MINOR_VERSION,
 'opcache_enabled'=>is_array($s)&&($s['opcache_enabled']??false),'opcache_status_proven'=>is_array($s)||!filter_var(ini_get('opcache.enable'),FILTER_VALIDATE_BOOL),
@@ -291,6 +291,10 @@ class Deploy:
         if result.returncode != 0:
             if Path(str(args[0])).name=='curl' and output and re.fullmatch(rb'[0-9]{3}',result.stdout or b''):
                 raise RuntimeError('HTTP_STATUS_'+result.stdout.decode())
+            if output:
+                try:reason=json.loads(result.stdout).get('reason','')
+                except (ValueError,AttributeError,TypeError):reason=''
+                if isinstance(reason,str) and re.fullmatch(r'[A-Z][A-Z0-9_]{4,127}',reason):raise RuntimeError(reason)
             if any(str(x) in (str(self.work/'check.php'),str(self.work/'runtime.php')) for x in args):
                 with (self.work/'operations-private.log').open('rb')as f:
                     f.seek(log_offset);tail=f.read(16384).decode(errors='replace').strip()
@@ -299,7 +303,7 @@ class Deploy:
         return result.stdout.decode().strip() if output else None
 
     def check(self, root, mode):
-        return json.loads(self.run([self.php,self.work/'check.php',root,mode,json.dumps([name.removeprefix('app/').removesuffix('.php') for name in PATCH])], output=True))
+        return json.loads(self.run([self.php,self.work/'check.php',root,mode,json.dumps([name.removeprefix('app/').removesuffix('.php') for name in PATCH if name.startswith('app/')])], output=True))
 
     def http(self, url, expected, bypass=False, json_required=False):
         args=['curl','--silent','--show-error','--fail-with-body','--max-time','30',
@@ -318,6 +322,9 @@ class Deploy:
 
     def backend_hashes(self, root):
         return {name:digest(root/name) if (root/name).is_file() else None for name in PATCH}
+
+    def allow_new_backend(self, name):
+        return name=='app/Services/Accounting/LegacyInvoiceHeaderCost.php'
 
     def preflight(self):
         require(os.geteuid()==0,'ROOT_REQUIRED')
@@ -353,7 +360,7 @@ class Deploy:
                 trusted_file(live,(0,self.api_uid))
                 require(digest(live) in (hashlib.sha256(baseline.stdout).hexdigest(),digest(self.source/'backend'/name)), 'BACKEND_SOURCE_DRIFT:'+name)
             else:
-                require(name=='app/Services/Accounting/LegacyInvoiceHeaderCost.php','UNKNOWN_NEW_BACKEND_PATH')
+                require(self.allow_new_backend(name),'UNKNOWN_NEW_BACKEND_PATH')
                 if live.exists():
                     trusted_file(live,(0,self.api_uid));require(digest(live)==digest(self.source/'backend'/name),'NEW_POLICY_COLLISION')
             require(not live.is_symlink(),'BACKEND_PATCH_SYMLINK')
@@ -362,7 +369,7 @@ class Deploy:
         # Route/bootstrap changes are not part of the feature; require their approved compatibility.
         for tree in ('routes','bootstrap','config'):
             for src in (self.source/'backend'/tree).rglob('*'):
-                if src.is_file() and 'cache' not in src.relative_to(self.source/'backend').parts:
+                if src.is_file() and 'cache' not in src.relative_to(self.source/'backend').parts and str(src.relative_to(self.source/'backend')).replace(os.sep,'/') not in PATCH:
                     require((BACK/src.relative_to(self.source/'backend')).is_file() and digest(src)==digest(BACK/src.relative_to(self.source/'backend')), 'BACKEND_COMPATIBILITY_DRIFT')
         for name in PATCH:self.run([self.php,'-l',self.source/'backend'/name])
         self.work.joinpath('check.php').write_text(PHP_CHECK)

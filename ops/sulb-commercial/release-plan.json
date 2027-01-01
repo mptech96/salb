@@ -1,0 +1,162 @@
+{
+  "format": "SULB_COMMERCIAL_RELEASE_V1",
+  "application_commit": "bbfdacb4a1bdf2d81daa3d50bcdd23235781ec36",
+  "previous_application_commit": "d66c9a8082408ca6b138b5cd793b2ac5a7767476",
+  "database": "sulbprod",
+  "backend_files": [
+    {
+      "path": "app/Domain/Accounting/Services/JournalService.php",
+      "sha256": "3914ad7db849793f768df91cbc1fa4fc01f2ff9c69c548088504e0d1fd61ea55",
+      "previous_sha256": "985e7945ef0c9c08749026928f7c3a9fd9e512355d7b4f131ac5942eb44b84f5"
+    },
+    {
+      "path": "app/Http/Controllers/Api/FinancialSetupController.php",
+      "sha256": "aa3bdddd7da8f48f067f9bc96aa5a03e9aaccbea0da1c121bbcef90f2a1f95e1",
+      "previous_sha256": "34d0bcd995442289bd24da522dc729de7d5c1638d1f07463cf2f2236d1508963"
+    },
+    {
+      "path": "app/Http/Controllers/Api/PurchaseInvoiceController.php",
+      "sha256": "9938552d6dc369ebf3510634fec507ed11b1ab834f13e1b320e8ab1ca9caebda",
+      "previous_sha256": "2e61c3cd4aabe73d629229fa71c7bdc2706b5ac2be701c6c2277b05b6a3bb0bc"
+    },
+    {
+      "path": "app/Http/Controllers/Api/SalesInvoiceController.php",
+      "sha256": "1925ae050b597f9f2ca5bb9947f26fcfc5c5db65882e6ec789dedca2a13bd377",
+      "previous_sha256": "f50ada0d800594c50b172fcdbf022404de1eab7e91b7fe5a7b252a98ce4fe673"
+    },
+    {
+      "path": "app/Http/Controllers/Api/ShipmentController.php",
+      "sha256": "d5084d537d993cb01c091aa4943b11dce57599bc31135eaeb9f3d0278d50a3a8",
+      "previous_sha256": "0d0af611cf6bb4b9fcbf0e08ecdbdc60258221843f6443b404f164d808b61fcd"
+    },
+    {
+      "path": "app/Http/Controllers/Api/ShipmentCostController.php",
+      "sha256": "a4f467aee2b7f69e2578a44680e9e99b7dcbaff9ddd7d751671fb73b0ab288a9",
+      "previous_sha256": "778bc746648c7d4796a3250f132efd700b83c6f87e97977758022c2a787932bb"
+    },
+    {
+      "path": "app/Http/Controllers/Api/VoucherController.php",
+      "sha256": "e6860cb9aff264c9f5cfb062e730992847b6ff5d57364d13ab37e9d8ed3f2686",
+      "previous_sha256": "3cab98d5340b02c546c99fb5b3d04f86a54114f1bd7945f19bbcd21ccdff7f79"
+    },
+    {
+      "path": "app/Http/Controllers/Api/WeighbridgeController.php",
+      "sha256": "1501d117c95e40200e4fea169778055b65a369edb073608472fd4244e234bde5",
+      "previous_sha256": "88bdf184f4524c6a7b316decd1a919657cc9b63706920035699be3044c543984"
+    },
+    {
+      "path": "app/Http/Middleware/EnsureRoutePermission.php",
+      "sha256": "b73dd9f9f164ea7312d07027e1ac8b2d0190a166062b17b8117dc9870e19ffe2",
+      "previous_sha256": "7b65c4a295c5b49bbe1a8b0954cd6046b33291713263f95d2a8470a88a17910d"
+    },
+    {
+      "path": "app/Services/Accounting/VoucherPosting.php",
+      "sha256": "5022cc3264495b4f5f75b391d4903005bb5c37320682e3cd62d29f00c1679fe4",
+      "previous_sha256": "1a3d4e2934007f699fc67ab335707cf932446d76af3181ba1a19ed4435000c9c"
+    },
+    {
+      "path": "app/Services/DocumentMoney.php",
+      "sha256": "61e42b13d9220e455da632f6d3173eaffd87780e382bb3fb68188d2f6616fa2f",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/EnterpriseInvoiceService.php",
+      "sha256": "365920179b17487fb9582efa4160536ed90c9ce7ccf9b65078d226afa42c0c1a",
+      "previous_sha256": "7b12912f196546d4ae6f3402c2b1b73c57f91541ea1777673118ed366a14630d"
+    },
+    {
+      "path": "app/Services/FinancialAccountService.php",
+      "sha256": "b673af25b594d6018f9fb67dd13c4ab4323a758c6f01a62e86799ac2cf2ee1e0",
+      "previous_sha256": "8657e3c0240e0c58871adcf226d84298d2eb24e9c535a3eca390bdef351dd1b3"
+    },
+    {
+      "path": "app/Services/Provisioning/CompanyProvisioningService.php",
+      "sha256": "7bda5ed075538b524dfe37fd23fab3775de65baf4e85789aa4ef03987ca63ea7",
+      "previous_sha256": "73bab0da1468b5d922b45a3137ed5e53930c2ee9b9cb4f4cd304e9bc93899817"
+    },
+    {
+      "path": "app/Services/ShipmentClaimReceipt.php",
+      "sha256": "d03740d6bce23838543de1f25c759ebfbe29077e719db8fd38fd440eb95ea3fd",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ShipmentCommercialPolicy.php",
+      "sha256": "909d1cd7461a064846bdcd586d1dc5e56808e9bff846f63c07d107318b0b95db",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ShipmentCostBilling.php",
+      "sha256": "22f9775179986658af37f85d6595b3124266beb144a834eb3487fcf57a9d916e",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ShipmentCostClaimService.php",
+      "sha256": "2e4cb6a107478ee466779849a8763f5709577dafc8aead9ce5ba51894d0625db",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ShipmentCostFinancialPolicy.php",
+      "sha256": "09998b20fdc58bc3748461e5903f48c904ae95d5385ef6eae936249351b2de2f",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ShipmentCostService.php",
+      "sha256": "b5a19de1b46a7b99e08fdb5945dfc633f3deaa6d94cb767d41380aa57fd45f50",
+      "previous_sha256": "460ede08a83021a3c8611dd94509eb1987ac0209e0fa666e863261093ab50690"
+    },
+    {
+      "path": "app/Services/ShipmentInvoicePricing.php",
+      "sha256": "e801bd1d2230e0708ffc21b1b1aee1c9858083fd52830f91f58a79c01eb7bf04",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/ShipmentService.php",
+      "sha256": "236a71dbc7ebcf0c2021cb2522285e5612f7aa842020a4bea9b10e0f910ce958",
+      "previous_sha256": "d457d49908113c78fffc196d34d2cfdb5d21d3fd397832004a241e9e155ebc05"
+    },
+    {
+      "path": "app/Services/TaxEngineService.php",
+      "sha256": "180b91a70bc5e2ed999afc27d6ee506496ca8ac60dc94c431024b8e2c9cb4bcf",
+      "previous_sha256": "1b8f1eb204bac1764f1b6de4fc1ce4164985d1b11bfbe6b5a9f60b9478d791de"
+    },
+    {
+      "path": "app/Services/Uom/ShipmentBaseLine.php",
+      "sha256": "83420085a37c1b72d8ee0fb3124d8817186724ece65426bbc03cbc4fb16bb9a0",
+      "previous_sha256": "426b3dd574e73956dd8aff5c99697330cdd4239bfb6f8d85d16835e66badaf6f"
+    },
+    {
+      "path": "app/Services/WeighbridgeMutationService.php",
+      "sha256": "d60cb62a1451f0cb2d25477a3eb480ea346044893932d4f3773a6c440268864b",
+      "previous_sha256": null
+    },
+    {
+      "path": "app/Services/WeighbridgeService.php",
+      "sha256": "ec9c7c4f4ce05ae7f3f43a24c22d02ec279d1b0a0fe9b0dbfe531709fb020c1c",
+      "previous_sha256": "06faed5a4163e98f0d54959cc326afa28d33c45ce8d65c1d25d9f2d8bc5fb75d"
+    },
+    {
+      "path": "app/Services/WeighbridgeShipmentRefresh.php",
+      "sha256": "a6708e404b0c22f4c8786db2c727f97dae42a7d4b96ab3681e89df0f3751b620",
+      "previous_sha256": null
+    },
+    {
+      "path": "routes/api.php",
+      "sha256": "87dfe5ca23422bdb3d97f5becbe606ef654703b10798c9b663ebb7f82c35ab6c",
+      "previous_sha256": "215718e7d50e840298efa4af1a77eea83edf063770c79709c43708a99e462c03"
+    }
+  ],
+  "migrations": [
+    {
+      "name": "2026_12_31_000028_add_flexible_shipment_commercial_fields",
+      "path": "backend/database/migrations/2026_12_31_000028_add_flexible_shipment_commercial_fields.php",
+      "sha256": "ec4b653d611f9892d8acb22469cf050c697b78a9dc2ba0953346fbcf359c787e"
+    },
+    {
+      "name": "2026_12_31_000029_add_shipment_cost_financial_treatment",
+      "path": "backend/database/migrations/2026_12_31_000029_add_shipment_cost_financial_treatment.php",
+      "sha256": "d6d11c1e08b9abea41954754d9362dc1d884ba5e62aa90d1dfa8b183bfdfa9dc"
+    }
+  ],
+  "composer_lock_sha256": "afecf70a9e0a9e815cc58267a46ae04eef5c2a1a8147af767029801446469310",
+  "production_execution_authorized": false
+}

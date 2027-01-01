@@ -62,6 +62,7 @@ def restore_outcome(result):
 def restore_child(work):
     work=pathlib.Path(work);s=json.loads((work/'launch.json').read_text());server=None
     result={'snapshot_restore_rehearsal':'BLOCKED','stage':'PRIVATE_MOUNTS','production_connected':False,'release_decision':'NO-GO'}
+    if s.get('commercial'):result['commercial_tool_commit']=s['tool_commit']
     try:
         if os.getpid()!=1 or os.readlink('/proc/self/ns/net')==s['host_net'] or os.readlink('/proc/self/ns/pid')==s['host_pid']:raise CheckBlocked('HISTORY_PRIVATE_NAMESPACE_REQUIRED')
         if pathlib.Path('/proc/self/cgroup').read_text().strip()!='0::/'+s['cgroup_name']:raise CheckBlocked('HISTORY_OWNED_CGROUP_REQUIRED')
@@ -96,9 +97,14 @@ def restore_child(work):
         if s.get('verify_release_backup'):
             cmd=['php','-d','memory_limit=256M','-d','display_errors=0','-d','log_errors=0',str(work/'source/ops/sulb-rc/run-private-backup-check.php'),s['socket'],data,str(work/'snapshot.enc'),str(work/'snapshot.key'),str(work/'manifest-private.json'),str(work/'native-context.json'),str(work/'history-result.json')]
         if s.get('verify_reset_plan'):cmd[cmd.index(str(work/'source/ops/sulb-rc/run-private-backup-check.php'))]=str(work/'source/ops/sulb-reset/run-private-check.php')
+        if s.get('commercial'):
+            cmd=['php','-d','memory_limit=512M','-d','display_errors=0','-d','log_errors=0',str(work/'source/ops/sulb-commercial/restore.php'),s['socket'],data,str(work/'snapshot.enc'),str(work/'snapshot.key'),str(work/'manifest-private.json'),str(work/'native-context.json'),str(work/'history-result.json'),str(work/'previous-code/backend')]
         try:b.private_command(cmd,work/'restore-private.log',7200,b.clean_env(work))
         except CheckBlocked:
             if not (work/'history-result.json').is_file():raise
+        if s.get('commercial'):
+            for action in ('old-boot','financial-smoke'):
+                b.private_command(['php','-d','memory_limit=512M','-d','display_errors=0','-d','log_errors=0',str(work/'source/ops/sulb-commercial/clone-check.php'),action,str(work)],work/('commercial-'+action+'-private.log'),900,b.clean_env(work))
         result.update(json.loads((work/'history-result.json').read_text()));result['stage']='COMPLETE' if result.get('historical_status',result['snapshot_restore_rehearsal'])=='PASS' else 'HISTORICAL_VALIDATION'
     except Exception as e:
         result.update(snapshot_restore_rehearsal='BLOCKED',reason=e.code if isinstance(e,CheckBlocked) else 'HISTORY_NATIVE_RESTORE_FAILED',failure=exception_evidence(result['stage'],e))
@@ -116,7 +122,7 @@ def main(argv):
     result={'history_status':'BLOCKED','production_rows_extraction_authorized':False,'release_decision':'NO-GO'};group=None;work=None;before=None;identities={}
     try:
         mode=argv[0] if argv else ''
-        if mode not in ['--check-readiness','--capture-approved','--restore-approved','--approved-backfill','--verify-release-backup','--verify-reset-plan']:raise CheckBlocked('HISTORY_EXPLICIT_MODE_REQUIRED')
+        if mode not in ['--check-readiness','--capture-approved','--restore-approved','--approved-backfill','--verify-release-backup','--verify-reset-plan','--verify-commercial-backup']:raise CheckBlocked('HISTORY_EXPLICIT_MODE_REQUIRED')
         if mode in ['--verify-release-backup','--verify-reset-plan']:
             policy=json.loads(pathlib.Path(__file__).with_name('release.json').read_text())
             if policy.get('deployment_authorized') is not True or policy.get('release_decision')!='GO':raise CheckBlocked('RELEASE_BACKUP_RESTORE_NOT_AUTHORIZED')
@@ -134,9 +140,9 @@ def main(argv):
             work=BASE/('sulb-history-ready-'+uuid.uuid4().hex[:16]);work.mkdir(mode=0o700)
         else:
             if len(argv)!=2:raise CheckBlocked('HISTORY_ARGUMENTS_INVALID')
-            original=secure_directory(argv[1],'sulb-release-backup.' if mode in ['--verify-release-backup','--verify-reset-plan'] else ('sulb-history-restore-' if mode=='--approved-backfill' else 'sulb-history-ready-'))
+            original=secure_directory(argv[1],'sulb-release-backup.' if mode in ['--verify-release-backup','--verify-reset-plan','--verify-commercial-backup'] else ('sulb-history-restore-' if mode=='--approved-backfill' else 'sulb-history-ready-'))
             work=original if mode=='--capture-approved' else BASE/('sulb-history-restore-'+uuid.uuid4().hex[:16])
-            if mode in ['--restore-approved','--approved-backfill','--verify-release-backup','--verify-reset-plan']:work.mkdir(mode=0o700)
+            if mode in ['--restore-approved','--approved-backfill','--verify-release-backup','--verify-reset-plan','--verify-commercial-backup']:work.mkdir(mode=0o700)
         group=OwnedGroup(work);group.create()
         if mode in ['--check-readiness','--capture-approved']:
             payload=collector(mode,work,group);result.update(payload)
@@ -144,9 +150,9 @@ def main(argv):
             result['history_status']='PASS' if payload.get(expected)=='PASS' and payload.get('history_status')!='BLOCKED' else 'BLOCKED'
             result['production_rows_extraction_authorized']=mode=='--capture-approved'
         else:
-            key=original/'snapshot.key' if mode=='--approved-backfill' else BASE/'sulb-history-keys'/(original.name[len('sulb-release-backup.') if mode in ['--verify-release-backup','--verify-reset-plan'] else len('sulb-history-ready-'):]+'.key')
+            key=original/'snapshot.key' if mode=='--approved-backfill' else BASE/'sulb-history-keys'/(original.name[len('sulb-release-backup.') if mode in ['--verify-release-backup','--verify-reset-plan','--verify-commercial-backup'] else len('sulb-history-ready-'):]+'.key')
             files={'snapshot.enc':original/'snapshot.enc','manifest-private.json':original/'manifest-private.json','snapshot.key':key}
-            if mode=='--verify-release-backup':
+            if mode in ['--verify-release-backup','--verify-commercial-backup']:
                 files.update({name:original/name for name in ['backend.assets.enc','frontend.assets.enc']})
             if mode=='--approved-backfill':
                 policy=json.loads(pathlib.Path(__file__).with_name('release.json').read_text())
@@ -156,15 +162,19 @@ def main(argv):
                 files['approvals-private.json']=original/('approved-history-'+packet+'.json')
                 files['authority-private.json']=original/'accounting-authority.json'
             if mode=='--verify-reset-plan':files.update({name:original/name for name in ['schema-objects.enc','reset-plan-private.json']})
+            if mode=='--verify-commercial-backup':files['schema-objects.enc']=original/'schema-objects.enc'
             for name,path in files.items():
                 if path.is_symlink() or not path.is_file() or path.stat().st_uid!=0 or path.stat().st_mode&0o077:raise CheckBlocked('HISTORY_PRIVATE_BUNDLE_FILES_REQUIRED')
                 # Immutable authenticated bundles share the private filesystem; no unbounded bulk copy.
-                if mode in ['--verify-release-backup','--verify-reset-plan'] and name in ['manifest-private.json','reset-plan-private.json']:
+                if mode=='--verify-commercial-backup':
+                    with open(path,'rb')as src,open(work/name,'xb')as dst:shutil.copyfileobj(src,dst)
+                    (work/name).chmod(0o600)
+                elif mode in ['--verify-release-backup','--verify-reset-plan'] and name in ['manifest-private.json','reset-plan-private.json']:
                     # Small metadata is copied; encrypted bulk files retain the proven private link strategy.
                     manifest_isolation.copy_private_json(path,work/name)
                 else:
                     os.link(path,work/name,follow_symlinks=False)
-            b.checked_capture(b.CAPTURE) # Pin existing proven baseline, never re-extract Schema.
+            if mode!='--verify-commercial-backup':b.checked_capture(b.CAPTURE) # Historical modes keep their pinned baseline.
             before=b.m.process_state();data,sockets,_=b.m.production_paths(before[0]);identities={p:b.identity(p) for p in [data,'/var/lib','/run']+sockets}
             if data!='/home/mysql':raise CheckBlocked('HISTORY_PROVEN_MAPPING_CHANGED')
             token=uuid.uuid4().hex;plan=exact_socket_plan(before[1],data,sockets,token)
@@ -172,14 +182,29 @@ def main(argv):
             (group.path/'memory.max').write_text('805306368')
             if (group.path/'memory.max').read_text().strip()!='805306368':raise CheckBlocked('HISTORY_RESTORE_MEMORY_LIMIT_NOT_ENFORCED')
             group.controls['memory.max']='805306368'
-            source=b.archive_source(pathlib.Path(__file__).resolve().parents[2],work,group,include_reset=mode=='--verify-reset-plan')
+            source=b.archive_source(pathlib.Path(__file__).resolve().parents[2],work,group,include_reset=mode=='--verify-reset-plan',include_commercial=mode=='--verify-commercial-backup')
             if mode=='--verify-reset-plan' and not (source/'ops/sulb-reset/run-private-check.php').is_file():raise CheckBlocked('RESET_REHEARSAL_SOURCE_REQUIRED')
             for name in ['composer-home','composer-cache']:(work/name).mkdir(mode=0o700)
             env=b.clean_env(work);env.update(COMPOSER_ALLOW_SUPERUSER='1',COMPOSER_HOME=str(work/'composer-home'),COMPOSER_CACHE_DIR=str(work/'composer-cache'),COMPOSER_MAX_PARALLEL_HTTP='2',COMPOSER_MAX_PARALLEL_PROCESSES='1')
             # The exact fresh-backup verifier uses PDO/sodium helpers and never bootstraps Laravel.
-            if mode not in ['--verify-release-backup','--verify-reset-plan']:
+            if mode not in ['--verify-release-backup','--verify-reset-plan','--verify-commercial-backup']:
                 b.private_command(group.wrap(['composer','--working-dir='+str(source/'backend'),'install','--no-interaction','--prefer-dist','--no-progress','--no-scripts','--no-plugins']),work/'dependencies-private.log',1800,env)
-            launch={'data':data,'sockets':sockets,'logical':plan['selected_logical_datadir'],'socket':plan['selected_socket_path'],'token':token,'label':before[1],'host_net':os.readlink('/proc/self/ns/net'),'host_pid':os.readlink('/proc/self/ns/pid'),'cgroup_name':group.path.name,'approved_backfill':mode=='--approved-backfill','verify_release_backup':mode in ['--verify-release-backup','--verify-reset-plan'],'verify_reset_plan':mode=='--verify-reset-plan'}
+            if mode=='--verify-commercial-backup':
+                sys.path.insert(0,str(source/'ops/sulb-commercial'))
+                from vendor_copy import copy_locked_vendor
+                import pwd
+                commercial=json.loads((source/'ops/sulb-commercial/release-plan.json').read_text())
+                digest=copy_locked_vendor('/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech/vendor',source/'backend/vendor','/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech/composer.lock',commercial['composer_lock_sha256'],pwd.getpwnam('mgye-api-sulb').pw_uid)
+                old=work/'previous-code';old.mkdir(mode=0o700)
+                archive=work/'previous-code.tar'
+                subprocess.run(['git','-C',str(pathlib.Path(__file__).resolve().parents[2]),'archive','--output='+str(archive),commercial['previous_application_commit'],'backend','ops/sulb-rc'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                with __import__('tarfile').open(archive)as tar:
+                    for member in tar.getmembers():
+                        if not (member.isfile() or member.isdir()) or member.name.startswith('/') or '..' in pathlib.PurePosixPath(member.name).parts:raise CheckBlocked('COMMERCIAL_OLD_SOURCE_MEMBER_REFUSED')
+                    tar.extractall(old,filter='data')
+                shutil.copytree(source/'backend/vendor',old/'backend/vendor',symlinks=True)
+                (work/'vendor-copy-private.json').write_text(json.dumps({'tree_sha256':digest,'composer_lock_sha256':commercial['composer_lock_sha256']}));(work/'vendor-copy-private.json').chmod(0o600)
+            launch={'data':data,'sockets':sockets,'logical':plan['selected_logical_datadir'],'socket':plan['selected_socket_path'],'token':token,'label':before[1],'host_net':os.readlink('/proc/self/ns/net'),'host_pid':os.readlink('/proc/self/ns/pid'),'cgroup_name':group.path.name,'approved_backfill':mode=='--approved-backfill','verify_release_backup':mode in ['--verify-release-backup','--verify-reset-plan','--verify-commercial-backup'],'verify_reset_plan':mode=='--verify-reset-plan','commercial':mode=='--verify-commercial-backup','tool_commit':subprocess.check_output(['git','-C',str(pathlib.Path(__file__).resolve().parents[2]),'rev-parse','HEAD'],text=True).strip()}
             (work/'launch.json').write_text(json.dumps(launch));(work/'launch.json').chmod(0o600)
             try:b.private_command(group.wrap(['unshare','--mount','--net','--pid','--fork',sys.executable,str(source/'ops/sulb-rc/history-stage.py'),'--restore-child',str(work)]),work/'namespace-private.log',9000,b.clean_env(work))
             except CheckBlocked:
@@ -200,10 +225,10 @@ def main(argv):
             except Exception:result.update(history_status='BLOCKED',reason='HISTORY_HOST_IDENTITY_NOT_CONFIRMED')
         if work is not None:
             result['private_work_directory']=str(work);(work/'safe-summary.json').write_text(json.dumps(result,indent=2));(work/'safe-summary.json').chmod(0o600)
-    if mode in ['--verify-release-backup','--verify-reset-plan'] and result.get('history_status')=='PASS':
+    if mode in ['--verify-release-backup','--verify-reset-plan','--verify-commercial-backup'] and result.get('history_status')=='PASS':
         try:
             if result.get('host_production_identities_unchanged')is not True or result.get('owned_cgroup_removed')is not True:raise CheckBlocked('BACKUP_CLEANUP_NOT_PROVEN')
-            proof=original/('reset-rehearsal.json' if mode=='--verify-reset-plan' else 'backup-verification.json')
+            proof=original/('commercial-rehearsal.json' if mode=='--verify-commercial-backup' else ('reset-rehearsal.json' if mode=='--verify-reset-plan' else 'backup-verification.json'))
             with open(proof,'x',encoding='utf-8')as f:os.chmod(proof,0o600);json.dump(result,f,indent=2);f.flush();os.fsync(f.fileno())
         except Exception:result.update(history_status='BLOCKED',reason='BACKUP_VERIFICATION_PUBLISH_FAILED')
     print(json.dumps(result,indent=2));return 0 if result.get('history_status')=='PASS' else 78

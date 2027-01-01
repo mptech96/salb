@@ -143,8 +143,8 @@ class DeploymentTests(unittest.TestCase):
     def test_patch_whitelist_covers_only_this_functional_backend_diff(self):
         import subprocess
         repo=Path(d.__file__).resolve().parent.parent
-        changed=subprocess.check_output(['git','diff','--name-only',d.BASE,'--','backend/app'],cwd=repo,text=True).splitlines()
-        new=subprocess.check_output(['git','ls-files','--others','--exclude-standard','backend/app'],cwd=repo,text=True).splitlines()
+        changed=subprocess.check_output(['git','diff','--name-only',d.BASE,d.RECOVERY_APP,'--','backend/app'],cwd=repo,text=True).splitlines()
+        new=[] # Historical code-only scope is pinned to its approved application, not newer feature work.
         self.assertEqual(set(d.PATCH),{path.removeprefix('backend/') for path in changed+new})
 
 
@@ -305,8 +305,11 @@ class StoppedRecoveryTests(unittest.TestCase):
                 result=subprocess.run([php,'-l',str(file)],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr+result.stdout)
 
     def test_real_php_probe_accepts_six_parameter_app_and_rejects_wrong_hash_or_signature(self):
-        import subprocess,json,shutil
-        repo=Path(d.__file__).resolve().parent.parent;back=repo/'backend'
+        import subprocess,json,shutil,io,tarfile
+        repo=Path(d.__file__).resolve().parent.parent
+        historical=tempfile.TemporaryDirectory();self.addCleanup(historical.cleanup);back=Path(historical.name)/'backend'
+        archive=subprocess.check_output(['git','-C',str(repo),'archive',d.RECOVERY_APP,'backend/app'])
+        with tarfile.open(fileobj=io.BytesIO(archive))as tar:tar.extractall(historical.name,filter='data')
         expected={name:d.digest(back/name) for name in d.PATCH}
         php=shutil.which('php');self.assertIsNotNone(php)
         for mutation in ('correct','seven_parameters','wrong_hash'):
@@ -314,6 +317,8 @@ class StoppedRecoveryTests(unittest.TestCase):
             if mutation=='wrong_hash':files[d.PATCH[0]]='0'*64
             program=d.PROBE.replace('/home/mgye-api-sulb/htdocs/api.sulb.mgye.tech',back.as_posix()).replace('VERIFY_BINDING','true').replace('PROBE_NONCE','"test-nonce"').replace('EXPECTED_FILES',"json_decode('"+json.dumps(files)+"',true)")
             if mutation=='seven_parameters':program=program.replace('getNumberOfParameters()===6','getNumberOfParameters()===7')
+            loader="$loader=require "+json.dumps((repo/'backend/vendor/autoload.php').as_posix())+";$loader->setPsr4('App\\\\',[$root.'/app/']);foreach($loader->getClassMap()as$c=>$f)if(str_starts_with($c,'App\\\\')){$p=$root.'/app/'.substr(str_replace('\\\\','/',$c),4).'.php';if(is_file($p))$loader->addClassMap([$c=>$p]);}"
+            program=program.replace("require $root.'/vendor/autoload.php';",loader)
             program=program.replace('<?php','<?php if(!function_exists("posix_geteuid")){function posix_geteuid(){return 1004;}}',1)
             with tempfile.TemporaryDirectory()as temp:
                 file=Path(temp)/'probe.php';file.write_text(program,encoding='utf-8')

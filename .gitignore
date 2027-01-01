@@ -20,3 +20,7 @@ scrap-system-archives/
 
 # Local Python verification bytecode
 ops/sulb-rc/__pycache__/
+
+# Local deployment-tool verification bytecode
+ops/__pycache__/
+ops/sulb-commercial/__pycache__/

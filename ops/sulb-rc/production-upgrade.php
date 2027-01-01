@@ -1,5 +1,13 @@
 <?php
 /** One ordered executor entry, never a general artisan migrate/down wrapper. */
+if (($argv[1]??null)==='--commercial-two-only') {
+    require_once __DIR__.'/../sulb-commercial/runtime.php';
+    try {
+        commercialRequire(count($argv)===4,'COMMERCIAL_EXACT_ARGUMENTS_REQUIRED');commercialRoot($argv[2]);
+        releaseAccountStatusApproval();
+        commercialOwner($argv[2]);$commercialDb=releaseAdminConnection();commercialSource($commercialDb);commercialMigrate($commercialDb,$argv[2],$argv[3]);echo '{"commercial_migrations":"PASS","migrations_executed":2}'.PHP_EOL;exit(0);
+    } catch(Throwable $commercialError) {echo json_encode(['commercial_migrations'=>'BLOCKED','reason'=>preg_match('/^[A-Z0-9_]+$/D',$commercialError->getMessage())?$commercialError->getMessage():'COMMERCIAL_PRIVATE_DDL_FAILURE','retain_write_fence'=>true]).PHP_EOL;exit(78);}
+}
 require_once __DIR__.'/production-upgrade-runtime.php';
 require_once __DIR__.'/upgrade-failure.php';
 define('SULB_UPGRADE_ROOT',dirname(__DIR__,2));
