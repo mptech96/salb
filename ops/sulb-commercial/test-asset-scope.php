@@ -139,7 +139,11 @@ caseAsset(function ($s) {
 caseAsset(function ($s) {
     externalizeAsset($s);
     chmod($s['home'].'/shared', 0777);
-    rejectAsset(fn () => commercialAssetScope([$s]), 'COMMERCIAL_ASSET_PATH_OWNERSHIP_REQUIRED');
+    $error = rejectAsset(fn () => commercialAssetScope([$s]), 'COMMERCIAL_ASSET_PATH_OWNERSHIP_REQUIRED');
+    $failure = commercialFailureSummary($error, 'BACKUP_REVIEW_ASSET_LINKS');
+    $chain = $failure['asset_link']['ownership_chain']['target'];
+    $row = array_values(array_filter($chain, fn ($entry) => $entry['path'] === $s['home'].'/shared'))[0];
+    checkAsset($row['uid'] === 0 && $row['mode'] === '0777');
 });
 caseAsset(function ($s) {
     externalizeAsset($s);

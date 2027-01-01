@@ -30,7 +30,26 @@ function commercialFailureSummary(Throwable $error, string $stage): array
     }
 
     if ($error instanceof CommercialAssetLinkFailure) {
-        $out['asset_link'] = $error->privateDetails;
+        $details = $error->privateDetails;
+        foreach (['source', 'target'] as $role) {
+            $path = $details[$role] ?? null;
+            if ($role === 'target' && $path === false && isset($details['source'],$details['raw_target'])) {
+                $path = commercialAssetLexicalTarget($details['source'], $details['raw_target']);
+            }
+            if (! is_string($path)) {
+                continue;
+            }
+            for ($depth = 0; $depth < 128; $depth++) {
+                clearstatcache(true, $path);
+                $stat = @lstat($path);
+                $details['ownership_chain'][$role][] = $stat === false ? ['path' => $path, 'available' => false] : ['path' => $path, 'available' => true, 'uid' => $stat['uid'], 'gid' => $stat['gid'], 'mode' => sprintf('%04o', $stat['mode'] & 07777), 'is_link' => is_link($path), 'device' => $stat['dev'], 'inode' => $stat['ino']];
+                $parent = dirname($path);
+                if ($parent === $path) {
+                    break;
+                }$path = $parent;
+            }
+        }
+        $out['asset_link'] = $details;
     }
 
     return $out;
