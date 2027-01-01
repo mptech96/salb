@@ -12,6 +12,7 @@ jobs:
   tools-only:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         php: ['8.4', '8.5']
     steps:
@@ -22,8 +23,10 @@ jobs:
       - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
         with:
           php-version: ${{ matrix.php }}
-          extensions: pdo_mysql, sodium
+          extensions: pdo_mysql, sodium, bcmath, mbstring, dom, xml, xmlwriter
           coverage: none
+      - name: Locked dependencies for application-fence test (CI only)
+        run: composer install --working-dir=backend --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
       - name: Runtime regression and failure orchestration (no production access)
         run: |
           python3 ops/sulb-commercial/test_runtime.py
