@@ -21,8 +21,9 @@ class ShipmentCostService
             $type=DB::table('expense_types')->where('id',(int)$d['expense_type_id'])->where('is_active',1)->where(fn($q)=>$q->where('company_id',$cid)->orWhereNull('company_id'))->first();
             if(!$type || !in_array($type->usage_type,['SHIPMENT','BOTH','GENERAL'],true))throw new \RuntimeException('نوع التكلفة غير صالح للشحنات.');
             ShipmentCostPayee::assertAccessible($cid,$bid,$d['payee_type']??null,isset($d['payee_id'])?(int)$d['payee_id']:null);
-            $baseCurrency=$this->money->baseCurrency($cid);$currency=strtoupper((string)($d['currency_code']??$baseCurrency));$foreign=round((float)$d['amount'],3);if($foreign<=0)throw new \RuntimeException('مبلغ التكلفة يجب أن يكون أكبر من صفر.');
-            $rate=isset($d['exchange_rate'])&&$d['exchange_rate']!==''?(float)$d['exchange_rate']:$this->money->rate($cid,$currency,$d['expense_date']);if($rate<=0)throw new \RuntimeException('سعر الصرف غير صالح.');$base=round($foreign*$rate,3);
+            $baseCurrency=$this->money->baseCurrency($cid);$currency=strtoupper(trim((string)($d['currency_code']??$baseCurrency)));
+            $foreign=DocumentMoney::round(DocumentMoney::positive($this->inputOriginal($d)));
+            $rate=$this->money->documentQuote($cid,$currency,$d['expense_date'],$d['exchange_rate']??null,isset($d['created_by'])?(int)$d['created_by']:null);$base=DocumentMoney::base($foreign,$rate);if(bccomp($base,'0',3)<=0)throw new \RuntimeException('المبلغ غير صالح بعد التقريب.');
             $paid=strtoupper((string)($d['payment_status']??'UNPAID'))==='PAID';$faId=isset($d['financial_account_id'])&&(int)$d['financial_account_id']>0?(int)$d['financial_account_id']:null;
             if($paid&&!$faId)throw new \RuntimeException('اختر الصندوق/البنك عند تسجيل تكلفة مدفوعة.');
             if($faId){$fa=DB::table('financial_accounts')->where('company_id',$cid)->where('id',$faId)->where('is_active',1)->where(fn($q)=>$q->where('branch_id',$bid)->orWhereNull('branch_id'))->first();if(!$fa)throw new \RuntimeException('الحساب المالي غير صالح لهذا الفرع.');$this->money->assertCurrency($fa,$currency);}
@@ -44,11 +45,33 @@ class ShipmentCostService
             $payeeType=array_key_exists('payee_type',$d)?$d['payee_type']:$c->payee_type;
             $payeeId=array_key_exists('payee_id',$d)?$d['payee_id']:$c->payee_id;
             ShipmentCostPayee::assertAccessible($cid,(int)$c->branch_id,$payeeType,$payeeId!==null?(int)$payeeId:null);
-            $baseCurrency=$this->money->baseCurrency($cid);$currency=strtoupper((string)($d['currency_code']??$c->currency_code??$baseCurrency));$foreign=round((float)($d['amount']??$c->foreign_amount??$c->amount),3);$date=$d['expense_date']??$c->expense_date;$rate=isset($d['exchange_rate'])&&$d['exchange_rate']!==''?(float)$d['exchange_rate']:$this->money->rate($cid,$currency,$date);$base=round($foreign*$rate,3);if($base<=0)throw new \RuntimeException('المبلغ غير صالح.');
+            $baseCurrency=$this->money->baseCurrency($cid);$currency=strtoupper(trim((string)($d['currency_code']??$c->currency_code??$baseCurrency)));$date=$d['expense_date']??$c->expense_date;
+            $changed=$currency!==strtoupper((string)$c->currency_code);
+            $requested=$d['exchange_rate']??(!$changed&&$date===$c->expense_date?$c->exchange_rate:null);
+            $rate=$this->money->documentQuote($cid,$currency,$date,$requested,app(\App\Services\Accounting\AccountingContext::class)->userId(request()),$c);
+            if($changed&&!in_array($d['currency_change_mode']??'', ['REENTER','PRESERVE_BASE'],true))throw new \RuntimeException('حدد صراحة هل تريد إدخال مبلغ أصلي جديد أم الحفاظ على القيمة الأساسية عند تغيير العملة.');
+            if($changed&&$d['currency_change_mode']==='PRESERVE_BASE'){
+                if(isset($d['amount'])||isset($d['original_amount']))throw new \RuntimeException('الحفاظ على القيمة يحسب المبلغ الأصلي من التكلفة المحفوظة؛ لا ترسل مبلغًا بديلًا.');
+                $foreign=DocumentMoney::original($c->amount,$rate);$base=DocumentMoney::base($foreign,$rate);
+                if(bccomp($base,(string)$c->amount,3)!==0)throw new \RuntimeException('دقة المبلغ الأصلي لا تحفظ القيمة الأساسية تمامًا بهذا السعر؛ أدخل مبلغًا جديدًا معتمدًا بدل تحويل صامت.');
+            }else{
+                $original=$this->inputOriginal($d,false);
+                if($original===null){if($changed)throw new \RuntimeException('أدخل المبلغ الأصلي بالعملة الجديدة.');$original=$c->foreign_amount??($currency===$baseCurrency?$c->amount:null);}
+                if($original===null)throw new \RuntimeException('المبلغ الأصلي التاريخي غير مثبت لهذه التكلفة؛ أدخله صراحة دون استخدام القيمة الأساسية كمبلغ أصلي.');
+                $foreign=DocumentMoney::round(DocumentMoney::positive($original));$base=DocumentMoney::base($foreign,$rate);
+            }
+            if(bccomp($base,'0',3)<=0)throw new \RuntimeException('المبلغ غير صالح بعد التقريب.');
             $status=strtoupper((string)($d['payment_status']??$c->payment_status??'UNPAID'));$faId=isset($d['financial_account_id'])&&$d['financial_account_id']!==''?(int)$d['financial_account_id']:(int)($c->financial_account_id??0);if($status==='PAID'&&!$faId)throw new \RuntimeException('اختر الصندوق/البنك عند تسجيل تكلفة مدفوعة.');
             if($faId){$fa=DB::table('financial_accounts')->where('company_id',$cid)->where('id',$faId)->where('is_active',1)->where(fn($q)=>$q->where('branch_id',(int)$c->branch_id)->orWhereNull('branch_id'))->first();if(!$fa)throw new \RuntimeException('الحساب المالي غير صالح لهذا الفرع.');$this->money->assertCurrency($fa,$currency);}
             DB::table('shipment_costs')->where('id',$id)->update(['expense_type_id'=>$typeId,'cost_code'=>$type->type_code??$c->cost_code,'expense_date'=>$date,'amount'=>$base,'foreign_amount'=>$foreign,'currency_code'=>$currency,'exchange_rate'=>$rate,'payment_status'=>$status,'payment_method'=>$d['payment_method']??$c->payment_method,'financial_account_id'=>$faId?:null,'capitalizable'=>isset($d['capitalizable'])?(int)(bool)$d['capitalizable']:$c->capitalizable,'payee_type'=>$payeeType,'payee_id'=>$payeeId,'beneficiary_name'=>$d['beneficiary_name']??$c->beneficiary_name,'notes'=>$d['notes']??$c->notes,'updated_at'=>now()]);
         });
+    }
+
+    private function inputOriginal(array $input,bool $required=true):mixed
+    {
+        if(isset($input['amount'],$input['original_amount'])&&bccomp(DocumentMoney::decimal($input['amount']),DocumentMoney::decimal($input['original_amount']),18)!==0)throw new \RuntimeException('المبلغ الأصلي المرسل متعارض؛ لا ترسل القيمة الأساسية مكانه.');
+        $value=$input['original_amount']??$input['amount']??null;
+        if($required&&$value===null)throw new \RuntimeException('المبلغ الأصلي مطلوب.');return $value;
     }
 
     public function deleteDraft(int $cid,int $id,?int $branchFilter=null): void
@@ -104,7 +127,8 @@ class ShipmentCostService
     {
         $q=DB::table('shipments')->where('company_id',$cid)->where('id',$sid);if($bid!==null)$q->where('branch_id',$bid);$s=$q->first();if(!$s)throw new \RuntimeException('الشحنة غير موجودة.');
         $costs=DB::table('shipment_costs as sc')->leftJoin('expense_types as t','t.id','=','sc.expense_type_id')->leftJoin('financial_accounts as fa','fa.id','=','sc.financial_account_id')->where('sc.company_id',$cid)->where('sc.shipment_id',$sid)->select('sc.*','t.type_name','t.type_code','fa.account_name as financial_account_name')->orderByDesc('sc.id')->get();
-        $sum=round((float)$costs->sum('amount'),3);$kg=round((float)($s->accepted_weight_kg??0),3);
+        foreach($costs as$cost){$cost->original_amount=$cost->foreign_amount??($cost->currency_code===$this->money->baseCurrency($cid)?$cost->amount:null);$cost->base_amount=$cost->amount;$cost->base_currency=$this->money->baseCurrency($cid);$cost->rate_date=$cost->expense_date;}
+        $sum=DocumentMoney::sum($costs->pluck('amount'));$kg=round((float)($s->accepted_weight_kg??0),3);
         return ['shipment'=>$s,'costs'=>$costs,'total_costs'=>$sum,'draft_costs'=>round((float)$costs->where('cost_status','DRAFT')->sum('amount'),3),'posted_costs'=>round((float)$costs->where('cost_status','POSTED')->sum('amount'),3),'total_weight_kg'=>$kg,'cost_per_kg'=>$kg>0?round($sum/$kg,6):0,'cost_per_ton'=>$kg>0?round(($sum/$kg)*1000,3):0];
     }
 

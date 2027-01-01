@@ -195,13 +195,33 @@ class FinancialAccountService
     }
 
     /** Document currencies must be enabled; an explicit rate never bypasses scope or base-currency identity. */
-    public function documentRate(int $companyId,string $currency,string $date,mixed $requested=null):float
+    public function documentRate(int $companyId,string $currency,string $date,mixed $requested=null,?int $userId=null,?object $previous=null):float
+    {return (float)$this->documentQuote($companyId,$currency,$date,$requested,$userId,$previous);}
+
+    public function canOverrideDocumentQuote(int $companyId,?int $userId):bool
+    {
+        if(!$userId||!DB::table('users')->where('company_id',$companyId)->where('id',$userId)->where('is_active',1)->exists())return false;
+        $roles=DB::table('user_roles as ur')->join('roles as r','r.id','=','ur.role_id')->where('ur.user_id',$userId)->where('ur.company_id',$companyId)->where('ur.is_active',1)->where('r.is_active',1)->pluck('r.role_code');
+        if($roles->intersect(['COMPANY_OWNER','COMPANY_ADMIN','COMPANY_MANAGER','MANAGER','ADMIN'])->isNotEmpty())return true;
+        return app(\App\Services\Auth\SessionContextService::class)->permissionsForUser($userId,$companyId)->contains('financial_setup.manage');
+    }
+
+    public function documentQuote(int $companyId,string $currency,string $date,mixed $requested=null,?int $userId=null,?object $previous=null):string
     {
         $currency=strtoupper(trim($currency));$this->ensureCompanyCurrency($companyId,$currency);
-        $rate=$requested!==null&&$requested!==''?(float)$requested:$this->rate($companyId,$currency,$date);
-        if(!is_finite($rate)||$rate<=0)throw new \RuntimeException('سعر الصرف يجب أن يكون رقمًا موجبًا صالحًا.');
-        if($currency===$this->baseCurrency($companyId)&&abs($rate-1)>0.0000000001)throw new \RuntimeException('سعر صرف العملة الأساسية يجب أن يساوي 1.');
-        return $rate;
+        $given=$requested!==null&&$requested!==''?DocumentMoney::round(DocumentMoney::positive($requested),10):null;
+        if($given!==null&&bccomp($given,'0',10)<=0)throw new \RuntimeException('سعر الصرف أقل من الدقة المدعومة.');
+        if($currency===$this->baseCurrency($companyId)){
+            if($given!==null&&bccomp($given,'1',10)!==0)throw new \RuntimeException('سعر صرف العملة الأساسية يجب أن يساوي 1.');
+            return '1.0000000000';
+        }
+        $stored=$previous&&strtoupper((string)$previous->currency_code)===$currency&&(string)($previous->expense_date??$previous->invoice_date??$previous->shipment_date??'')===$date?($previous->exchange_rate??null):null;
+        if($stored!==null&&($given===null||bccomp($given,(string)$stored,10)===0))return DocumentMoney::round(DocumentMoney::positive($stored),10);
+        $approved=DB::table('exchange_rates')->where('company_id',$companyId)->where('currency_code',$currency)->whereDate('valid_from','<=',$date)->orderByDesc('valid_from')->orderByDesc('id')->value('rate_to_base');
+        if($approved!==null)$approved=DocumentMoney::round(DocumentMoney::positive($approved),10);
+        if($given===null){if($approved===null)throw new \RuntimeException('لا يوجد سعر صرف معتمد للعملة '.$currency.' بتاريخ العملية.');return $approved;}
+        if($approved===null||bccomp($given,$approved,10)!==0){if(!$this->canOverrideDocumentQuote($companyId,$userId))throw new \RuntimeException('تعديل سعر الصرف المعتمد يحتاج صلاحية إدارة الإعداد المالي.');}
+        return $given;
     }
 
     public function rate(int $companyId, string $currency, string $date): float

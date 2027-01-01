@@ -31,7 +31,7 @@ class ShipmentController extends Controller
             'branches'=>$branches,'suppliers'=>$suppliers,'customers'=>$customers,'cars'=>$cars,'drivers'=>$drivers,'items'=>$items,'currencies'=>$currencies,'tax_codes'=>$taxCodes,
             'financial_accounts'=>$financial,'cost_types'=>$costTypes,'base_currency'=>$money->baseCurrency($cid),'scoped_branch_id'=>$scoped,
             'exchange_rates'=>DB::table('exchange_rates')->where('company_id',$cid)->whereIn('currency_code',$currencies->pluck('currency_code'))->orderByDesc('valid_from')->orderByDesc('id')->get(['currency_code','rate_to_base','valid_from']),
-            'settings'=>DB::table('company_settings')->where('company_id',$cid)->first(),
+            'can_override_exchange_rate'=>$money->canOverrideDocumentQuote($cid,$c->userId($r)),'settings'=>DB::table('company_settings')->where('company_id',$cid)->first(),
         ]]);
     }
 

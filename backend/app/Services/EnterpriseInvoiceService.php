@@ -79,7 +79,7 @@ class EnterpriseInvoiceService
             if (!$date) throw new \RuntimeException('تاريخ الفاتورة مطلوب.');
 
             $currency = strtoupper(trim((string)($data['currency_code'] ?? $this->money->baseCurrency($companyId))));
-            $rate=$this->money->documentRate($companyId,$currency,$date,$data['exchange_rate']??null);
+            $rate=$this->money->documentRate($companyId,$currency,$date,$data['exchange_rate']??null,$userId,$old);
 
             $shipmentIds = array_values(array_unique(array_filter(
                 array_map('intval', $data['shipment_ids'] ?? []),

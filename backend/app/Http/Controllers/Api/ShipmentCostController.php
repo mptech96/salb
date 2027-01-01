@@ -21,6 +21,8 @@ class ShipmentCostController extends Controller
 
     private function validateCost(Request $r,bool $shipmentRequired=true):array{
         $r->merge(\App\Services\ShipmentCostPayee::normalize($r->all()));
+        $amountRule=$r->input('currency_change_mode')==='PRESERVE_BASE'&&!$shipmentRequired?'nullable':'nullable|required_without:original_amount';
+        $originalRule=$r->input('currency_change_mode')==='PRESERVE_BASE'&&!$shipmentRequired?'nullable':'nullable|required_without:amount';
         return $r->validate([
-        'shipment_id'=>[$shipmentRequired?'required':'sometimes','integer'],'expense_type_id'=>'required|integer','expense_date'=>'required|date','amount'=>'required|numeric|gt:0','currency_code'=>'nullable|string|max:10','exchange_rate'=>'nullable|numeric|gt:0','payment_status'=>'required|in:PAID,UNPAID','payment_method'=>'nullable|string|max:50','financial_account_id'=>'nullable|integer','capitalizable'=>'nullable|boolean','payee_type'=>'nullable|in:SUPPLIER,CUSTOMER,DRIVER,WORKER,CARRIER,OTHER','payee_id'=>'nullable|integer|min:1','beneficiary_name'=>'nullable|string|max:255','notes'=>'nullable|string|max:2000']);}
+        'shipment_id'=>[$shipmentRequired?'required':'sometimes','integer'],'expense_type_id'=>'required|integer','expense_date'=>'required|date','amount'=>$amountRule.'|numeric|gt:0','original_amount'=>$originalRule.'|numeric|gt:0','currency_change_mode'=>'nullable|in:REENTER,PRESERVE_BASE','base_amount'=>'prohibited','currency_code'=>'nullable|string|max:10','exchange_rate'=>'nullable|numeric|gt:0','payment_status'=>'required|in:PAID,UNPAID','payment_method'=>'nullable|string|max:50','financial_account_id'=>'nullable|integer','capitalizable'=>'nullable|boolean','payee_type'=>'nullable|in:SUPPLIER,CUSTOMER,DRIVER,WORKER,CARRIER,OTHER','payee_id'=>'nullable|integer|min:1','beneficiary_name'=>'nullable|string|max:255','notes'=>'nullable|string|max:2000']);}
 }

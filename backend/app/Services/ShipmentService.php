@@ -70,7 +70,7 @@ class ShipmentService
             $date=(string)($d['shipment_date'] ?? ($old->shipment_date ?? date('Y-m-d')));
             $currency=strtoupper(trim((string)($d['currency_code'] ?? ($old->currency_code ?? $this->money->baseCurrency($cid)))));
             $requestedRate=$d['exchange_rate']??($old&&strtoupper((string)$old->currency_code)===$currency?$old->exchange_rate:null);
-            $rate=$this->money->documentRate($cid,$currency,$date,$requestedRate);
+            $rate=$this->money->documentRate($cid,$currency,$date,$requestedRate,$uid,$old);
             $moneyChanged=$old&&(strtoupper((string)$old->currency_code)!==$currency||(float)$old->exchange_rate!==$rate);
             if($old&&strtoupper((string)$old->currency_code)!==$currency&&DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$old->id)->exists()&&!($d['confirm_currency_repricing']??false))
                 throw new \RuntimeException('تغيير عملة شحنة مسعّرة يحتاج إقرارًا صريحًا: ستبقى أرقام الأسعار والخصومات بالعملة الجديدة ويعاد احتساب قيمتها الأساسية دون تغيير الكميات أو الأوزان.');
