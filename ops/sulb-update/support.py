@@ -37,6 +37,17 @@ def env_copy(source,dest,uid,gid,output_owner=None):
     return hashlib.sha256(data).hexdigest()
 
 
+def artifact_digest(folder):
+    folder=Path(folder);values={}
+    for file in folder.rglob('*'):
+        relative=file.relative_to(folder)
+        if relative.parts[0]=='cache':continue
+        if file.is_symlink():values[str(relative)]='LINK:'+os.readlink(file)
+        elif file.is_file():values[str(relative)]=sha(file)
+    need(bool(values),'EMPTY_BUILD_ARTIFACT')
+    return hashlib.sha256(json.dumps(values,sort_keys=True).encode()).hexdigest()
+
+
 def verify_backend(root):
     root=Path(root)
     for row in PLAN['backend_files']:
@@ -90,7 +101,7 @@ def main(args):
         strings=''.join(p.read_text(errors='replace') for p in (target/'.next/static').rglob('*.js'))
         for label in ('إضافة سيارة','إضافة سائق','تعديل الشحنة','حذف الشحنة','https://api.sulb.mgye.tech'):
             need(label in strings,'COMPILED_FEATURE_OR_API_BINDING_REQUIRED')
-        receipt={'format':'SULB_PREPARED_UPDATE_V1','application_commit':app,'tool_commit':tool,'prepared_unix':int(time.time()),'backend':str(work/'backend'),'frontend':str(target),'build_id':build.read_text().strip(),'migrations':PLAN['migrations'],'backend_prepared':True,'frontend_built':True,'production_activation_authorized':False,'production_migrations_executed':0,'production_storage_copied_or_changed':False,'backend_env':json.loads((work/'backend-private.json').read_text()),'frontend_env_sha256':json.loads((work/'frontend-env-private.json').read_text())}
+        receipt={'format':'SULB_PREPARED_UPDATE_V1','application_commit':app,'tool_commit':tool,'prepared_unix':int(time.time()),'backend':str(work/'backend'),'frontend':str(target),'build_id':build.read_text().strip(),'compiled_artifact_sha256':artifact_digest(target/'.next'),'package_lock_sha256':sha(target/'package-lock.json'),'migrations':PLAN['migrations'],'backend_prepared':True,'frontend_built':True,'production_activation_authorized':False,'production_migrations_executed':0,'production_storage_copied_or_changed':False,'backend_env':json.loads((work/'backend-private.json').read_text()),'frontend_env_sha256':json.loads((work/'frontend-env-private.json').read_text())}
         with (work/'prepared-private.json').open('x',encoding='utf-8')as f:os.chmod(f.name,0o600);json.dump(receipt,f,ensure_ascii=False,indent=2)
     else:raise RuntimeError('PREPARE_MODE_REQUIRED')
 

@@ -32,7 +32,12 @@ PHP=$(command -v php8.5)
 STAGE=EXPORT
 if ! git cat-file -e "$APP^{commit}" 2>/dev/null; then git fetch --no-tags origin "$APP"; fi
 nonce=$(python3 -c 'import secrets; print(secrets.token_hex(8))')
-WORK=/home/mgye-api-sulb/sulb-update-$nonce
+STAGING=/home/sulb-release-staging
+if [[ ! -e $STAGING && ! -L $STAGING ]]; then mkdir -m 700 -- "$STAGING"; fi
+[[ -d $STAGING && ! -L $STAGING && $(realpath -e "$STAGING") == "$STAGING" && $(stat -c %u "$STAGING") == 0 ]]
+permissions=$(stat -c %a "$STAGING")
+(( (8#$permissions & 0022) == 0 ))
+WORK=$STAGING/update-$nonce
 CANDIDATE=/home/mgye-sulb/.sulb-update-$nonce
 mkdir -m 700 -- "$WORK" "$CANDIDATE"
 git archive "$APP" backend frontend > "$WORK/source.tar"

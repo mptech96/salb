@@ -48,6 +48,12 @@ class PrepareTests(unittest.TestCase):
             (root/Path(m.PLAN['migrations'][0]['path']).relative_to('backend')).write_bytes(b'not the approved migration')
             with self.assertRaisesRegex(RuntimeError,'MIGRATION_HASH_MISMATCH'):m.verify_backend(root)
 
+    def test_compiled_digest_detects_changed_code_but_excludes_runtime_cache(self):
+        with tempfile.TemporaryDirectory()as d:
+            root=Path(d);(root/'server').mkdir();(root/'cache').mkdir();(root/'server/index.js').write_bytes(b'approved build');(root/'cache/image').write_bytes(b'cache')
+            before=m.artifact_digest(root);(root/'cache/image').write_bytes(b'new cache');self.assertEqual(before,m.artifact_digest(root))
+            (root/'server/index.js').write_bytes(b'changed executable code');self.assertNotEqual(before,m.artifact_digest(root))
+
     @unittest.skipUnless(os.name=='posix','Real POSIX ownership/link cases run in Linux CI')
     def test_env_copy_preserves_source_and_uses_private_candidate(self):
         with tempfile.TemporaryDirectory()as d:

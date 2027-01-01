@@ -57,7 +57,7 @@ function updateInspect(array $argv): int
             throw new RuntimeException('UPDATE_READONLY_CONTEXT_REQUIRED');
         }
         [$script,$work,$tool] = $argv;
-        if (! preg_match('#^/home/mgye-api-sulb/sulb-update-[a-f0-9]{16}$#D', $work) || realpath($work) !== $work || is_link($work) || fileowner($work) !== 0 || (fileperms($work) & 0077)) {
+        if (! preg_match('#^/home/sulb-release-staging/update-[a-f0-9]{16}$#D', $work) || realpath($work) !== $work || is_link($work) || fileowner($work) !== 0 || (fileperms($work) & 0077)) {
             throw new RuntimeException('UPDATE_PRIVATE_WORK_REQUIRED');
         }
         if ($tool !== trim((string) shell_exec('git -C /home/sulb-release rev-parse HEAD'))) {

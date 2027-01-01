@@ -12,15 +12,17 @@ The previous tools and evidence are preserved for reference; no guard is disable
 
 Preparation stages:
 1. Export the exact application from the official repository to a new root-private
-   /home/mgye-api-sulb/sulb-update-<nonce> and a separate site-owned Frontend candidate.
+   /home/sulb-release-staging/update-<nonce> and a separate site-owned Frontend candidate.
 2. Verify all 28 Backend application/route hashes, both migration hashes and composer.lock.
    Copy already installed locked vendor without Composer. Preserve old affected code
    privately, verify its known base/target hashes, copy .env privately and lint PHP.
+   Backend/env/rollback copies are below a root-owned staging parent; the application
+   account cannot rename or replace that private parent.
    Candidate storage is empty and private: no writes or copies of production storage.
 3. Copy only the current recognized Next.js env files to the candidate, retaining their
    contents and private permissions. Use the existing v22.23.2 Node/npm as mgye-sulb.
    Run npm ci and build before any maintenance. Verify approved Frontend source blobs,
-   build ID, API URL and the existing quick-add/shipment actions in compiled output.
+   build ID/compiled-artifact digest, API URL and the existing quick-add/shipment actions in compiled output.
 4. Write prepared-private.json with source/build/env bindings and code rollback copies.
    This is a build receipt, never an owner approval or a GO record.
 5. Inspect the real database through the existing local credential provider, in a read-only
