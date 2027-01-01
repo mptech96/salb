@@ -43,6 +43,7 @@ function setup(file, metadata, rows = []) {
     if (name === 'react') return hooks;
     if (name === 'react/jsx-runtime') return require(name);
     if (name === '@/lib/shipment-mutations') {const helper={exports:{}};const source=ts.transpileModule(fs.readFileSync(new URL('../lib/shipment-mutations.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;new Function('exports','module',source)(helper.exports,helper);return helper.exports;}
+    if(name==='@/lib/document-currency'){const helper={exports:{}};const source=ts.transpileModule(fs.readFileSync(new URL('../lib/document-currency.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;new Function('exports','module',source)(helper.exports,helper);return helper.exports;}
     if (name === '@/lib/shipment-uom') {const source=ts.transpileModule(fs.readFileSync(new URL('../lib/shipment-uom.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;const helper={exports:{}};new Function('exports','module',source)(helper.exports,helper);return helper.exports;}
     if (name === '../api') return { __esModule: true, default: api };
     if (name === '@/lib/session') return { readSession: () => ({ user: { role: { role_code: 'COMPANY_OWNER' } } }) };
@@ -132,13 +133,13 @@ test('shipment cost uses the selected operational account and the shipment branc
   find(tree, n => n.type === 'select' && n.props.value === 'UNPAID').props.onChange({ target: { value: 'PAID' } }); tree = app.render();
   const selector = find(tree, n => n.props?.endpoint === '/shipments/account-options');
   assert.equal(selector.props.branch, '7'); selector.props.onChange('31'); tree = app.render();
-  const amount = find(tree, n => n.props?.label === 'المبلغ');
+  const amount = find(tree, n => n.props?.label === 'المبلغ الأصلي');
   find(amount, n => n.type === 'input').props.onChange({ target: { value: '10' } }); tree = app.render();
   await find(tree, n => n.props?.children === 'حفظ التكلفة' && typeof n.props.onClick === 'function').props.onClick();
   assert.equal(app.requests[0].url, '/shipment-costs');
   assert.equal(app.requests[0].payload.financial_account_id, 31);
   assert.equal(app.requests[0].payload.shipment_id, 14);
-  assert.equal(app.requests[0].payload.amount, 10);
+  assert.equal(app.requests[0].payload.original_amount, '10');
   assert.equal(app.requests[0].payload.payee_type, null);
   assert.equal(app.requests[0].payload.payee_id, null);
 });
@@ -157,6 +158,7 @@ test('shipment beneficiary is explicit, branch scoped, and independent of goods 
   const selector = find(tree, n => n.props?.placeholder === 'اختر المستفيد');
   assert.deepEqual(selector.props.options.map(x => x.value), [11, 13]);
   selector.props.onChange('13'); tree = app.render();
+  const original = find(tree, n => n.props?.label === 'المبلغ الأصلي');find(original,n=>n.type==='input').props.onChange({target:{value:'10'}});tree=app.render();
   await find(tree, n => n.props?.children === 'حفظ التكلفة' && typeof n.props.onClick === 'function').props.onClick();
   assert.equal(app.requests[0].payload.payee_type, 'DRIVER');
   assert.equal(app.requests[0].payload.payee_id, 13);

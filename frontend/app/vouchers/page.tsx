@@ -1,4 +1,5 @@
 "use client";
+import {documentRate} from "@/lib/document-currency";
 import {apiFailure} from "@/lib/api-failure";
 import type {VoucherRow,VoucherMeta,VoucherFilters,ScopedParty,PaymentAccount} from "@/lib/voucher-page-types";
 import type {UiNumber,UiId} from "@/lib/shipment-page-types";
@@ -138,6 +139,7 @@ export default function VouchersPage() {
         if (x.branch_ids) return x.branch_ids.map(String).includes(branch);
         return !x.branch_id || String(x.branch_id) === branch;
       });
+    if(form.reference_type==="SHIPMENT_CLAIM")return (meta.shipment_claims||[]).filter(claim=>String(claim.branch_id)===branch).map(claim=>({id:claim.id,name:`مطالبة #${claim.id} — ${claim.shipment_number} — ${money(claim.foreign_amount)} ${claim.currency_code}`}));
     if (form.reference_type === "SUPPLIER")
       return filter(meta.suppliers || []).map((x) => ({
         id: x.id,
@@ -215,7 +217,7 @@ export default function VouchersPage() {
           : null,
         amount: baseAmount,
         foreign_amount:
-          form.currency_code !== meta.base_currency ? docAmount : null,
+          form.reference_type==="SHIPMENT_CLAIM"||form.currency_code !== meta.base_currency ? docAmount : null,
         exchange_rate: n(form.exchange_rate) || 1,
       });
       message(
@@ -413,12 +415,13 @@ export default function VouchersPage() {
                 { id: "SUPPLIER", name: "مورد" },
                 { id: "DRIVER", name: "سائق" },
                 { id: "WORKER", name: "عامل/موظف" },
+                ...((meta.shipment_claims||[]).length?[{id:"SHIPMENT_CLAIM",name:"تحصيل مطالبة شحن معتمدة"}]:[]),
               ]}
             />
             <Select
               l="الجهة *"
               v={form.reference_id}
-              set={(v) => setForm({ ...form, reference_id: v })}
+              set={(v) => {const claim=form.reference_type==="SHIPMENT_CLAIM"?(meta.shipment_claims||[]).find(row=>String(row.id)===v):null;setForm({...form,reference_id:v,...(claim?{amount:String(claim.foreign_amount),currency_code:claim.currency_code,exchange_rate:documentRate(claim.currency_code,meta.base_currency,form.voucher_date,meta.exchange_rates)}:{})})}}
               o={references}
             />
             <Input

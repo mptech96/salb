@@ -36,3 +36,7 @@ test('legacy kilograms, ton pricing and service payloads remain compatible', () 
   assert.equal(service.quantity, 2.5); assert.equal(service.qty_kg, null); assert.equal(service.unit_code, 'HOUR');
   assert.equal(lineQuantityText({ qty_kg: '2500.000' }), '2500.000 كجم');
 });
+
+test('missing final price stays blank on reopen and header allocation is not applied twice',()=>{const row=storedInvoiceLine({item_id:1,qty_kg:'10',unit_price_per_kg:'0',final_price_state:'MISSING',discount_amount:'5',source_pricing_snapshot:JSON.stringify({final_line_discount:'2'})});assert.equal(row.unit_price,'');assert.equal(row.discount_amount,'2');assert.equal(row.qty_kg,'10');});
+
+test('six-decimal final TON price reopens and displays without reconstructing it from rounded per-kg storage',()=>{const row={item_id:1,price_unit:'TON',qty_kg:'1000000',unit_price_per_kg:'0.000001',source_pricing_snapshot:JSON.stringify({final_entered_price:'0.000555',final_price_unit:'TON'})};assert.equal(storedInvoiceLine(row).unit_price,'0.000555');assert.equal(lineUnitPrice(row),'0.000555');assert.equal(lineQuantityText(row),'1000 طن');});

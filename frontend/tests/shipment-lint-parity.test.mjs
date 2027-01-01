@@ -11,4 +11,6 @@ const file=ts.createSourceFile('p.js',js,ts.ScriptTarget.Latest,true,ts.ScriptKi
 function visit(node){if(ts.isFunctionDeclaration(node)&&node.name)functions.set(node.name.text,printer.printNode(ts.EmitHint.Unspecified,node,file));ts.forEachChild(node,visit);}visit(file);
 // Header editing and save submission now intentionally implement pre-invoice mutation policy;
 // their full legacy payload and new header-only contracts are covered by DOM tests.
-for(const[name,sha]of Object.entries(baseline.emitted_handler_sha256).filter(([name])=>!["editCurrent","saveShipment"].includes(name)))test(`${name}: emitted business handler is identical to approved source after type erasure`,()=>{assert.ok(functions.has(name));assert.equal(createHash('sha256').update(functions.get(name)).digest('hex'),sha);});
+// Cost editing/FX intentionally changed in eebcfd5; original/base, edit and currency-mode
+// behavior are asserted in shipment-invoice-currency.test.mjs rather than old handler hashes.
+for(const[name,sha]of Object.entries(baseline.emitted_handler_sha256).filter(([name])=>!["editCurrent","saveShipment","startCost","saveCost"].includes(name)))test(`${name}: emitted business handler is identical to approved source after type erasure`,()=>{assert.ok(functions.has(name));assert.equal(createHash('sha256').update(functions.get(name)).digest('hex'),sha);});

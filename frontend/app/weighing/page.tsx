@@ -1,8 +1,10 @@
 "use client";
+import {readSession} from "@/lib/session";
+import {canMutateShipment} from "@/lib/shipment-mutations";
 import {apiFailure} from "@/lib/api-failure";
 import type {WeighCar,WeighShipment,WeighCard,WeighDetail,WeighMeta,WeighDialog,WeighLink,WeighEvent} from "@/lib/weighing-page-types";
 
-import {useCallback,useEffect,useMemo,useState,type ReactNode} from "react";
+import {useCallback,useEffect,useMemo,useState,useRef,type ReactNode} from "react";
 import api from "../api";
 import SystemDialog from "@/components/common/SystemDialog";
 import SearchSelect from "@/components/sulb/SearchSelect";
@@ -21,6 +23,8 @@ const cleanPlate=(v:unknown)=>String(v??"").replace(/\$/g,"").trim();
 const carLabel=(c:WeighCar)=>`لوحة ${cleanPlate(c.plate_number)||"—"}${c.car_number&&String(c.car_number)!==cleanPlate(c.plate_number)?` — رقم ${c.car_number}`:""}${c.vehicle_type?` — ${c.vehicle_type}`:""}`;
 
 export default function WeighingPage(){
+  const deleteBusy=useRef(false);
+  const session=readSession();const canDelete=!session?.user?.is_support_mode&&canMutateShipment(session,"delete");
   const [cards,setCards]=useState<WeighCard[]>([]),[shipments,setShipments]=useState<WeighShipment[]>([]),[cars,setCars]=useState<WeighCar[]>([]),[drivers,setDrivers]=useState<{id:number;driver_name:string;phone?:string|null}[]>([]),[meta,setMeta]=useState<WeighMeta>({});
   const [detail,setDetail]=useState<WeighDetail|null>(null),[openForm,setOpenForm]=useState(false),[loading,setLoading]=useState(false),[filter,setFilter]=useState("ALL"),[statusFilter,setStatusFilter]=useState("ALL"),[materialFix,setMaterialFix]=useState(""),[linkPicker,setLinkPicker]=useState<WeighLink|null>(null);
   const [dialog,setDialog]=useState<WeighDialog>({open:false,type:"info",title:"",message:"",action:null});
@@ -87,6 +91,16 @@ export default function WeighingPage(){
     setLoading(true);try{const r=await api.post(`/weighbridge/cards/${detail.card.id}/link-shipment`,{shipment_id:Number(linkPicker.shipment_id)});setDetail(r.data.data);setLinkPicker(null);await load();msg("success","تم الربط","تم ربط الكرت بالشحنة وأصبح الصنف والوزن ظاهرين داخل تجهيز الشحنة تلقائيًا.")}catch(e:unknown){const caughtApiError1=apiFailure(e);msg("error","تعذر الربط",caughtApiError1?.response?.data?.message||"تعذر ربط الكرت بالشحنة.")}finally{setLoading(false)}
   }
 
+  function deleteCard(){
+    if(!detail||loading||deleteBusy.current||!canDelete||detail.deletion_policy?.can_delete===false)return;
+    const card=detail.card;
+    msg("confirm","حذف كرت الميزان فعليًا",`الكرت: ${card.card_number}\nالشحنة: ${card.shipment_number||"غير مرتبط"}\nالوزن الصافي: ${card.net_weight_kg||0} كجم\nسيحذف الكرت وقراءاته، وتُعاد حسابات الوزن وتعود الشحنة إلى التجهيز. يمنع الخادم الحذف إذا وُجد ارتباط مالي أو مخزني.`,async()=>{
+      if(deleteBusy.current)return;deleteBusy.current=true;setLoading(true);
+      try{await api.delete(`/weighbridge/cards/${card.id}`);setDetail(null);await load();msg("success","تم حذف الكرت","حُذف الكرت وقراءاته وحُدثت أوزان الشحنة دون تغيير مستندات مالية.")}
+      catch(error:unknown){msg("error","تعذر حذف الكرت",apiFailure(error).response?.data?.message||"لم يؤكد الخادم الحذف؛ أعد قراءة الكرت قبل المحاولة مجددًا.")}
+      finally{deleteBusy.current=false;setLoading(false)}
+    });
+  }
   async function showCard(id:number){try{const r=await api.get(`/weighbridge/cards/${id}`);setDetail(r.data.data);setMaterialFix(String(r.data.data?.card?.item_id||""));setExitAt(nowLocal());const first=r.data.data?.card?.flow_type==="SALE_OUTBOUND"?"EMPTY":"LOADED";setRead({event_type:first,effective_weight_type:first,weight_kg:"",recorded_at:nowLocal(),scale_name:r.data.data?.card?.scale_name||"",ticket_number:"",notes:""})}catch(e:unknown){const caughtApiError2=apiFailure(e);msg("error","تعذر فتح الكرت",caughtApiError2?.response?.data?.message||"الكرت غير متاح.")}}
 
   async function saveMaterial(){
@@ -143,6 +157,7 @@ export default function WeighingPage(){
     </Modal>}
 
     {detail&&<Modal wide title={`${detail.card.card_number} — ${detail.card.item_name||detail.card.item_name_snapshot||"بدون صنف"} — ${detail.card.shipment_number||"غير مرتبط بشحنة"}`} onClose={()=>setDetail(null)}>
+      {canDelete&&<div className="flex justify-end"><Btn kind="danger" onClick={deleteCard} disabled={loading||detail.deletion_policy?.can_delete===false}>حذف كرت الميزان</Btn>{detail.deletion_policy?.can_delete===false&&<p role="note" className="text-sm text-amber-800">{detail.deletion_policy.reason||"الكرت مرتبط بأثر معتمد يمنع الحذف."}</p>}</div>}
       <div className={`mb-4 rounded-2xl border p-4 ${detail.card.status==="CLOSED"?"border-emerald-200 bg-emerald-50":"border-amber-200 bg-amber-50"}`}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="text-xs font-black text-slate-500">حالة كرت الميزان</div><div className={`mt-1 text-lg font-black ${detail.card.status==="CLOSED"?"text-emerald-900":"text-amber-900"}`}>{detail.card.status==="CLOSED"?"الوزن مغلق ومعتمد — جاهز للتسعير داخل الشحنة":detail.card.item_id?"المادة مثبتة — الكرت ظاهر في الشحنة للمتابعة فقط":"الكرت مفتوح — ثبّت المادة وأكمل القراءات"}</div></div><Badge tone={detail.card.status==="CLOSED"?"green":"amber"}>{detail.card.status==="CLOSED"?"جاهز للتسعير":"غير قابل للتسعير"}</Badge></div>
         <div className="mt-4 grid gap-2 md:grid-cols-4 text-center text-xs font-black"><div className={`rounded-xl border p-3 ${detail.card.item_id?"border-blue-200 bg-blue-50 text-blue-900":"bg-white"}`}><div>1</div><div>تثبيت المادة</div></div><div className={`rounded-xl border p-3 ${Number(detail.card.loaded_weight_kg)>0||Number(detail.card.empty_weight_kg)>0?"border-blue-200 bg-blue-50 text-blue-900":"bg-white"}`}><div>2</div><div>تسجيل القراءات</div></div><div className={`rounded-xl border p-3 ${detail.card.status==="CLOSED"?"border-emerald-200 bg-emerald-50 text-emerald-900":"bg-white"}`}><div>3</div><div>إغلاق واعتماد</div></div><div className={`rounded-xl border p-3 ${detail.card.status==="CLOSED"&&detail.card.shipment_id?"border-violet-200 bg-violet-50 text-violet-900":"bg-white text-slate-400"}`}><div>4</div><div>التسعير في الشحنة</div></div></div>
@@ -157,7 +172,7 @@ export default function WeighingPage(){
         </Panel>
         <Panel title="إغلاق واعتماد الوزن" sub="هذه هي الخطوة التي تحول الكرت من متابعة فقط إلى وزن نهائي جاهز للتسعير داخل الشحنة. لا مخزون ولا قيد محاسبي هنا."><Field label="وقت الخروج / انتهاء الوزن"><input type="datetime-local" className={inputCls} value={exitAt??""} onChange={e=>setExitAt(e.target.value)}/></Field><div className="mt-3"><Btn kind="success" onClick={closeCard} disabled={loading}>إغلاق واعتماد الوزن النهائي</Btn></div></Panel>
       </div>}
-      <Panel title="سجل القراءات" sub="لا يُحذف التاريخ؛ الإلغاء يترك القراءة ظاهرة مع سببها."><div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-right text-sm"><thead className="bg-slate-100"><tr>{["النوع","تطبق على","الوزن","الوقت","الموظف","التذكرة","الملاحظة","الحالة",""].map((x:string)=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{(detail.events||[]).length===0?<tr><td colSpan={9}><Empty text="لم تُسجل قراءات بعد."/></td></tr>:(detail.events||[]).map((x)=><tr key={x.id} className={`border-t ${x.cancelled_at?"bg-rose-50 text-slate-400":""}`}><td className="p-3 font-bold">{eventLabel[x.event_type]||x.event_type}</td><td className="p-3">{targetLabel(x.effective_weight_type)}</td><td className="p-3 font-black">{fmt(x.weight_kg)}</td><td className="p-3">{String(x.recorded_at||"").replace("T"," ").slice(0,16)}</td><td className="p-3">{x.created_by_name||"—"}</td><td className="p-3">{x.ticket_number||"—"}</td><td className="p-3">{x.cancelled_at?`إلغاء: ${x.cancel_reason||""}`:(x.notes||"—")}</td><td className="p-3"><Badge tone={x.cancelled_at?"red":"green"}>{x.cancelled_at?"ملغاة":"فعالة"}</Badge></td><td className="p-3">{!x.cancelled_at&&detail.card.status==="OPEN"?<Btn kind="danger" onClick={()=>cancelReading(x)}>إلغاء</Btn>:"—"}</td></tr>)}</tbody></table></div></Panel>
+      <Panel title="سجل القراءات" sub="إلغاء القراءة يبقيها مع سببها؛ حذف الكرت المسموح يحفظ نسخة تدقيق من الكرت وقراءاته."><div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-right text-sm"><thead className="bg-slate-100"><tr>{["النوع","تطبق على","الوزن","الوقت","الموظف","التذكرة","الملاحظة","الحالة",""].map((x:string)=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{(detail.events||[]).length===0?<tr><td colSpan={9}><Empty text="لم تُسجل قراءات بعد."/></td></tr>:(detail.events||[]).map((x)=><tr key={x.id} className={`border-t ${x.cancelled_at?"bg-rose-50 text-slate-400":""}`}><td className="p-3 font-bold">{eventLabel[x.event_type]||x.event_type}</td><td className="p-3">{targetLabel(x.effective_weight_type)}</td><td className="p-3 font-black">{fmt(x.weight_kg)}</td><td className="p-3">{String(x.recorded_at||"").replace("T"," ").slice(0,16)}</td><td className="p-3">{x.created_by_name||"—"}</td><td className="p-3">{x.ticket_number||"—"}</td><td className="p-3">{x.cancelled_at?`إلغاء: ${x.cancel_reason||""}`:(x.notes||"—")}</td><td className="p-3"><Badge tone={x.cancelled_at?"red":"green"}>{x.cancelled_at?"ملغاة":"فعالة"}</Badge></td><td className="p-3">{!x.cancelled_at&&detail.card.status==="OPEN"?<Btn kind="danger" onClick={()=>cancelReading(x)}>إلغاء</Btn>:"—"}</td></tr>)}</tbody></table></div></Panel>
       <div className="mt-4 flex justify-end"><a href={`/print/weighbridge/${detail.card.id}`} target="_blank" className="rounded-xl border bg-white px-4 py-2.5 text-sm font-black">طباعة / حفظ PDF</a></div>
     </Modal>}
     {linkPicker&&detail&&<Modal title="ربط كرت الميزان بشحنة" onClose={()=>setLinkPicker(null)} footer={<div className="flex justify-end gap-2"><Btn kind="light" onClick={()=>setLinkPicker(null)}>إلغاء</Btn><Btn onClick={saveShipmentLink} disabled={loading}>ربط بالشحنة</Btn></div>}><Field label="الشحنة المناسبة"><SearchSelect value={linkPicker.shipment_id} onChange={v=>setLinkPicker({...linkPicker,shipment_id:v})} placeholder="اختر الشحنة" searchPlaceholder="ابحث برقم الشحنة أو الطرف..." options={(linkPicker.candidates||[]).map((x)=>({value:x.id,label:`${x.shipment_number} — ${x.supplier_name||x.customer_name||"بدون طرف"}`,search:`${x.shipment_number} ${x.supplier_name||""} ${x.customer_name||""}`}))}/></Field></Modal>}
