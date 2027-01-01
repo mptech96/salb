@@ -155,3 +155,41 @@ No successful new production backup/clone proof is asserted by this repair. Prio
 files and dates remain untouched. The next VPS action is qualification only, using the
 exact repaired tool commit. Production activation and migrations still need a separate
 explicit final approval after actual qualification succeeds.
+
+## Narrow asset-link qualification repair
+
+Attempt b6637bc90cf24de5 reported RELEASE_EXTERNAL_BACKUP_SYMLINK_REQUIRES_REVIEW
+at BACKUP_DISK_HEADROOM. That old predicate combined an unresolved/dangling link and
+an actual external destination under the same reason and retained neither path. Its
+result alone does not identify a concrete link; no live target/owner is invented here.
+
+Commercial qualification now inventories assets before taking a DB snapshot. The root-only
+private asset-scope record contains each source link, raw and canonical destination,
+UID/GID/mode/inode/device and parent-chain facts. A refused link carries these facts into
+the existing immutable sanitized failure file. File contents and env values are not logged.
+The original failed attempt, timestamps, links and targets are never changed.
+
+The only external allowance is the Backend Laravel storage alias: `storage` resolving to
+a canonical directory named storage inside the same site's home, and `public/storage`
+resolving exactly to that application's canonical storage/app/public. Root/site ownership,
+trusted site groups, no world-writable path, no symlink in the resolved chain and no unexpected
+mount are required. Frontend external links, unrelated Backend links, missing targets,
+wrong owners, directory cycles, external hardlinks and special files remain blocked.
+Nested symlinks are inspected without following them; destination roots are deduplicated.
+An unresolved or nonmatching real production link still requires its actual evidence review.
+
+External persistent storage contents are not silently omitted: encrypted tar receives the
+explicit minimal roots relative to that site's home, with no --dereference. Link objects
+remain links. Archive members now use documented SITE_HOME_RELATIVE_EXPLICIT_ROOTS layout;
+the private scope is the location map. No production attachment is copied to a loose folder
+or restored. Excluded runtime logs/cache do not force a live site into maintenance.
+Scope identity is rechecked before capture and after verification. Both archive hashes and
+the scope hash are bound into the existing qualification proof and reverified inside the
+offline clone. Historical backup callers retain their old default tar behavior.
+
+The new Linux-only fixture suite covers internal links, legitimate external Laravel storage
+with encrypted round-trip of a synthetic attachment, unrelated/out-of-home destinations,
+self and multi-directory cycles, missing paths, wrong ownership, writable parents, target
+replacement, special files, log exclusion and Frontend external links. These fixtures use
+no production database or actual customer files. Actual VPS identification/qualification
+must still be obtained; CI fixture success is not a claim about the live link.

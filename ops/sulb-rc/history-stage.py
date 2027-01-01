@@ -162,7 +162,7 @@ def main(argv):
                 files['approvals-private.json']=original/('approved-history-'+packet+'.json')
                 files['authority-private.json']=original/'accounting-authority.json'
             if mode=='--verify-reset-plan':files.update({name:original/name for name in ['schema-objects.enc','reset-plan-private.json']})
-            if mode=='--verify-commercial-backup':files['schema-objects.enc']=original/'schema-objects.enc'
+            if mode=='--verify-commercial-backup':files.update({name:original/name for name in ['schema-objects.enc','asset-scope-private.json','backup-metadata.json']})
             for name,path in files.items():
                 if path.is_symlink() or not path.is_file() or path.stat().st_uid!=0 or path.stat().st_mode&0o077:raise CheckBlocked('HISTORY_PRIVATE_BUNDLE_FILES_REQUIRED')
                 # Immutable authenticated bundles share the private filesystem; no unbounded bulk copy.

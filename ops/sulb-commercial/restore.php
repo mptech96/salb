@@ -20,6 +20,12 @@ try {
     }$key = file_get_contents($keyFile);
     $manifest = commercialPrivate($manifestFile);
     historyVerify($archive, $key, $manifest);
+    $assetMeta = commercialPrivate($work.'/backup-metadata.json');
+    commercialRequire(hash_file('sha256', $work.'/asset-scope-private.json') === $assetMeta['asset_scope_sha256'], 'COMMERCIAL_ASSET_SCOPE_CHANGED');
+    foreach (['backend.assets.enc', 'frontend.assets.enc'] as $asset) {
+        commercialRequire(hash_file('sha256', $work.'/'.$asset) === ($assetMeta['asset_archives_sha256'][$asset] ?? null), 'COMMERCIAL_ASSET_ARCHIVE_CHANGED');
+        verifyReleaseAssets($work.'/'.$asset, $key, $work.'/asset-check-private.log');
+    }
     $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_STRINGIFY_FETCHES => true, PDO::ATTR_EMULATE_PREPARES => false, PDO::MYSQL_ATTR_MULTI_STATEMENTS => false];
     $admin = new PDO('mysql:unix_socket='.$socket, 'root', '', $options);
     $owned = 'sulb_ship_test_'.bin2hex(random_bytes(8));
@@ -83,7 +89,7 @@ try {
     commercialRequire(commercialNoNewMeanings($db), 'COMMERCIAL_UNEXPECTED_NEW_DATA');
     historyPrivateJson($work.'/commercial-old-boot-context.json', ['database' => $owned, 'socket' => $socket, 'datadir' => $dir, 'native_context' => $context, 'old_root' => $oldRoot]);
     // Old-code boot runs in a fresh direct PID1 child before synthetic new feature data exists.
-    $result = ['commercial_rehearsal' => 'PASS', 'snapshot_restore_rehearsal' => 'PASS', 'application_commit' => commercialPlan()['application_commit'], 'archive_sha256' => $manifest['file_sha256'], 'source_schema_sha256' => $manifest['inventory_sha256'], 'old_columns_and_rows_preserved' => true, 'exact_migration_scope' => true, 'foreign_key_orphans' => 0, 'production_connected' => false, 'financial_smoke' => 'PENDING', 'old_code_boot_after_schema' => 'PENDING'];
+    $result = ['commercial_rehearsal' => 'PASS', 'snapshot_restore_rehearsal' => 'PASS', 'application_commit' => commercialPlan()['application_commit'], 'archive_sha256' => $manifest['file_sha256'], 'source_schema_sha256' => $manifest['inventory_sha256'], 'old_columns_and_rows_preserved' => true, 'exact_migration_scope' => true, 'foreign_key_orphans' => 0, 'production_connected' => false, 'asset_scope_sha256' => $assetMeta['asset_scope_sha256'], 'asset_archives_verified' => true, 'financial_smoke' => 'PENDING', 'old_code_boot_after_schema' => 'PENDING'];
 } catch (Throwable$e) {
     $result['reason'] = preg_match('/^[A-Z0-9_]+$/D', $e->getMessage()) ? $e->getMessage() : 'COMMERCIAL_PRIVATE_RESTORE_FAILURE';
 }

@@ -5,6 +5,7 @@ use Illuminate\Contracts\Console\Kernel;
 /** Private production adapter. Inspect/qualify never alter production schema/accounts/services. */
 require_once __DIR__.'/schema-contract.php';
 require_once __DIR__.'/diagnostics.php';
+require_once __DIR__.'/asset-scope.php';
 require_once __DIR__.'/../sulb-rc/release-backup-path.php';
 require_once __DIR__.'/../sulb-rc/release-fence-evidence.php';
 require_once __DIR__.'/../sulb-rc/release-process-fence.php';
@@ -63,7 +64,11 @@ function commercialBackup(PDO $db, string $work, string $backup, bool $fenced): 
     commercialCheckpoint('BACKUP_DISK_HEADROOM');
     $free = (int) disk_free_space($backup);
     $estimate = array_sum(array_column($inventory, 'estimated_bytes'));
-    $assetBytes = releaseBackupSourceBytes(COMMERCIAL_BACK) + releaseBackupSourceBytes(COMMERCIAL_FRONT);
+    commercialCheckpoint('BACKUP_REVIEW_ASSET_LINKS');
+    $assetScope = commercialLiveAssetScope();
+    historyPrivateJson($backup.'/asset-scope-private.json', $assetScope);
+    $assetBytes = array_sum(array_column($assetScope['sites'], 'bytes'));
+    commercialCheckpoint('BACKUP_DISK_HEADROOM');
     commercialRequire($free > max(8589934592, $estimate * 8 + $assetBytes * 3 + 4294967296), 'COMMERCIAL_BACKUP_HEADROOM_REQUIRED');
     commercialCheckpoint('BACKUP_CREATE_PRIVATE_KEY');
     $key = sodium_crypto_secretstream_xchacha20poly1305_keygen();
@@ -95,11 +100,13 @@ function commercialBackup(PDO $db, string $work, string $backup, bool $fenced): 
     chmod($backup.'/schema-objects.enc', 0600);
     foreach (['backend' => COMMERCIAL_BACK, 'frontend' => COMMERCIAL_FRONT] as $name => $path) {
         commercialCheckpoint('BACKUP_CAPTURE_'.strtoupper($name).'_ASSETS');
-        captureReleaseAssets($path, $backup.'/'.$name.'.assets.enc', $key, $backup.'/asset-backup-private.log');
+        captureReleaseAssets($path, $backup.'/'.$name.'.assets.enc', $key, $backup.'/asset-backup-private.log', $assetScope);
         commercialCheckpoint('BACKUP_VERIFY_'.strtoupper($name).'_ASSETS');
         verifyReleaseAssets($backup.'/'.$name.'.assets.enc', $key, $backup.'/asset-backup-private.log');
-    }sodium_memzero($key);
-    $meta = ['format' => 'SULB_COMMERCIAL_BACKUP_V1', 'application_commit' => commercialPlan()['application_commit'], 'created_unix' => time(), 'server_uuid' => $db->query('SELECT @@server_uuid')->fetchColumn(), 'schema_sha256' => $shape, 'archive_sha256' => $manifest['file_sha256'], 'consistent_snapshot' => true, 'code_archives_verified' => true, 'objects_sha256' => hash_file('sha256', $backup.'/schema-objects.enc'), 'production_restore_authorized' => false];
+    }
+    commercialRequire(commercialLiveAssetScope() === $assetScope, 'COMMERCIAL_ASSET_SCOPE_DRIFT');
+    sodium_memzero($key);
+    $meta = ['format' => 'SULB_COMMERCIAL_BACKUP_V1', 'application_commit' => commercialPlan()['application_commit'], 'created_unix' => time(), 'server_uuid' => $db->query('SELECT @@server_uuid')->fetchColumn(), 'schema_sha256' => $shape, 'archive_sha256' => $manifest['file_sha256'], 'consistent_snapshot' => true, 'code_archives_verified' => true, 'objects_sha256' => hash_file('sha256', $backup.'/schema-objects.enc'), 'production_restore_authorized' => false, 'asset_scope_sha256' => hash_file('sha256', $backup.'/asset-scope-private.json'), 'asset_layout' => 'SITE_HOME_RELATIVE_EXPLICIT_ROOTS', 'asset_archives_sha256' => ['backend.assets.enc' => hash_file('sha256', $backup.'/backend.assets.enc'), 'frontend.assets.enc' => hash_file('sha256', $backup.'/frontend.assets.enc')]];
     commercialCheckpoint('BACKUP_PUBLISH_METADATA');
     historyPrivateJson($backup.'/backup-metadata.json', $meta);
 
@@ -112,6 +119,10 @@ function commercialBackupProof(string $backup): array
     $manifest = commercialPrivate($backup.'/manifest-private.json');
     $proof = commercialPrivate($backup.'/commercial-rehearsal.json');
     commercialRequire(($proof['commercial_rehearsal'] ?? null) === 'PASS' && ($proof['application_commit'] ?? null) === commercialPlan()['application_commit'] && ($proof['archive_sha256'] ?? null) === $manifest['file_sha256'] && hash_file('sha256', $backup.'/snapshot.enc') === $manifest['file_sha256'] && ($proof['source_schema_sha256'] ?? null) === $meta['schema_sha256'] && ($proof['owned_server_stopped'] ?? false) === true && ($proof['host_production_identities_unchanged'] ?? false) === true && ($proof['old_code_boot_after_schema'] ?? null) === 'PASS' && ($proof['financial_smoke'] ?? null) === 'PASS' && ($proof['commercial_tool_commit'] ?? null) === trim((string) shell_exec('git -C /home/sulb-release rev-parse HEAD')), 'COMMERCIAL_EXACT_REHEARSAL_REQUIRED');
+    commercialRequire(($proof['asset_scope_sha256'] ?? null) === $meta['asset_scope_sha256'] && hash_file('sha256', $backup.'/asset-scope-private.json') === $meta['asset_scope_sha256'] && ($proof['asset_archives_verified'] ?? false) === true, 'COMMERCIAL_ASSET_BACKUP_PROOF_REQUIRED');
+    foreach ($meta['asset_archives_sha256'] as $name => $sha) {
+        commercialRequire(in_array($name, ['backend.assets.enc', 'frontend.assets.enc'], true) && hash_equals($sha, hash_file('sha256', $backup.'/'.$name)), 'COMMERCIAL_ASSET_ARCHIVE_CHANGED');
+    }
     commercialRequire($meta['objects_sha256'] === hash_file('sha256', $backup.'/schema-objects.enc'), 'COMMERCIAL_BACKUP_OBJECTS_CHANGED');
 
     return $proof;
@@ -229,7 +240,7 @@ function commercialRuntimeCli(array $argv): int
             $proof = commercialBackupProof($backup);
             commercialCheckpoint('PUBLISH_QUALIFICATION');
             historyPrivateJson($work.'/qualification-private.json', ['format' => 'SULB_COMMERCIAL_QUALIFICATION_V1', 'application_commit' => $plan['application_commit'], 'tool_commit' => $tool, 'qualified_unix' => time(), 'backup' => $backup, 'rehearsal_sha256' => hash_file('sha256', $backup.'/commercial-rehearsal.json'), 'source_schema_sha256' => $meta['schema_sha256'], 'production_rows_written' => false, 'production_execution_authorized' => false]);
-            echo json_encode(['commercial_qualification' => 'PASS', 'qualification_file' => $work.'/qualification-private.json', 'migrations_executed_on_production' => 0, 'production_changes' => false]).PHP_EOL;
+            echo json_encode(['commercial_qualification' => 'PASS', 'qualification_file' => $work.'/qualification-private.json', 'asset_scope_private_file' => $backup.'/asset-scope-private.json', 'asset_scope_sha256' => $meta['asset_scope_sha256'], 'migrations_executed_on_production' => 0, 'production_changes' => false]).PHP_EOL;
 
             return 0;
         }

@@ -29,6 +29,10 @@ function commercialFailureSummary(Throwable $error, string $stage): array
         }
     }
 
+    if ($error instanceof CommercialAssetLinkFailure) {
+        $out['asset_link'] = $error->privateDetails;
+    }
+
     return $out;
 }
 function commercialPersistFailure(string $work, array $failure): bool
