@@ -1,0 +1,27 @@
+name: SULB staged update preparation
+on:
+  push:
+    branches: [codex/sulb-flexible-pricing-weighbridge]
+    paths:
+      - 'ops/sulb-update/**'
+      - '.github/workflows/sulb-staged-update.yml'
+permissions:
+  contents: read
+jobs:
+  preparation-only:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, sodium
+          coverage: none
+      - run: |
+          bash -n ops/sulb-update/prepare.sh
+          python3 ops/sulb-update/test_prepare.py
+          php -l ops/sulb-update/inspect.php
+          php ops/sulb-update/test-inspect.php
