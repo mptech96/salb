@@ -1,0 +1,6 @@
+<?php
+/** Pure path guard shared by backup entry points; no CLI or database side effects. */
+function releaseBackupPath(string $dir):void {if(!preg_match('#^/home/mgye-api-sulb/sulb-release-backup\.[a-f0-9]{16}$#D',$dir)||is_link($dir)||!is_dir($dir)||realpath($dir)!==$dir||fileowner($dir)!==0||(fileperms($dir)&0077)!==0)throw new RuntimeException('RELEASE_PRIVATE_BACKUP_REQUIRED');}
+function releaseBackupSourceBytes(string $path):int {
+    $base=realpath($path);if($base!==$path||!is_dir($base))throw new RuntimeException('RELEASE_BACKUP_CANONICAL_SOURCE_REQUIRED');$device=stat($base)['dev'];$total=0;$count=0;$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base,FilesystemIterator::SKIP_DOTS));foreach($it as$f){$st=lstat($f->getPathname());if($st===false||$st['dev']!==$device)throw new RuntimeException('RELEASE_BACKUP_NESTED_FILESYSTEM_REVIEW');if(++$count>250000)throw new RuntimeException('RELEASE_BACKUP_SOURCE_ENTRY_LIMIT');if($f->isLink()){$target=$f->getRealPath();if($target===false||($target!==$base&&!str_starts_with($target,$base.DIRECTORY_SEPARATOR)))throw new RuntimeException('RELEASE_EXTERNAL_BACKUP_SYMLINK_REQUIRES_REVIEW');continue;}if($f->isFile())$total+=$f->getSize();}return$total;
+}

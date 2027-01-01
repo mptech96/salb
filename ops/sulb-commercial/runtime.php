@@ -4,6 +4,8 @@ use Illuminate\Contracts\Console\Kernel;
 
 /** Private production adapter. Inspect/qualify never alter production schema/accounts/services. */
 require_once __DIR__.'/schema-contract.php';
+require_once __DIR__.'/diagnostics.php';
+require_once __DIR__.'/../sulb-rc/release-backup-path.php';
 require_once __DIR__.'/../sulb-rc/release-fence-evidence.php';
 require_once __DIR__.'/../sulb-rc/release-process-fence.php';
 require_once __DIR__.'/../sulb-rc/asset-backup.php';
@@ -48,14 +50,22 @@ function commercialSource(PDO $db): array
 }
 function commercialBackup(PDO $db, string $work, string $backup, bool $fenced): array
 {
+    commercialCheckpoint('BACKUP_VALIDATE_SCOPE');
     if ($fenced) {
         commercialFence($db);
     }releaseBackupPath($backup);
+    commercialCheckpoint('BACKUP_INVENTORY');
     $inventory = historyInventory($db);
     $shape = historyInventoryHash($inventory);
     $token = substr(basename($backup), strlen('sulb-release-backup.'));
     $keyDir = '/home/mgye-api-sulb/sulb-history-keys';
     commercialRequire(is_dir($keyDir) && realpath($keyDir) === $keyDir && fileowner($keyDir) === 0 && (fileperms($keyDir) & 0077) === 0, 'COMMERCIAL_PRIVATE_KEY_DIRECTORY_REQUIRED');
+    commercialCheckpoint('BACKUP_DISK_HEADROOM');
+    $free = (int) disk_free_space($backup);
+    $estimate = array_sum(array_column($inventory, 'estimated_bytes'));
+    $assetBytes = releaseBackupSourceBytes(COMMERCIAL_BACK) + releaseBackupSourceBytes(COMMERCIAL_FRONT);
+    commercialRequire($free > max(8589934592, $estimate * 8 + $assetBytes * 3 + 4294967296), 'COMMERCIAL_BACKUP_HEADROOM_REQUIRED');
+    commercialCheckpoint('BACKUP_CREATE_PRIVATE_KEY');
     $key = sodium_crypto_secretstream_xchacha20poly1305_keygen();
     $keyPath = $keyDir.'/'.$token.'.key';
     $f = fopen($keyPath, 'xb');
@@ -65,14 +75,14 @@ function commercialBackup(PDO $db, string $work, string $backup, bool $fenced): 
     fflush($f);
     fsync($f);
     fclose($f);
-    $free = (int) disk_free_space($backup);
-    $estimate = array_sum(array_column($inventory, 'estimated_bytes'));
-    commercialRequire($free > max(8589934592, $estimate * 8 + 4294967296), 'COMMERCIAL_BACKUP_HEADROOM_REQUIRED');
+    commercialCheckpoint('BACKUP_CAPTURE_ENCRYPTED_SNAPSHOT');
     $manifest = historyCapture($db, $backup.'/snapshot.enc', $key, min($estimate * 3 + 536870912, intdiv($free - 4294967296, 6)), null, ['inventory_sha256' => $shape]);
+    commercialCheckpoint('BACKUP_VERIFY_ENCRYPTED_SNAPSHOT');
     historyVerify($backup.'/snapshot.enc', $key, $manifest);
     historyPrivateJson($backup.'/manifest-private.json', $manifest);
     historyPrivateJson($backup.'/source-inventory.json', $inventory);
     // Object DDL is private, authenticated and restored only inside the offline namespace.
+    commercialCheckpoint('BACKUP_CAPTURE_SCHEMA_OBJECTS');
     $objects = [];
     foreach ($db->query('SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() ORDER BY TRIGGER_NAME')->fetchAll(PDO::FETCH_COLUMN) as $name) {
         $r = $db->query('SHOW CREATE TRIGGER '.historyId($name))->fetch(PDO::FETCH_ASSOC);
@@ -84,10 +94,13 @@ function commercialBackup(PDO $db, string $work, string $backup, bool $fenced): 
     file_put_contents($backup.'/schema-objects.enc', $bytes, LOCK_EX);
     chmod($backup.'/schema-objects.enc', 0600);
     foreach (['backend' => COMMERCIAL_BACK, 'frontend' => COMMERCIAL_FRONT] as $name => $path) {
+        commercialCheckpoint('BACKUP_CAPTURE_'.strtoupper($name).'_ASSETS');
         captureReleaseAssets($path, $backup.'/'.$name.'.assets.enc', $key, $backup.'/asset-backup-private.log');
+        commercialCheckpoint('BACKUP_VERIFY_'.strtoupper($name).'_ASSETS');
         verifyReleaseAssets($backup.'/'.$name.'.assets.enc', $key, $backup.'/asset-backup-private.log');
     }sodium_memzero($key);
     $meta = ['format' => 'SULB_COMMERCIAL_BACKUP_V1', 'application_commit' => commercialPlan()['application_commit'], 'created_unix' => time(), 'server_uuid' => $db->query('SELECT @@server_uuid')->fetchColumn(), 'schema_sha256' => $shape, 'archive_sha256' => $manifest['file_sha256'], 'consistent_snapshot' => true, 'code_archives_verified' => true, 'objects_sha256' => hash_file('sha256', $backup.'/schema-objects.enc'), 'production_restore_authorized' => false];
+    commercialCheckpoint('BACKUP_PUBLISH_METADATA');
     historyPrivateJson($backup.'/backup-metadata.json', $meta);
 
     return $meta;
@@ -177,6 +190,7 @@ function commercialRuntimeCli(array $argv): int
     umask(0077);
     $mode = $argv[1] ?? '';
     $work = $argv[2] ?? '';
+    commercialCheckpoint('VALIDATE_CONTEXT');
     try {
         commercialRoot($work);
         commercialRequire(in_array($mode, ['inspect', 'qualify', 'admit', 'save-baseline', 'verify-fence', 'capture-backup', 'verify-backup', 'pre-ddl', 'post-ddl', 'postcheck', 'readiness-receipt', 'rollback-check', 'finalize', 'complete', 'emergency-lock'], true), 'COMMERCIAL_MODE_REQUIRED');
@@ -184,15 +198,19 @@ function commercialRuntimeCli(array $argv): int
         if (! in_array($mode, ['inspect', 'qualify'], true)) {
             commercialOwner($work);
         }$tool = trim((string) shell_exec('git -C /home/sulb-release rev-parse HEAD'));
+        commercialCheckpoint('CONNECT_PRODUCTION_READ_CONTEXT');
         $db = releaseAdminConnection();
+        commercialCheckpoint('VERIFY_PRODUCTION_IDENTITY');
         $identity = commercialSource($db);
         if (in_array($mode, ['inspect', 'qualify'], true)) {
             commercialRequire(($argv[3] ?? null) === $tool, 'COMMERCIAL_TOOL_IDENTITY_REQUIRED');
+            commercialCheckpoint('READ_CURRENT_SCHEMA_AND_INTEGRITY');
             $db->exec('START TRANSACTION READ ONLY');
             $state = commercialMetadata($db);
             commercialBefore($state);
             $integrity = commercialIntegrity($db);
             $db->rollBack();
+            commercialCheckpoint('PUBLISH_SCHEMA_EVIDENCE');
             historyPrivateJson($work.'/schema-private.json', ['identity' => $identity, 'metadata' => $state, 'tool_commit' => $tool, 'application_commit' => $plan['application_commit']]);
             if ($mode === 'inspect') {
                 echo json_encode(['schema_preconditions' => 'PASS', 'private_evidence' => $work.'/schema-private.json', 'schema_sha256' => hash('sha256', json_encode($state, JSON_THROW_ON_ERROR)), 'database_rows_written' => false, 'migrations_executed' => 0] + $integrity).PHP_EOL;
@@ -200,12 +218,16 @@ function commercialRuntimeCli(array $argv): int
                 return 0;
             }
             $backup = '/home/mgye-api-sulb/sulb-release-backup.'.bin2hex(random_bytes(8));
-            mkdir($backup, 0700);
+            commercialCheckpoint('CREATE_PRIVATE_BACKUP_DIRECTORY');
+            commercialRequire(mkdir($backup, 0700), 'COMMERCIAL_PRIVATE_BACKUP_CREATE_FAILED');
             $meta = commercialBackup($db, $work, $backup, false);
             $db = null;
+            commercialCheckpoint('RESTORE_AND_MIGRATE_ISOLATED_CLONE');
             $p = proc_open(['python3', '/home/sulb-release/ops/sulb-rc/history-stage.py', '--verify-commercial-backup', $backup], [0 => ['file', '/dev/null', 'r'], 1 => ['file', $work.'/rehearsal-private.log', 'a'], 2 => ['file', $work.'/rehearsal-private.log', 'a']], $pipes);
             commercialRequire(is_resource($p) && proc_close($p) === 0, 'COMMERCIAL_ISOLATED_REHEARSAL_BLOCKED');
+            commercialCheckpoint('VERIFY_ACTUAL_REHEARSAL_PROOF');
             $proof = commercialBackupProof($backup);
+            commercialCheckpoint('PUBLISH_QUALIFICATION');
             historyPrivateJson($work.'/qualification-private.json', ['format' => 'SULB_COMMERCIAL_QUALIFICATION_V1', 'application_commit' => $plan['application_commit'], 'tool_commit' => $tool, 'qualified_unix' => time(), 'backup' => $backup, 'rehearsal_sha256' => hash_file('sha256', $backup.'/commercial-rehearsal.json'), 'source_schema_sha256' => $meta['schema_sha256'], 'production_rows_written' => false, 'production_execution_authorized' => false]);
             echo json_encode(['commercial_qualification' => 'PASS', 'qualification_file' => $work.'/qualification-private.json', 'migrations_executed_on_production' => 0, 'production_changes' => false]).PHP_EOL;
 
@@ -221,6 +243,7 @@ function commercialRuntimeCli(array $argv): int
 
             return 0;
         }
+        commercialCheckpoint(strtoupper(str_replace('-', '_', $mode)));
         $backup = $argv[3] ?? '';
         releaseBackupPath($backup);
         if ($mode === 'save-baseline') {
@@ -319,7 +342,13 @@ function commercialRuntimeCli(array $argv): int
     } catch (Throwable$e) {
         if (isset($db) && $db->inTransaction()) {
             $db->rollBack();
-        }echo json_encode(['commercial_step' => $mode, 'result' => 'BLOCKED', 'reason' => preg_match('/^[A-Z0-9_]+$/D', $e->getMessage()) ? $e->getMessage() : 'COMMERCIAL_PRIVATE_RUNTIME_FAILURE', 'retain_write_fence' => true, 'no_automatic_database_restore' => true]).PHP_EOL;
+        }
+        $failure = commercialFailureSummary($e, $GLOBALS['commercial_runtime_stage'] ?? 'UNKNOWN');
+        if (isset($backup) && preg_match('#^/home/mgye-api-sulb/sulb-release-backup\.[a-f0-9]{16}$#D', $backup)) {
+            $failure['backup_directory'] = $backup;
+        }
+        $private = commercialPersistFailure($work, $failure);
+        echo json_encode(['commercial_step' => $mode, 'result' => 'BLOCKED', 'reason' => $failure['reason'], 'stage' => $failure['stage'], 'error_type' => $failure['error_type'], 'private_failure_recorded' => $private, 'private_evidence_directory' => $private ? $work : null, 'retain_write_fence' => true, 'no_automatic_database_restore' => true]).PHP_EOL;
 
         return 78;
     }

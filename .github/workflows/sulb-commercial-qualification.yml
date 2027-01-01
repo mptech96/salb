@@ -1,0 +1,35 @@
+name: SULB commercial qualification tools
+on:
+  push:
+    branches: [codex/sulb-flexible-pricing-weighbridge]
+    paths:
+      - 'ops/sulb-commercial/**'
+      - 'ops/sulb-rc/release-backup*.php'
+      - '.github/workflows/sulb-commercial-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  tools-only:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, sodium
+          coverage: none
+      - name: Runtime regression and failure orchestration (no production access)
+        run: |
+          python3 ops/sulb-commercial/test_runtime.py
+          python3 ops/sulb-commercial/test_deploy.py
+          sudo python3 ops/sulb-commercial/test_vendor_copy.py
+          php ops/sulb-commercial/test-approval.php
+          php ops/sulb-rc/test-release-fence-evidence.php
+          php ops/sulb-rc/test-write-fence.php
+          bash -n ops/sulb-commercial/deploy.sh

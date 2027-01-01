@@ -118,3 +118,40 @@ BLOCKED. Never claim successful reopening from a partial receipt.
 
 Full settlement in the original currency only remains enforced. Partial/cross-currency settlements
 and unsupported capitalization stay explicit errors; the tool does not change business logic.
+
+## Runtime bootstrap repair following attempt 73185ee1b2a241a8
+
+Owner-reported attempt at tool 69e3041 created schema-private.json (1,944,184 bytes)
+then returned COMMERCIAL_PRIVATE_RUNTIME_FAILURE with maintenance OFF/fence CLEAR.
+Code inspection and an executable no-connection regression reproduce the deterministic
+next failure: `Error: Call to undefined function releaseBackupPath()` at the first
+unfenced commercialBackup call. runtime.php had never loaded release-backup.php, the
+only definition's former home. The old catch suppressed the exception type/location.
+This is a proven code defect and matches the reported boundary; the historical catch
+retained no exception evidence, so no hidden historical exception is invented.
+
+Repair: extract unchanged releaseBackupPath and releaseBackupSourceBytes guards into a
+side-effect-free shared dependency required explicitly by both backup entry points.
+No historical CLI/approval logic is imported into qualification. Account/Writer guards,
+backup ownership/path/permission rules, app code and both migration hashes are unchanged.
+Disk headroom now includes code/assets and is checked before creating the private key.
+
+Qualification checkpoints distinguish context, DB identity/schema, private directory,
+backup inventory/headroom/key, encrypted capture/verify, schema objects, each assets
+capture/verify, isolated clone and proof publication. Failed work receives a new immutable
+root-private sanitized failure record: exception class, source basename/line, safe policy
+code, SQLSTATE/driver number only. No raw SQL, exception messages, stack arguments, keys,
+environment or subscriber rows are recorded. Error reports include stage and evidence
+directory rather than hiding every unexpected exception under one generic result.
+
+New runtime regression: **7 tests PASS**, including original-code reproduction without a
+DB connection, all backup dependencies, strict path rejection, redaction and stage checks.
+Focused orchestration 8, vendor 9, approval 24 assertions, fence policy 12, application-fence
+14, history-stage 13 and native-rehearsal 19 remain PASS. Prior accepted financial/UI results
+are reused because application code is unchanged. New GitHub workflow tests the repair on
+PHP 8.4 and 8.5; its actual run status must be checked, not inferred from local success.
+
+No successful new production backup/clone proof is asserted by this repair. Prior attempt
+files and dates remain untouched. The next VPS action is qualification only, using the
+exact repaired tool commit. Production activation and migrations still need a separate
+explicit final approval after actual qualification succeeds.

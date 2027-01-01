@@ -1,10 +1,7 @@
 <?php
 /** Qualified encrypted format only, never mysqldump plaintext or production restore. */
 require_once __DIR__.'/history-capture.php';require_once __DIR__.'/backup-receipt.php';require_once __DIR__.'/asset-backup.php';require_once __DIR__.'/release-process-fence.php';require_once __DIR__.'/release-fence-evidence.php';
-function releaseBackupPath(string $dir):void {if(!preg_match('#^/home/mgye-api-sulb/sulb-release-backup\.[a-f0-9]{16}$#D',$dir)||is_link($dir)||!is_dir($dir)||realpath($dir)!==$dir||fileowner($dir)!==0||(fileperms($dir)&0077)!==0)throw new RuntimeException('RELEASE_PRIVATE_BACKUP_REQUIRED');}
-function releaseBackupSourceBytes(string $path):int {
-    $base=realpath($path);if($base!==$path||!is_dir($base))throw new RuntimeException('RELEASE_BACKUP_CANONICAL_SOURCE_REQUIRED');$device=stat($base)['dev'];$total=0;$count=0;$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base,FilesystemIterator::SKIP_DOTS));foreach($it as$f){$st=lstat($f->getPathname());if($st===false||$st['dev']!==$device)throw new RuntimeException('RELEASE_BACKUP_NESTED_FILESYSTEM_REVIEW');if(++$count>250000)throw new RuntimeException('RELEASE_BACKUP_SOURCE_ENTRY_LIMIT');if($f->isLink()){$target=$f->getRealPath();if($target===false||($target!==$base&&!str_starts_with($target,$base.DIRECTORY_SEPARATOR)))throw new RuntimeException('RELEASE_EXTERNAL_BACKUP_SYMLINK_REQUIRES_REVIEW');continue;}if($f->isFile())$total+=$f->getSize();}return$total;
-}
+require_once __DIR__.'/release-backup-path.php';
 function releaseBackupChecks(array $manifest,array $verified,array $metadata):void {
     if(($verified['backup_restore_verification']??null)!=='PASS'||($verified['archive_sha256']??null)!==($manifest['file_sha256']??null)||($verified['production_connected']??null)!==false||($verified['owned_server_stopped']??null)!==true||($verified['host_production_identities_unchanged']??null)!==true||($metadata['consistent_snapshot']??false)!==true||($metadata['code_archives_verified']??false)!==true)throw new RuntimeException('RELEASE_EXACT_BACKUP_RESTORE_PROOF_REQUIRED');
 }
