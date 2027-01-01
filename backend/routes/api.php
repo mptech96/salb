@@ -304,6 +304,7 @@ Route::middleware(['auth:sanctum', 'auth.context'])->group(function () {
         Route::get('/weighbridge/available-shipments', [WeighbridgeController::class, 'availableShipments']);
         Route::get('/weighbridge/meta', [WeighbridgeController::class, 'meta']);
         Route::post('/weighbridge/cards', [WeighbridgeController::class, 'open']);
+        Route::delete('/weighbridge/cards/{id}', [WeighbridgeController::class, 'destroy']);
         Route::get('/weighbridge/cards/{id}', [WeighbridgeController::class, 'show']);
         Route::put('/weighbridge/cards/{id}/material', [WeighbridgeController::class, 'material']);
         Route::post('/weighbridge/cards/{id}/weights', [WeighbridgeController::class, 'recordWeight']);
@@ -348,6 +349,9 @@ Route::middleware(['auth:sanctum', 'auth.context'])->group(function () {
         Route::get('/shipment-costs/types', [ShipmentCostController::class, 'types']);
         Route::get('/shipments/{shipmentId}/costs', [ShipmentCostController::class, 'index']);
         Route::post('/shipment-costs', [ShipmentCostController::class, 'store']);
+        Route::post('/shipment-costs/{id}/approve-operating', [ShipmentCostController::class, 'approveOperating']);
+        Route::post('/shipment-costs/{id}/approve-claim', [ShipmentCostController::class, 'approveClaim']);
+        Route::post('/shipment-costs/{id}/settle-claim', [ShipmentCostController::class, 'settleClaim']);
         Route::put('/shipment-costs/{id}', [ShipmentCostController::class, 'update']);
         Route::delete('/shipment-costs/{id}', [ShipmentCostController::class, 'destroy']);
 

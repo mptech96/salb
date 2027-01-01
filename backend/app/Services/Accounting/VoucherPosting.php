@@ -19,6 +19,7 @@ class VoucherPosting
 
             $amount=round((float)$v->amount,3);$bid=(int)$v->branch_id;$isReceipt=strtoupper((string)$v->type_code)==='RECEIPT'||(int)$v->voucher_type_id===1;
             $fa=$this->support->financialAccount($cid,$bid,$v->payment_method,$v->financial_account_id?(int)$v->financial_account_id:null,$isReceipt?'RECEIPT':'PAYMENT');
+            if(strtoupper((string)$v->reference_type)==='SHIPMENT_CLAIM')return app(\App\Services\ShipmentClaimReceipt::class)->post($v,$fa,$isReceipt,(int)($data['created_by']??$v->created_by));
             $cash=(int)$fa->gl_account_id;$ref=strtoupper((string)$v->reference_type);$partyType=null;$partyId=null;$counter=null;
             if($ref==='CUSTOMER'){$counter=$this->accounts->receivable($cid,(int)$v->reference_id);$partyType='CUSTOMER';$partyId=(int)$v->reference_id;}
             elseif($ref==='SUPPLIER'){$counter=$this->accounts->payable($cid,(int)$v->reference_id);$partyType='SUPPLIER';$partyId=(int)$v->reference_id;}

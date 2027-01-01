@@ -9,6 +9,16 @@ class WeighbridgeService
 {
     public function __construct(private SulbDocumentSequenceService $sequences) {}
 
+    /** Same parent-before-card order as deletion and invoice preparation. */
+    private function lockedCard(int $company,int $branch,int $id,?int $target=null):object
+    {
+        $source=DB::table('weighbridge_cards')->where('company_id',$company)->where('branch_id',$branch)->where('id',$id)->first();if(!$source)throw new \RuntimeException('كرت الميزان غير موجود.');
+        $parents=array_values(array_unique(array_filter([(int)$source->shipment_id,$target])));sort($parents,SORT_NUMERIC);
+        foreach($parents as$parent)if(!DB::table('shipments')->where('company_id',$company)->where('branch_id',$branch)->where('id',$parent)->lockForUpdate()->first())throw new \RuntimeException('ارتباط الكرت خارج نطاق المؤسسة أو الفرع.');
+        $card=DB::table('weighbridge_cards')->where('company_id',$company)->where('branch_id',$branch)->where('id',$id)->lockForUpdate()->first();if(!$card||(int)$card->shipment_id!==(int)$source->shipment_id)throw new \RuntimeException('تغير ارتباط الكرت؛ أعد فتحه قبل المتابعة.');return $card;
+    }
+
+
     /**
      * Stage 9 rule:
      * - Every new card identifies ONE physical material/item at the scale.
@@ -125,7 +135,7 @@ class WeighbridgeService
     {
         return DB::transaction(function()use($cardId,$shipmentId,$d){
             $cid=(int)$d['company_id'];$bid=(int)$d['branch_id'];
-            $card=DB::table('weighbridge_cards')->where('company_id',$cid)->where('branch_id',$bid)->where('id',$cardId)->lockForUpdate()->first();
+            $card=$this->lockedCard($cid,$bid,$cardId,$shipmentId);
             if(!$card)throw new \RuntimeException('كرت الميزان غير موجود.');
             $shipment=DB::table('shipments')->where('company_id',$cid)->where('branch_id',$bid)->where('id',$shipmentId)->lockForUpdate()->first();
             if(!$shipment)throw new \RuntimeException('الشحنة غير موجودة في نفس الفرع.');
@@ -156,7 +166,7 @@ class WeighbridgeService
     {
         return DB::transaction(function() use($cardId,$d){
             $cid=(int)$d['company_id'];$bid=(int)$d['branch_id'];$itemId=(int)($d['item_id']??0);
-            $card=DB::table('weighbridge_cards')->where('company_id',$cid)->where('branch_id',$bid)->where('id',$cardId)->lockForUpdate()->first();
+            $card=$this->lockedCard($cid,$bid,$cardId);
             if(!$card)throw new \RuntimeException('كرت الميزان غير موجود.');
             if(strtoupper((string)$card->status)!=='OPEN')throw new \RuntimeException('لا يمكن تغيير صنف كرت ميزان مغلق. استخدم معالجة الكروت القديمة داخل الشحنة عند الحاجة.');
             if($itemId<=0)throw new \RuntimeException('حدد الصنف / المادة.');
@@ -184,7 +194,7 @@ class WeighbridgeService
     {
         return DB::transaction(function () use ($cardId,$d) {
             $cid=(int)$d['company_id']; $bid=(int)$d['branch_id'];
-            $card=DB::table('weighbridge_cards')->where('company_id',$cid)->where('branch_id',$bid)->where('id',$cardId)->lockForUpdate()->first();
+            $card=$this->lockedCard($cid,$bid,$cardId);
             if(!$card) throw new \RuntimeException('كرت الميزان غير موجود.');
             if($card->status!=='OPEN') throw new \RuntimeException('كرت الميزان مغلق ولا يقبل أوزاناً جديدة.');
 
@@ -241,6 +251,7 @@ class WeighbridgeService
     {
         return DB::transaction(function() use($weightId,$d){
             $reason=trim((string)($d['reason']??'')); if(mb_strlen($reason)<5) throw new \RuntimeException('سبب إلغاء القراءة مطلوب.');
+            $source=DB::table('shipment_weights')->where('company_id',(int)$d['company_id'])->where('branch_id',(int)$d['branch_id'])->where('id',$weightId)->first();if(!$source)throw new \RuntimeException('قراءة الوزن غير موجودة.');$this->lockedCard((int)$d['company_id'],(int)$d['branch_id'],(int)$source->weighbridge_card_id);
             $w=DB::table('shipment_weights as w')->join('weighbridge_cards as c','c.id','=','w.weighbridge_card_id')
                 ->where('w.company_id',(int)$d['company_id'])->where('w.branch_id',(int)$d['branch_id'])->where('w.id',$weightId)
                 ->select('w.*','c.status as card_status')->lockForUpdate()->first();
@@ -259,8 +270,9 @@ class WeighbridgeService
     {
         return DB::transaction(function() use($cardId,$d){
             $cid=(int)$d['company_id'];$bid=(int)$d['branch_id'];
+            $this->lockedCard($cid,$bid,$cardId);
             $this->recalculateCard($cardId);
-            $card=DB::table('weighbridge_cards')->where('company_id',$cid)->where('branch_id',$bid)->where('id',$cardId)->lockForUpdate()->first();
+            $card=DB::table('weighbridge_cards')->where('company_id',$cid)->where('branch_id',$bid)->where('id',$cardId)->first();
             if(!$card) throw new \RuntimeException('كرت الميزان غير موجود.');
             if($card->status==='CLOSED') return $this->details($cid,$bid,$cardId);
             if(!$card->item_id)throw new \RuntimeException('حدد الصنف على كرت الميزان قبل الإغلاق.');
@@ -324,7 +336,9 @@ class WeighbridgeService
         $events=DB::table('shipment_weights as w')->leftJoin('users as u','u.id','=','w.created_by')
             ->where('w.company_id',$cid)->where('w.weighbridge_card_id',$id)
             ->select('w.*','u.name as created_by_name')->orderByDesc('w.recorded_at')->orderByDesc('w.id')->get();
-        return ['card'=>$card,'events'=>$events];
+        $deletePolicy=['can_delete'=>!$card->sales_invoice_id,'reason'=>$card->sales_invoice_id?'الكرت مرتبط بفاتورة.':null];
+        if($card->shipment_id){$shipment=DB::table('shipments')->where('company_id',$cid)->where('branch_id',$bid)->where('id',$card->shipment_id)->first();if(!$shipment)throw new \RuntimeException('ارتباط الكرت خارج نطاق المؤسسة أو الفرع.');$policy=app(ShipmentMutationPolicy::class)->forDisplay($shipment);if(!$policy['can_delete'])$deletePolicy=['can_delete'=>false,'reason'=>$policy['reason']];}
+        return ['card'=>$card,'events'=>$events,'deletion_policy'=>$deletePolicy];
     }
 
     public function aggregateShipment(int $shipmentId): void
@@ -385,7 +399,8 @@ class WeighbridgeService
                     'updated_at'=>now(),
                 ]);
             }else{
-                $perKg=(float)(strtoupper((string)$shipment->shipment_type)==='SALE'?($item->default_sell_price??0):($item->default_buy_price??0));
+                $pricingEnabled=app(ShipmentCommercialPolicy::class)->enabled();
+                $perKg=$pricingEnabled?0:(float)(strtoupper((string)$shipment->shipment_type)==='SALE'?($item->default_sell_price??0):($item->default_buy_price??0));
                 $sort=(int)DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$shipmentId)->max('sorting_order')+1;
                 DB::table('shipment_items')->insert([
                     'company_id'=>$cid,'shipment_id'=>$shipmentId,'item_id'=>$itemId,
@@ -394,11 +409,11 @@ class WeighbridgeService
                     'weighed_qty_kg'=>$gross,'gross_qty_kg'=>$gross,'deduction_qty_kg'=>0,'accepted_qty_kg'=>$gross,'inventory_qty_kg'=>$gross,
                     'price_unit'=>'KG','unit_price_per_kg'=>$perKg,'unit_price'=>round($perKg*1000,3),
                     'discount_amount'=>0,'vat_percent'=>0,'vat_amount'=>0,'total_before_vat'=>0,'total_after_vat'=>0,'line_total'=>0,
-                    'exchange_rate'=>(float)($shipment->exchange_rate?:1),'base_cost'=>0,'allocated_cost'=>0,'final_unit_cost_per_kg'=>0,
+                    'currency_code'=>$shipment->currency_code,'exchange_rate'=>(float)($shipment->exchange_rate?:1),'base_cost'=>0,'allocated_cost'=>0,'final_unit_cost_per_kg'=>0,
                     'average_cost'=>0,'distributed_cost'=>0,'profit'=>0,'inventory_created'=>0,'sorting_order'=>$sort,'status'=>'OPEN',
                     'notes'=>'أُنشئ تلقائيًا من كرت/كروت الميزان للمادة '.$item->item_name.'. الخصم والتسعير يتمان في تجهيز الشحنة.',
                     'created_at'=>now(),'updated_at'=>now(),
-                ]+app(ShipmentLineIdentity::class)->newAttributes($identityEnabled));
+                ]+($pricingEnabled?['preliminary_price_state'=>'MISSING']:[])+app(ShipmentLineIdentity::class)->newAttributes($identityEnabled));
             }
         }
 

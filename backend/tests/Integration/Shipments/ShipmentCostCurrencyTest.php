@@ -10,10 +10,7 @@ final class ShipmentCostCurrencyTest extends \Tests\TestCase
 {
     protected function setUp():void
     {
-        parent::setUp();require_once __DIR__.'/../../Support/UomStageAProof.php';require_once __DIR__.'/../../Support/UomOperationalLockFixture.php';
-        \Tests\Support\UomStageAProof::guard();Schema::dropAllTables();\Tests\Support\UomOperationalLockFixture::install();
-        DB::table('currencies')->insert(['currency_code'=>'USD','currency_name'=>'QA USD','is_active'=>1]);DB::table('company_currencies')->insert(['company_id'=>1,'currency_code'=>'USD','is_active'=>1]);DB::table('exchange_rates')->insert(['company_id'=>1,'currency_code'=>'USD','rate_to_base'=>'3.75','valid_from'=>'2026-01-01']);
-        DB::table('expense_types')->insert(['id'=>1,'company_id'=>1,'type_name'=>'Synthetic transport','type_code'=>'QA','usage_type'=>'SHIPMENT','account_id'=>11,'affects_cost'=>0]);
+        parent::setUp();require_once __DIR__.'/../../Support/SyntheticShipmentCommercialFixture.php';\Tests\Support\SyntheticShipmentCommercialFixture::install();
     }
     protected function tearDown():void{DB::disconnect();parent::tearDown();}
     private function shipment(string $currency='USD'):int{return app(ShipmentService::class)->save(['branch_id'=>1,'shipment_type'=>'PURCHASE','shipment_date'=>'2026-12-01','supplier_id'=>1,'currency_code'=>$currency],1,1,1);}

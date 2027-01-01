@@ -25,9 +25,12 @@ class ShipmentCostService
             $foreign=DocumentMoney::round(DocumentMoney::positive($this->inputOriginal($d)));
             $rate=$this->money->documentQuote($cid,$currency,$d['expense_date'],$d['exchange_rate']??null,isset($d['created_by'])?(int)$d['created_by']:null);$base=DocumentMoney::base($foreign,$rate);if(bccomp($base,'0',3)<=0)throw new \RuntimeException('المبلغ غير صالح بعد التقريب.');
             $paid=strtoupper((string)($d['payment_status']??'UNPAID'))==='PAID';$faId=isset($d['financial_account_id'])&&(int)$d['financial_account_id']>0?(int)$d['financial_account_id']:null;
-            if($paid&&!$faId)throw new \RuntimeException('اختر الصندوق/البنك عند تسجيل تكلفة مدفوعة.');
+            if($paid&&($d['payer_type']??'COMPANY')==='COMPANY'&&!$faId)throw new \RuntimeException('اختر الصندوق/البنك عند تسجيل تكلفة مدفوعة.');
             if($faId){$fa=DB::table('financial_accounts')->where('company_id',$cid)->where('id',$faId)->where('is_active',1)->where(fn($q)=>$q->where('branch_id',$bid)->orWhereNull('branch_id'))->first();if(!$fa)throw new \RuntimeException('الحساب المالي غير صالح لهذا الفرع.');$this->money->assertCurrency($fa,$currency);}
+            $d['capitalizable']=isset($d['capitalizable'])?(bool)$d['capitalizable']:(bool)($type->affects_cost??1);
+            $financial=app(ShipmentCostFinancialPolicy::class)->fields($s,$d);
             return DB::table('shipment_costs')->insertGetId([
+                ...$financial,
                 'company_id'=>$cid,'branch_id'=>$bid,'shipment_id'=>$sid,'expense_type_id'=>(int)$d['expense_type_id'],'expense_date'=>$d['expense_date'],
                 'amount'=>$base,'foreign_amount'=>$foreign,'currency_code'=>$currency,'exchange_rate'=>$rate,'payment_status'=>$paid?'PAID':'UNPAID','payment_method'=>$d['payment_method']??null,'financial_account_id'=>$faId,
                 'capitalizable'=>isset($d['capitalizable'])?(int)(bool)$d['capitalizable']:(int)($type->affects_cost??1),'payee_type'=>$d['payee_type']??null,'payee_id'=>$d['payee_id']??null,'cost_code'=>$type->type_code??null,'cost_status'=>'DRAFT','distributed'=>0,
@@ -61,9 +64,11 @@ class ShipmentCostService
                 $foreign=DocumentMoney::round(DocumentMoney::positive($original));$base=DocumentMoney::base($foreign,$rate);
             }
             if(bccomp($base,'0',3)<=0)throw new \RuntimeException('المبلغ غير صالح بعد التقريب.');
-            $status=strtoupper((string)($d['payment_status']??$c->payment_status??'UNPAID'));$faId=isset($d['financial_account_id'])&&$d['financial_account_id']!==''?(int)$d['financial_account_id']:(int)($c->financial_account_id??0);if($status==='PAID'&&!$faId)throw new \RuntimeException('اختر الصندوق/البنك عند تسجيل تكلفة مدفوعة.');
+            $status=strtoupper((string)($d['payment_status']??$c->payment_status??'UNPAID'));$faId=isset($d['financial_account_id'])&&$d['financial_account_id']!==''?(int)$d['financial_account_id']:(int)($c->financial_account_id??0);if($status==='PAID'&&($d['payer_type']??$c->payer_type??'COMPANY')==='COMPANY'&&!$faId)throw new \RuntimeException('اختر الصندوق/البنك عند تسجيل تكلفة مدفوعة.');
             if($faId){$fa=DB::table('financial_accounts')->where('company_id',$cid)->where('id',$faId)->where('is_active',1)->where(fn($q)=>$q->where('branch_id',(int)$c->branch_id)->orWhereNull('branch_id'))->first();if(!$fa)throw new \RuntimeException('الحساب المالي غير صالح لهذا الفرع.');$this->money->assertCurrency($fa,$currency);}
-            DB::table('shipment_costs')->where('id',$id)->update(['expense_type_id'=>$typeId,'cost_code'=>$type->type_code??$c->cost_code,'expense_date'=>$date,'amount'=>$base,'foreign_amount'=>$foreign,'currency_code'=>$currency,'exchange_rate'=>$rate,'payment_status'=>$status,'payment_method'=>$d['payment_method']??$c->payment_method,'financial_account_id'=>$faId?:null,'capitalizable'=>isset($d['capitalizable'])?(int)(bool)$d['capitalizable']:$c->capitalizable,'payee_type'=>$payeeType,'payee_id'=>$payeeId,'beneficiary_name'=>$d['beneficiary_name']??$c->beneficiary_name,'notes'=>$d['notes']??$c->notes,'updated_at'=>now()]);
+            $d=[...$d,'capitalizable'=>isset($d['capitalizable'])?(bool)$d['capitalizable']:(bool)$c->capitalizable,'payment_status'=>$status,'payee_type'=>$payeeType,'payee_id'=>$payeeId,'financial_account_id'=>$faId?:null];
+            $financial=app(ShipmentCostFinancialPolicy::class)->fields(DB::table('shipments')->where('company_id',$cid)->where('id',$c->shipment_id)->first(),$d,$c);
+            DB::table('shipment_costs')->where('id',$id)->update([...$financial,'expense_type_id'=>$typeId,'cost_code'=>$type->type_code??$c->cost_code,'expense_date'=>$date,'amount'=>$base,'foreign_amount'=>$foreign,'currency_code'=>$currency,'exchange_rate'=>$rate,'payment_status'=>$status,'payment_method'=>$d['payment_method']??$c->payment_method,'financial_account_id'=>$faId?:null,'capitalizable'=>isset($d['capitalizable'])?(int)(bool)$d['capitalizable']:$c->capitalizable,'payee_type'=>$payeeType,'payee_id'=>$payeeId,'beneficiary_name'=>$d['beneficiary_name']??$c->beneficiary_name,'notes'=>$d['notes']??$c->notes,'updated_at'=>now()]);
         });
     }
 
@@ -86,41 +91,61 @@ class ShipmentCostService
         $cost=DB::table('shipment_costs')->where('company_id',$cid)->where('id',$id)->lockForUpdate()->first();
         if(!$shipment||!$cost)throw new \RuntimeException('التكلفة أو الشحنة غير موجودة.');
         if($branchFilter!==null&&(int)$cost->branch_id!==$branchFilter)throw new \RuntimeException('التكلفة خارج نطاق فرعك.');
+        if(($cost->claim_journal_id??null)||($cost->settlement_journal_id??null)||(app(ShipmentCommercialPolicy::class)->enabled()&&(DB::table('purchase_invoice_lines')->where('company_id',$cid)->where('shipment_cost_id',$id)->exists()||DB::table('sales_invoice_lines')->where('company_id',$cid)->where('shipment_cost_id',$id)->exists())))throw new \RuntimeException('التكلفة مرتبطة بمطالبة أو فاتورة؛ لا تعدل أو تحذف مصدرها.');
         if(($cost->cost_status??'DRAFT')!=='DRAFT'||$cost->journal_entry_id||$cost->voucher_id
             ||DB::table('journal_entries')->where('company_id',$cid)->where('source_type','SHIPMENT_COST')->where('source_id',$id)->exists())
             throw new \RuntimeException('التكلفة المرحلة لا تعدل أو تحذف مباشرة.');
         return $cost;
     }
 
-    public function postPendingForShipment(int $cid,int $sid,int $uid): array
+    public function postPendingForShipment(int $cid,int $sid,int $uid,?array $onlyCostIds=null): array
     {
         $nested=DB::transactionLevel()>0;
         if($nested)app(ShipmentInventoryLockScope::class)->assertPrepared($cid,$sid);
         elseif(DB::connection()->getPdo()->inTransaction())throw new \RuntimeException('SHIPMENT_SCOPE_FOREIGN_PDO');
-        return DB::transaction(function()use($cid,$sid,$uid,$nested){
+        return DB::transaction(function()use($cid,$sid,$uid,$nested,$onlyCostIds){
             $this->sequences->lockVoucherCompany($cid);
             $s=DB::table('shipments')->where('company_id',$cid)->where('id',$sid)->lockForUpdate()->first();if(!$s)throw new \RuntimeException('الشحنة غير موجودة.');
             if(!$nested)app(ShipmentInventoryLockScope::class)->prepare($cid,[$sid]);
             $costs=app(ShipmentPurchaseCostRead::class)->draftsForCurrentPurchase($cid,$sid)
                 ??DB::table('shipment_costs')->where('company_id',$cid)->where('shipment_id',$sid)->where('cost_status','DRAFT')->orderBy('id')->lockForUpdate()->get();$posted=[];
+            if($onlyCostIds!==null)$costs=$costs->filter(fn($cost)=>in_array((int)$cost->id,$onlyCostIds,true));
             foreach($costs as$c){
-                $base=round((float)$c->amount,3);if($base<=0)continue;$paid=strtoupper((string)$c->payment_status)==='PAID';$fa=null;
+                if(($c->financial_treatment??'COMPANY')==='RECOVERABLE'&&($c->billing_treatment??'INTERNAL')==='CLAIM')throw new \RuntimeException('اعتمد مستند المطالبة الصريح قبل ترحيل تكلفته؛ لا تحوله إلى مصروف أو إيراد تلقائيًا.');
+                if(($c->financial_treatment??'COMPANY')==='PAYABLE'){if(!DB::table('purchase_invoice_lines as l')->join('purchase_invoices as h','h.id','=','l.purchase_invoice_id')->where('l.company_id',$cid)->where('h.company_id',$cid)->where('l.shipment_cost_id',$c->id)->where('h.document_status','POSTED')->where('h.supplier_id',$c->payee_id)->where('h.branch_id',$s->branch_id)->whereNotNull('h.journal_entry_id')->lockForUpdate()->first())throw new \RuntimeException('التكلفة مستحقة لمورد خدمة؛ اربطها بفاتورة المستحق الفعلي قبل ترحيلها.');continue;}
+                $base=round((float)$c->amount,3);if($base<=0)continue;$paid=strtoupper((string)$c->payment_status)==='PAID'&&($c->payer_type??'COMPANY')==='COMPANY';$fa=null;
                 if($paid){$fa=DB::table('financial_accounts')->where('company_id',$cid)->where('id',$c->financial_account_id)->where('is_active',1)->where(fn($q)=>$q->where('branch_id',(int)$s->branch_id)->orWhereNull('branch_id'))->first();if(!$fa)throw new \RuntimeException('الحساب المالي لتكلفة الشحنة غير صالح لهذا الفرع.');$this->money->assertCurrency($fa,(string)($c->currency_code?:$this->money->baseCurrency($cid)));}
-                $creditAcc=$paid?(int)$fa->gl_account_id:$this->support->setting($cid,'ACCRUED_EXPENSE_ACCOUNT');$baseCurrency=$this->money->baseCurrency($cid);$foreign=(float)($c->foreign_amount??$c->amount);$currency=$c->currency_code?:$baseCurrency;$rate=(float)($c->exchange_rate?:1);
+                $creditAcc=$paid?(int)$fa->gl_account_id:(!empty($c->financial_policy_snapshot)?app(ShipmentCostFinancialPolicy::class)->credit($c,$s)['account_id']:$this->support->setting($cid,'ACCRUED_EXPENSE_ACCOUNT'));$baseCurrency=$this->money->baseCurrency($cid);$foreign=(float)($c->foreign_amount??$c->amount);$currency=$c->currency_code?:$baseCurrency;$rate=(float)($c->exchange_rate?:1);
                 $debits=(int)$c->capitalizable===1?(config('shipment_allocation.enabled')
                     ?app(ShipmentAllocationLedger::class)->debitLines($cid,$sid,$c,$currency,$baseCurrency,$rate)
                     :$this->capitalizedDebitLines($cid,$sid,$base,$foreign,$currency,$baseCurrency,$rate)):[
                     ['account_id'=>(int)(DB::table('expense_types')->where('id',$c->expense_type_id)->value('account_id')?:$this->support->setting($cid,'GENERAL_EXPENSE_ACCOUNT')),'debit'=>$base,'credit'=>0,'description'=>'مصروف تشغيلي للشحنة','currency_code'=>$currency,'exchange_rate'=>$rate,'foreign_debit'=>$currency!==$baseCurrency?$foreign:0,'foreign_credit'=>0]
                 ];
                 $credit=['account_id'=>$creditAcc,'debit'=>0,'credit'=>$base,'description'=>$paid?'سداد تكلفة شحنة':'تكلفة شحنة مستحقة','currency_code'=>$currency,'exchange_rate'=>$rate,'foreign_debit'=>0,'foreign_credit'=>$currency!==$baseCurrency?$foreign:0];if($fa)$credit['financial_account_id']=(int)$fa->id;if($c->payee_type&&$c->payee_id){$credit['party_type']=$c->payee_type;$credit['party_id']=$c->payee_id;}
+                if(!empty($c->financial_policy_snapshot))$credit=app(ShipmentCostFinancialPolicy::class)->credit($c,$s);
                 $jid=app(AccountingService::class)->post(['company_id'=>$cid,'branch_id'=>(int)$s->branch_id,'entry_date'=>$c->expense_date,'source_type'=>'SHIPMENT_COST','source_id'=>$c->id,'description'=>((int)$c->capitalizable===1?'رسملة':'مصروف').' تكلفة الشحنة '.$s->shipment_number,'currency_code'=>$currency,'exchange_rate'=>$rate,'lines'=>array_merge($debits,[$credit]), 'is_system_generated'=>1,'created_by'=>$uid]);
                 $voucher=$paid?$this->voucher((object)$c,$s,$uid,(int)$fa->id,(int)$fa->gl_account_id,$currency,$rate,$foreign,$jid):null;
                 DB::table('shipment_costs')->where('id',$c->id)->update(['cost_status'=>'POSTED','journal_entry_id'=>$jid,'voucher_id'=>$voucher,'posted_at'=>now(),'posted_by'=>$uid,'distributed'=>(int)$c->capitalizable===1?0:1,'updated_at'=>now()]);$posted[]=['id'=>(int)$c->id,'journal_entry_id'=>$jid,'voucher_id'=>$voucher];
                 if((int)$c->capitalizable===1&&config('shipment_allocation.enabled'))app(ShipmentAllocationLedger::class)->record($cid,$sid,$c,$jid,$uid);
             }
-            $dist=$this->distribution->distributeByShipmentId($cid,$sid);
+            $dist=$onlyCostIds!==null?['shipment_id'=>$sid,'new_distributed_cost'=>0,'items'=>[]]:$this->distribution->distributeByShipmentId($cid,$sid);
             return ['posted'=>$posted,'distribution'=>$dist];
         });
+    }
+
+    public function approveOperating(int $company,int $id,int $user,array $approval,?int $branch=null):array
+    {
+        return DB::transaction(function()use($company,$id,$user,$approval,$branch){
+            if(!app(ShipmentCostFinancialPolicy::class)->enabled())throw new \RuntimeException('SHIPMENT_FINANCIAL_SCHEMA_REQUIRED');
+            $source=DB::table('shipment_costs')->where('company_id',$company)->where('id',$id)->first();if(!$source)throw new \RuntimeException('التكلفة غير موجودة.');
+            $shipment=DB::table('shipments')->where('company_id',$company)->where('id',$source->shipment_id)->lockForUpdate()->first();if(!$shipment||($branch!==null&&(int)$shipment->branch_id!==$branch))throw new \RuntimeException('التكلفة خارج نطاق الفرع.');
+            app(ShipmentInventoryLockScope::class)->prepare($company,[(int)$shipment->id]);$cost=DB::table('shipment_costs')->where('company_id',$company)->where('id',$id)->lockForUpdate()->first();
+            if((int)$cost->capitalizable===1||$cost->financial_treatment==='PAYABLE'||$cost->billing_treatment==='CLAIM')throw new \RuntimeException('هذه المعالجة تعتمد عبر فاتورتها أو مطالبتها أو رسملة مخزون الشراء، ولا ترحل كمصروف مستقل.');
+            if($cost->cost_status==='POSTED'&&$cost->journal_entry_id)return ['journal_entry_id'=>(int)$cost->journal_entry_id];
+            if(trim((string)($approval['reference']??''))===''||mb_strlen(trim((string)($approval['reason']??'')))<10)throw new \RuntimeException('مرجع اعتماد التكلفة وسببها مطلوبان.');
+            $result=$this->postPendingForShipment($company,(int)$shipment->id,$user,[$id]);
+            DB::table('audit_logs')->insert(['company_id'=>$company,'branch_id'=>$shipment->branch_id,'user_id'=>$user,'module_name'=>'SHIPMENT_COST','action_type'=>'COST_APPROVED','record_id'=>$id,'description'=>json_encode(array_intersect_key($approval,array_flip(['reference','reason'])),JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),'created_at'=>now(),'updated_at'=>now()]);return $result;
+        },3);
     }
 
     public function summary(int $cid,?int $bid,int $sid): array
@@ -147,6 +172,14 @@ class ShipmentCostService
         foreach($raw as$i=>$x){$b=$i===$lastIndex?$remainBase:round($base*($x['basis']/$rawTotal),3);$f=$i===$lastIndex?$remainForeign:round($foreign*($x['basis']/$rawTotal),3);$remainBase=round($remainBase-$b,3);$remainForeign=round($remainForeign-$f,3);$acc=$this->itemAccounts->inventory($companyId,(int)$x['row']->item_id);if(!isset($byAccount[$acc]))$byAccount[$acc]=['base'=>0.0,'foreign'=>0.0];$byAccount[$acc]['base']=round($byAccount[$acc]['base']+$b,3);$byAccount[$acc]['foreign']=round($byAccount[$acc]['foreign']+$f,3);}
         $lines=[];foreach($byAccount as$acc=>$x)$lines[]=['account_id'=>(int)$acc,'debit'=>$x['base'],'credit'=>0,'description'=>'رسملة تكلفة مباشرة على مخزون الأصناف — '.$method,'currency_code'=>$currency,'exchange_rate'=>$rate,'foreign_debit'=>$currency!==$baseCurrency?$x['foreign']:0,'foreign_credit'=>0];
         return $lines;
+    }
+
+    public function recordClaimVoucher(object $cost,object $shipment,int $user,int $journal):?int
+    {
+        if(($cost->financial_treatment??null)!=='RECOVERABLE'||$cost->billing_treatment!=='CLAIM')throw new \RuntimeException('SHIPMENT_CLAIM_PAYMENT_SCOPE');
+        if($cost->payment_status!=='PAID'||($cost->payer_type??null)!=='COMPANY')return null;
+        $credit=app(ShipmentCostFinancialPolicy::class)->credit($cost,$shipment);
+        return $this->voucher($cost,$shipment,$user,(int)$credit['financial_account_id'],(int)$credit['account_id'],$cost->currency_code,(float)$cost->exchange_rate,(float)$cost->foreign_amount,$journal);
     }
 
     private function voucher(object $c,object $s,int $uid,int $faId,int $glId,string $currency,float $rate,float $foreign,int $journalId): int

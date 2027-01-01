@@ -19,13 +19,19 @@ class TaxEngineService
 
     public function line(int $companyId,float $gross,float $discount,?int $taxCodeId,string $date,string $mode='SALES',?float $legacyRate=null): array
     {
-        $tax=$this->resolve($companyId,$taxCodeId,$date,$mode); $taxable=max(0,round($gross-$discount,3));
+        $result=$this->decimalLine($companyId,$gross,$discount,$taxCodeId,$date,$mode,$legacyRate);
+        foreach(['total_before_vat','vat_amount','total_after_vat','line_total']as$key)$result[$key]=(float)$result[$key];return $result;
+    }
+
+    public function decimalLine(int $companyId,mixed $gross,mixed $discount,?int $taxCodeId,string $date,string $mode='SALES',?float $legacyRate=null):array
+    {
+        $tax=$this->resolve($companyId,$taxCodeId,$date,$mode);$gross=DocumentMoney::round($gross);$discount=DocumentMoney::round($discount);$taxable=bcsub($gross,$discount,3);if(bccomp($taxable,'0',3)<0)$taxable='0.000';
         $inclusive=(bool)(DB::table('company_settings')->where('company_id',$companyId)->value('tax_inclusive_prices')??0);
-        if($tax){$rate=($tax->is_exempt||$tax->is_out_of_scope)?0:(float)$tax->rate;$code=$tax->tax_code;$name=$tax->tax_name;$id=(int)$tax->id;}
-        else{$rate=max(0,(float)($legacyRate??0));$code=$rate>0?'LEGACY_RATE':'OUT_SCOPE';$name=$rate>0?'ضريبة بالنسبة المخزنة':'خارج النطاق';$id=null;}
-        if($inclusive && $rate>0){$before=round($taxable/(1+$rate/100),3);$amount=round($taxable-$before,3);$after=$taxable;}
-        else{$before=$taxable;$amount=round($before*$rate/100,3);$after=round($before+$amount,3);}
-        return ['tax_code_id'=>$id,'tax_code_snapshot'=>$code,'tax_name_snapshot'=>$name,'tax_rate_snapshot'=>$rate,'total_before_vat'=>$before,'vat_amount'=>$amount,'total_after_vat'=>$after,'line_total'=>$after];
+        if($tax){$rate=($tax->is_exempt||$tax->is_out_of_scope)?'0':DocumentMoney::decimal($tax->rate);$code=$tax->tax_code;$name=$tax->tax_name;$id=(int)$tax->id;}
+        else{$rate=DocumentMoney::decimal($legacyRate??0);if(bccomp($rate,'0',10)<0)$rate='0';$code=bccomp($rate,'0',10)>0?'LEGACY_RATE':'OUT_SCOPE';$name=bccomp($rate,'0',10)>0?'ضريبة بالنسبة المخزنة':'خارج النطاق';$id=null;}
+        if($inclusive&&bccomp($rate,'0',10)>0){$before=DocumentMoney::round(bcdiv($taxable,bcadd('1',bcdiv($rate,'100',18),18),18));$amount=bcsub($taxable,$before,3);$after=$taxable;}
+        else{$before=$taxable;$amount=DocumentMoney::round(bcdiv(bcmul($before,$rate,18),'100',18));$after=bcadd($before,$amount,3);}
+        return ['tax_code_id'=>$id,'tax_code_snapshot'=>$code,'tax_name_snapshot'=>$name,'tax_rate_snapshot'=>(float)$rate,'total_before_vat'=>$before,'vat_amount'=>$amount,'total_after_vat'=>$after,'line_total'=>$after];
     }
 
     public function summary(array $lines): array

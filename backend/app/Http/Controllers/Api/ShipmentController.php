@@ -26,10 +26,10 @@ class ShipmentController extends Controller
         \App\Services\Uom\OperationalDocument::enrichItems($cid,$items,false,true);
         $taxCodes=DB::table('tax_codes')->where('company_id',$cid)->where('is_active',1)->orderBy('tax_code')->get(['id','tax_code','tax_name','tax_type','rate','is_zero_rated','is_exempt','is_out_of_scope','is_default_sales','is_default_purchase']);
         $financial=DB::table('financial_accounts')->when(!$r->boolean('include_accounts',true),fn($q)=>$q->whereRaw('1 = 0'))->where('company_id',$cid)->where('is_active',1)->when($scoped!==null,fn($q)=>$q->where(fn($x)=>$x->where('branch_id',$scoped)->orWhereNull('branch_id')))->orderBy('account_name')->get(['id','branch_id','account_name','account_type','currency_code','is_default_payment']);
-        $costTypes=DB::table('expense_types')->where(fn($q)=>$q->where('company_id',$cid)->orWhereNull('company_id'))->where('is_active',1)->whereIn('usage_type',['SHIPMENT','BOTH','GENERAL'])->orderBy('type_name')->get(['id','type_name','type_code']);
+        $costTypes=DB::table('expense_types')->where(fn($q)=>$q->where('company_id',$cid)->orWhereNull('company_id'))->where('is_active',1)->whereIn('usage_type',['SHIPMENT','BOTH','GENERAL'])->orderBy('type_name')->get(['id','type_name','type_code','affects_cost']);
         return response()->json(['status'=>true,'data'=>[
             'branches'=>$branches,'suppliers'=>$suppliers,'customers'=>$customers,'cars'=>$cars,'drivers'=>$drivers,'items'=>$items,'currencies'=>$currencies,'tax_codes'=>$taxCodes,
-            'financial_accounts'=>$financial,'cost_types'=>$costTypes,'base_currency'=>$money->baseCurrency($cid),'scoped_branch_id'=>$scoped,
+            'financial_accounts'=>$financial,'cost_types'=>$costTypes,'financial_treatments'=>app(\App\Services\ShipmentCostFinancialPolicy::class)->enabled(),'flexible_pricing'=>app(\App\Services\ShipmentCommercialPolicy::class)->enabled(),'base_currency'=>$money->baseCurrency($cid),'scoped_branch_id'=>$scoped,
             'exchange_rates'=>DB::table('exchange_rates')->where('company_id',$cid)->whereIn('currency_code',$currencies->pluck('currency_code'))->orderByDesc('valid_from')->orderByDesc('id')->get(['currency_code','rate_to_base','valid_from']),
             'can_override_exchange_rate'=>$money->canOverrideDocumentQuote($cid,$c->userId($r)),'settings'=>DB::table('company_settings')->where('company_id',$cid)->first(),
         ]]);

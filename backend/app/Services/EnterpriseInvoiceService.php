@@ -88,23 +88,37 @@ class EnterpriseInvoiceService
 
             sort($shipmentIds,SORT_NUMERIC); // Same parent-lock order for every batch.
 
+            foreach($data['items']??[]as$inputLine)if(array_intersect(array_keys($inputLine),['shipment_cost_id','billing_cost_snapshot','source_pricing_snapshot','final_price_state']))throw new \RuntimeException('مصدر التكلفة وحالة التسعير يحددهما الخادم فقط.');
             // Manual lines are allowed together with shipment-derived lines.
             $manualLines = array_values(array_filter(
                 $data['items'] ?? [],
                 fn ($r) => empty($r['shipment_id']) && (int)($r['item_id'] ?? 0) > 0
             ));
+            $flexible=app(ShipmentCommercialPolicy::class)->enabled();
+            $priceOverrides=app(ShipmentInvoicePricing::class)->overrides($data['source_lines']??[]);
+            if($flexible&&$old&&!array_key_exists('source_lines',$data)&&strtoupper((string)$old->currency_code)===$currency&&bccomp((string)$old->exchange_rate,(string)$rate,10)===0){
+                foreach(DB::table($lineTable)->where('company_id',$companyId)->where($fk,$invoiceId)->whereNotNull('shipment_item_id')->lockForUpdate()->get()as$previous){
+                    $snapshot=$previous->source_pricing_snapshot?json_decode($previous->source_pricing_snapshot,true,512,JSON_THROW_ON_ERROR):[];
+                    $priceOverrides[(int)$previous->shipment_item_id]=['shipment_item_id'=>(int)$previous->shipment_item_id,'unit_price'=>($previous->final_price_state??'LEGACY')==='MISSING'?null:(\App\Services\Uom\OperationalDocument::isBase($previous)?$previous->uom_price_snapshot:$previous->unit_price_per_kg),'discount_amount'=>$snapshot['final_line_discount']??$previous->discount_amount,'tax_code_id'=>$previous->tax_code_id,'vat_percent'=>$previous->vat_percent,'notes'=>$previous->notes];
+                }
+            }
+            if($priceOverrides&&!$shipmentIds)throw new \RuntimeException('اختر الشحنة التي تتبعها أسعار البنود.');
+            if(!$flexible&&$priceOverrides)throw new \RuntimeException('FLEXIBLE_SHIPMENT_SCHEMA_REQUIRED');
             $lines = $manualLines;
             if ($shipmentIds) {
                 $lines = array_merge(
-                    $this->shipmentLines($mode,$companyId,$branchId,$partyId,$shipmentIds,$invoiceId,$currency,$rate),
+                    $this->shipmentLines($mode,$companyId,$branchId,$partyId,$shipmentIds,$invoiceId,$currency,$rate,$priceOverrides),
                     $manualLines
                 );
             }
+            $billingIds=$data['cost_ids']??($old&&$flexible?DB::table($lineTable)->where('company_id',$companyId)->where($fk,$invoiceId)->whereNotNull('shipment_cost_id')->pluck('shipment_cost_id')->all():[]);
+            $lines=array_merge($lines,app(ShipmentCostBilling::class)->lines($mode,$companyId,$branchId,$partyId,$billingIds,$invoiceId,$currency,(string)$rate));
             if (!$lines) throw new \RuntimeException('أضف صنفاً واحداً على الأقل أو اختر شحنة جاهزة.');
 
+            if($flexible)foreach($lines as&$priceLine){if(empty($priceLine['shipment_id'])){$priceLine['final_price_state']=app(ShipmentCommercialPolicy::class)->state($priceLine);if($priceLine['final_price_state']==='MISSING')$priceLine['unit_price']='0';}}unset($priceLine);
             $prepared = [];
-            $netBeforeHeader = 0.0;
-            $qtyKgTotal = 0.0;
+            $netBeforeHeader = '0.000';
+            $qtyKgTotal = '0.000';
 
             foreach ($lines as $i => $row) {
                 $itemId = (int)($row['item_id'] ?? 0);
@@ -124,8 +138,9 @@ class EnterpriseInvoiceService
                         // shipmentLines has already locked and scoped the READY header.
                         $saved=DB::table('shipment_items')->where('company_id',$companyId)->where('shipment_id',$row['shipment_id'])->where('id',$row['shipment_item_id'])->where('item_id',$itemId)->lockForUpdate()->first();
                         if(!$saved||!\App\Services\Uom\OperationalDocument::isBase($saved))throw new \RuntimeException('UOM_SHIPMENT_SNAPSHOT_SCOPE');
-                        if(strtoupper((string)$saved->currency_code)!==$currency)throw new \RuntimeException('UOM_SHIPMENT_CURRENCY_MISMATCH');
+                        if(!$flexible&&strtoupper((string)$saved->currency_code)!==$currency)throw new \RuntimeException('UOM_SHIPMENT_CURRENCY_MISMATCH');
                         $uom=\App\Services\Uom\OperationalDocument::prepareSnapshot($companyId,$item,$saved);
+                        if($flexible){$uom['price']=DocumentMoney::round($row['unit_price'],6);$uom['gross']=DocumentMoney::round(bcmul($uom['quantity'],$uom['price'],18));$uom['columns']['uom_price_snapshot']=$uom['price'];}
                     }else $uom=$capturedSource?$capturedSource->prepare($companyId,$branchId,$item,$row,$sale):\App\Services\Uom\OperationalDocument::prepare($companyId,$item,$row,$sale);
                     $quantity=$uom['quantity'];$unitCode=$uom['unit_code'];$qtyKg=0.0;$priceUnit='UNIT';
                     $enteredPrice=$uom['price'];$perKg=0.0;$gross=(float)$uom['gross'];
@@ -133,22 +148,23 @@ class EnterpriseInvoiceService
                     $quantity=round((float)($row['quantity']??$row['qty']??$row['qty_kg']??0),6);
                     if($quantity<=0)throw new \RuntimeException('كمية الخدمة في السطر '.($i+1).' يجب أن تكون أكبر من صفر.');
                     $qtyKg=0.0;$priceUnit='UNIT';$unitCode=strtoupper((string)($row['unit_code']??$item->base_unit_code??'UNIT'));
-                    $enteredPrice=round((float)($row['unit_price']??0),6);$perKg=0.0;$gross=round($quantity*$enteredPrice,3);
+                    $enteredPrice=DocumentMoney::round($row['unit_price']??0,6);$perKg=0.0;$gross=DocumentMoney::round(bcmul((string)$quantity,$enteredPrice,18));
                 }else{
                     $qtyKg=isset($row['qty_kg'])?round((float)$row['qty_kg'],3):round((float)($row['qty']??0)*1000,3);
                     if($qtyKg<=0)throw new \RuntimeException('الكمية في السطر '.($i+1).' يجب أن تكون أكبر من صفر.');
                     $quantity=$qtyKg;$unitCode='KG';
                     $priceUnit=strtoupper((string)($row['price_unit']??(array_key_exists('qty_kg',$row)?'KG':'TON')));
                     if(!in_array($priceUnit,['KG','TON'],true))$priceUnit='KG';
-                    $enteredPrice=round((float)($row['unit_price']??0),6);
-                    $perKg=$priceUnit==='TON'?round($enteredPrice/1000,6):$enteredPrice;
-                    $gross=round($qtyKg*$perKg,3);
+                    $enteredPrice=DocumentMoney::round($row['unit_price']??0,6);
+                    $perKg=$priceUnit==='TON'?DocumentMoney::round(bcdiv($enteredPrice,'1000',18),6):$enteredPrice;
+                    $pricedQuantity=$priceUnit==='TON'?bcdiv((string)$qtyKg,'1000',6):(string)$qtyKg;
+                    $gross=DocumentMoney::round(bcmul($pricedQuantity,$enteredPrice,18));
                 }
-                $lineDiscount = round((float)($row['discount_amount'] ?? 0),3);
-                if ($lineDiscount < 0 || $lineDiscount > $gross + 0.0001) {
+                $lineDiscount = DocumentMoney::round($row['discount_amount'] ?? 0);
+                if (bccomp($lineDiscount,'0',3)<0 || bccomp($lineDiscount,(string)$gross,3)>0) {
                     throw new \RuntimeException('خصم السطر '.($i+1).' غير صالح.');
                 }
-                $net = max(0,round($gross - $lineDiscount,3));
+                $net = bcsub((string)$gross,$lineDiscount,3);
 
                 $prepared[] = [
                     ...$row,
@@ -168,57 +184,48 @@ class EnterpriseInvoiceService
                     'gross'=>$gross,
                     'net'=>$net,
                 ];
-                $netBeforeHeader += $net;
-                $qtyKgTotal += $qtyKg;
+                $netBeforeHeader=bcadd($netBeforeHeader,$net,3);
+                $qtyKgTotal=bcadd($qtyKgTotal,(string)$qtyKg,3);
             }
 
-            $headerDiscount = round((float)($data['discount_amount'] ?? 0),3);
-            $commission = $sale ? round((float)($data['commission_amount'] ?? 0),3) : 0.0;
-            $headerReduction = $headerDiscount + $commission;
-            if ($headerReduction > $netBeforeHeader + 0.0001) {
+            $headerDiscount = DocumentMoney::round($data['discount_amount'] ?? 0);
+            $commission = $sale ? DocumentMoney::round($data['commission_amount'] ?? 0) : '0.000';
+            $headerReduction = bcadd($headerDiscount,$commission,3);
+            if(bccomp($headerDiscount,'0',3)<0||bccomp($commission,'0',3)<0)throw new \RuntimeException('الخصم والعمولة لا يقبلان قيمًا سالبة.');
+            if (bccomp($headerReduction,$netBeforeHeader,3)>0) {
                 throw new \RuntimeException('خصومات رأس الفاتورة أكبر من قيمة الأصناف.');
             }
 
             $taxPrepared = [];
-            $itemsBeforeVat = 0.0;
-            $vat = 0.0;
-            $cumulativeNet=0.0;$allocatedReduction=0.0;
+            $itemsBeforeVat = '0.000';
+            $vat = '0.000';
+            $cumulativeNet='0.000';$allocatedReduction='0.000';
             foreach ($prepared as $row) {
-                $cumulativeNet=round($cumulativeNet+$row['net'],3);
-                $target=$netBeforeHeader>0?round($headerReduction*$cumulativeNet/$netBeforeHeader,3):0;
-                $allocatedHeaderDiscount=round($target-$allocatedReduction,3);$allocatedReduction=$target;
-                $tax = $this->taxes->line(
+                $cumulativeNet=bcadd($cumulativeNet,$row['net'],3);
+                $target=bccomp($netBeforeHeader,'0',3)>0?DocumentMoney::round(bcdiv(bcmul($headerReduction,$cumulativeNet,18),$netBeforeHeader,18)):'0.000';
+                $allocatedHeaderDiscount=bcsub($target,$allocatedReduction,3);$allocatedReduction=$target;
+                $tax = $this->taxes->decimalLine(
                     $companyId,
                     $row['gross'],
-                    $row['line_discount'] + $allocatedHeaderDiscount,
+                    bcadd($row['line_discount'],$allocatedHeaderDiscount,3),
                     isset($row['tax_code_id']) && $row['tax_code_id'] !== '' ? (int)$row['tax_code_id'] : null,
                     $date,
                     $sale ? 'SALES' : 'PURCHASE',
                     isset($row['vat_percent']) ? (float)$row['vat_percent'] : null
                 );
                 $taxPrepared[] = [...$row,...$tax,'allocated_header_discount'=>$allocatedHeaderDiscount];
-                $itemsBeforeVat += (float)$tax['total_before_vat'];
-                $vat += (float)$tax['vat_amount'];
+                $itemsBeforeVat=bcadd($itemsBeforeVat,$tax['total_before_vat'],3);
+                $vat=bcadd($vat,$tax['vat_amount'],3);
             }
 
             // Header costs are kept only for purchase compatibility. Operational shipment costs
             // should normally be entered on each shipment and are posted/capitalized at invoice POST.
-            $transport = round((float)($data['transport_cost'] ?? 0),3);
-            $extra = round((float)($data['extra_cost'] ?? 0),3);
-            $itemsBeforeVat = round($itemsBeforeVat,3);
-            $vat = round($vat,3);
-            $beforeVat = round($itemsBeforeVat + ($sale ? 0 : $transport + $extra),3);
-            $total = round($beforeVat + $vat,3);
-            // Persist the same rounded line components consumed by inventory and GL.
-            // Re-converting the header independently can differ by 0.001 per line.
-            $baseBefore=round(($sale?0:$transport+$extra)*$rate,3);$baseVat=0.0;
-            foreach($taxPrepared as &$preparedLine){
-                $preparedLine['base_before']=round($preparedLine['total_before_vat']*$rate,3);
-                $preparedLine['base_vat']=round($preparedLine['vat_amount']*$rate,3);
-                $preparedLine['base_after']=round($preparedLine['base_before']+$preparedLine['base_vat'],3);
-                $baseBefore+=$preparedLine['base_before'];$baseVat+=$preparedLine['base_vat'];
-            }unset($preparedLine);
-            $baseBefore=round($baseBefore,3);$baseVat=round($baseVat,3);$baseTotal=round($baseBefore+$baseVat,3);
+            $transport=DocumentMoney::round($data['transport_cost']??0);$extra=DocumentMoney::round($data['extra_cost']??0);
+            if(bccomp($transport,'0',3)<0||bccomp($extra,'0',3)<0)throw new \RuntimeException('تكاليف رأس الفاتورة لا تقبل قيمًا سالبة.');
+            $headerCosts=$sale?'0.000':bcadd($transport,$extra,3);$beforeVat=bcadd($itemsBeforeVat,$headerCosts,3);$total=bcadd($beforeVat,$vat,3);
+            // Sum exactly the rounded components later consumed by inventory and GL.
+            $baseBefore=DocumentMoney::base($headerCosts,$rate);$baseVat='0.000';
+            foreach($taxPrepared as&$preparedLine){$preparedLine['base_before']=DocumentMoney::base($preparedLine['total_before_vat'],$rate);$preparedLine['base_vat']=DocumentMoney::base($preparedLine['vat_amount'],$rate);$preparedLine['base_after']=bcadd($preparedLine['base_before'],$preparedLine['base_vat'],3);$baseBefore=bcadd($baseBefore,$preparedLine['base_before'],3);$baseVat=bcadd($baseVat,$preparedLine['base_vat'],3);}unset($preparedLine);$baseTotal=bcadd($baseBefore,$baseVat,3);
 
             $manualNo = trim((string)($data['invoice_number'] ?? ''));
             if ($manualNo !== '') {
@@ -293,8 +300,10 @@ class EnterpriseInvoiceService
             }
 
             foreach ($taxPrepared as $row) {
+                if($flexible){$snapshot=!empty($row['source_pricing_snapshot'])?json_decode($row['source_pricing_snapshot'],true,512,JSON_THROW_ON_ERROR):['version'=>'MANUAL_FINAL_PRICE_V1'];$snapshot['final_line_discount']=(string)$row['line_discount'];$snapshot['final_entered_price']=(string)$row['entered_price'];$snapshot['final_price_unit']=$row['price_unit'];$row['source_pricing_snapshot']=json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);}
                 DB::table($lineTable)->insert([
                     ...$row['uom_columns'],
+                    ...($flexible?['final_price_state'=>$row['final_price_state'],'source_pricing_snapshot'=>$row['source_pricing_snapshot']??null,'shipment_cost_id'=>$row['shipment_cost_id']??null,'billing_cost_snapshot'=>$row['billing_cost_snapshot']??null]:[]),
                     'company_id'=>$companyId,
                     $fk=>$id,
                     'item_id'=>$row['item_id'],
@@ -310,7 +319,7 @@ class EnterpriseInvoiceService
                     'unit_price_per_kg'=>$row['unit_price_per_kg'],
                     // Legacy column remains price/ton for compatibility with older reports.
                     'unit_price'=>$row['legacy_unit_price'],
-                    'discount_amount'=>$row['line_discount'] + $row['allocated_header_discount'],
+                    'discount_amount'=>bcadd($row['line_discount'],$row['allocated_header_discount'],3),
                     'item_type_snapshot'=>$row['item']->item_type ?? 'STOCK',
                     'track_inventory_snapshot'=>(int)($row['item']->track_inventory ?? 1),
                     'tax_code_id'=>$row['tax_code_id'],
@@ -336,8 +345,7 @@ class EnterpriseInvoiceService
             foreach ($shipmentIds as $shipmentId) {
                 $qty = round((float)DB::table('shipment_items')
                     ->where('company_id',$companyId)->where('shipment_id',$shipmentId)->sum('accepted_qty_kg'),3);
-                $amount = round((float)DB::table('shipment_items')
-                    ->where('company_id',$companyId)->where('shipment_id',$shipmentId)->sum('total_before_vat'),3);
+                $amount = round((float)DB::table($flexible?$lineTable:'shipment_items')->where('company_id',$companyId)->where('shipment_id',$shipmentId)->when($flexible,fn($query)=>$query->where($fk,$id))->sum('total_before_vat'),3);
                 DB::table('invoice_shipment_links')->insert([
                     'company_id'=>$companyId,'branch_id'=>$branchId,'invoice_type'=>$mode,
                     'invoice_id'=>$id,'shipment_id'=>$shipmentId,'allocated_qty_kg'=>$qty,
@@ -384,6 +392,7 @@ class EnterpriseInvoiceService
                 return ['id'=>$invoiceId,'journal_entry_id'=>$inv->journal_entry_id,'message'=>'الفاتورة مرحلة مسبقًا.'];
             }
             if(($inv->document_status??'DRAFT')!=='DRAFT')throw new \RuntimeException('حالة الفاتورة لا تسمح بالترحيل.');
+            if(app(ShipmentCommercialPolicy::class)->enabled()&&DB::table($lineTable)->where('company_id',$companyId)->where($fk,$invoiceId)->where('final_price_state','MISSING')->exists())throw new \RuntimeException('أكمل السعر النهائي لجميع البنود قبل ترحيل الفاتورة؛ السعر الصفري يحتاج إدخالًا صريحًا.');
             if(!$sale)ShipmentPurchasePostingScope::assertReady($companyId,(int)$inv->branch_id,(int)$inv->supplier_id,$shipmentScope);
 
             $linkedShipments=(!$sale&&!$shipmentScope)?collect():DB::table('invoice_shipment_links')->where('company_id',$companyId)->where('invoice_type',$mode)->where('invoice_id',$invoiceId)
@@ -459,7 +468,10 @@ class EnterpriseInvoiceService
                     'commercial_status'=>'INVOICED','status'=>'APPROVED','invoiced_at'=>now(),'invoiced_by'=>$userId,'updated_at'=>now()
                 ]);
                 if(!$sale)$this->shipmentCosts->postPendingForShipment($companyId,$shipmentId,$userId);
+                elseif(app(ShipmentCostFinancialPolicy::class)->enabled()){$newCosts=DB::table('shipment_costs')->where('company_id',$companyId)->where('shipment_id',$shipmentId)->whereNotNull('financial_policy_snapshot')->pluck('id')->map(fn($id)=>(int)$id)->all();$this->shipmentCosts->postPendingForShipment($companyId,$shipmentId,$userId,$newCosts);}
             }
+
+            app(ShipmentCostBilling::class)->posted($mode,$companyId,$invoiceId,$journalId,$userId);
 
             return [
                 'id'=>$invoiceId,'journal_entry_id'=>$journalId,'shipments'=>$shipmentIds,
@@ -515,6 +527,7 @@ class EnterpriseInvoiceService
                         ->where('company_id',$companyId)->where('shipment_id',$shipmentId)
                         ->where('cost_status','POSTED')->whereNotNull('journal_entry_id')->lockForUpdate()->get();
                     foreach($costs as$cost){
+                        if(!empty($cost->financial_policy_snapshot)&&(int)$cost->capitalizable!==1)continue; // Independent approved operating/claim/service documents survive a goods-invoice reversal.
                         $entry=DB::table('journal_entries')->where('company_id',$companyId)->where('id',$cost->journal_entry_id)->first();
                         if($entry&&!$entry->reversed_at){
                             $this->journals->reverse($companyId,(int)$cost->journal_entry_id,[
@@ -551,6 +564,7 @@ class EnterpriseInvoiceService
                 }
             }
 
+            app(ShipmentCostBilling::class)->voided($mode,$companyId,$invoiceId,$userId);
             DB::table($table)->where('id',$invoiceId)->update([
                 'document_status'=>'VOID','voided_at'=>now(),'voided_by'=>$userId,'void_reason'=>$reason,'updated_at'=>now()
             ]);
@@ -587,9 +601,9 @@ class EnterpriseInvoiceService
         });
     }
 
-    private function shipmentLines(string $mode,int $companyId,int $branchId,int $partyId,array $ids,?int $editingInvoiceId=null,?string $currency=null,?float $rate=null): array
+    private function shipmentLines(string $mode,int $companyId,int $branchId,int $partyId,array $ids,?int $editingInvoiceId=null,?string $currency=null,?float $rate=null,array $priceOverrides=[]): array
     {
-        $out=[];
+        $out=[];$flexible=app(ShipmentCommercialPolicy::class)->enabled();$used=[];
         $type=$mode==='SALE'?'SALE':'PURCHASE';
         foreach($ids as$shipmentId){
             $shipment=DB::table('shipments')->where('company_id',$companyId)->where('id',$shipmentId)->lockForUpdate()->first();
@@ -600,8 +614,8 @@ class EnterpriseInvoiceService
             if($mode==='SALE'&&(int)$shipment->customer_id!==$partyId)throw new \RuntimeException('كل شحنات البيع يجب أن تخص العميل نفسه.');
             if($mode==='PURCHASE'&&(int)$shipment->supplier_id!==$partyId)throw new \RuntimeException('كل شحنات الشراء يجب أن تخص المورد نفسه.');
 
-            if(strtoupper((string)$shipment->currency_code)!==$currency)throw new \RuntimeException('عملة الشحنة '.$shipment->shipment_number.' لا تطابق عملة الفاتورة؛ اختر العملة نفسها قبل الضم.');
-            if(abs((float)$shipment->exchange_rate-(float)$rate)>0.0000000001)throw new \RuntimeException('سعر صرف الشحنة '.$shipment->shipment_number.' لا يطابق الفاتورة؛ وحّد السعر قبل الضم.');
+            if(!$flexible&&strtoupper((string)$shipment->currency_code)!==$currency)throw new \RuntimeException('عملة الشحنة '.$shipment->shipment_number.' لا تطابق عملة الفاتورة؛ اختر العملة نفسها قبل الضم.');
+            if(!$flexible&&abs((float)$shipment->exchange_rate-(float)$rate)>0.0000000001)throw new \RuntimeException('سعر صرف الشحنة '.$shipment->shipment_number.' لا يطابق الفاتورة؛ وحّد السعر قبل الضم.');
 
             $linkQ=DB::table('invoice_shipment_links')->where('company_id',$companyId)->where('shipment_id',$shipmentId);
             if($editingInvoiceId)$linkQ->where(function($q)use($mode,$editingInvoiceId){
@@ -629,6 +643,8 @@ class EnterpriseInvoiceService
                 ];
             }
         }
+        if($flexible){foreach($out as&$row){$line=DB::table('shipment_items')->where('company_id',$companyId)->where('shipment_id',$row['shipment_id'])->where('id',$row['shipment_item_id'])->lockForUpdate()->first();$shipment=DB::table('shipments')->where('company_id',$companyId)->where('id',$row['shipment_id'])->lockForUpdate()->first();$row=app(ShipmentInvoicePricing::class)->source($shipment,$line,$row,(string)$currency,(string)$rate,$priceOverrides[$line->id]??null);$used[]=(int)$line->id;}unset($row);}
+        if(array_diff(array_keys($priceOverrides),$used))throw new \RuntimeException('بند السعر النهائي لا يتبع الشحنات المختارة.');
         return $out;
     }
 

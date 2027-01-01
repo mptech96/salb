@@ -95,7 +95,7 @@ final class CompanyProvisioningService
         DB::table('company_settings')->updateOrInsert(['company_id'=>$companyId],[
             'print_company_name'=>$input['company_name'],'print_phone'=>$input['phone'],'print_email'=>$input['email']??null,
             'print_city'=>$input['city']??null,'print_address'=>$input['address']??null,'currency_name'=>'ريال',
-            'currency_code'=>$currencyCode,'primary_color'=>'#0B2A4A','secondary_color'=>'#123D68',
+            ...(\Illuminate\Support\Facades\Schema::hasColumn('company_settings','shipment_pricing_mode')?['shipment_pricing_mode'=>'FLEXIBLE']:[]),'currency_code'=>$currencyCode,'primary_color'=>'#0B2A4A','secondary_color'=>'#123D68',
             'created_at'=>now(),'updated_at'=>now(),
         ]);
 

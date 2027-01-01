@@ -25,7 +25,7 @@ class JournalService
             if(count($lines)>100)throw new \RuntimeException('الحد الأعلى للقيد هو 100 سطر.');
             if(($data['source_type']??'MANUAL')==='MANUAL'&&mb_strlen($description)<3)throw new \RuntimeException('اكتب بيانًا واضحًا للقيد.');
 
-            $totalDebit=0.0;$totalCredit=0.0;
+            $totalDebit='0.000';$totalCredit='0.000';
             foreach($lines as $i=>&$line){
                 $lineBranch=isset($line['branch_id'])&&(int)$line['branch_id']>0?(int)$line['branch_id']:$branchId;
                 if($lineBranch)$this->assertBranch($companyId,$lineBranch);
@@ -34,7 +34,7 @@ class JournalService
 
                 $account=DB::table('accounts')->where('id',(int)($line['account_id']??0))->where('company_id',$companyId)->where('is_active',1)->where('is_group',0)->where('allow_posting',1)->first();
                 if(!$account)throw new \RuntimeException('الحساب في السطر رقم '.($i+1).' غير صالح للترحيل.');
-                $debit=round((float)($line['debit']??0),3);$credit=round((float)($line['credit']??0),3);
+                $debit=\App\Services\DocumentMoney::round($line['debit']??0);$credit=\App\Services\DocumentMoney::round($line['credit']??0);$line['debit']=$debit;$line['credit']=$credit;
                 if($debit<0||$credit<0)throw new \RuntimeException('لا تقبل المبالغ السالبة في السطر رقم '.($i+1).'.');
                 if($debit>0&&$credit>0)throw new \RuntimeException('السطر رقم '.($i+1).' لا يمكن أن يكون مدينًا ودائنًا معًا.');
                 if($debit==0&&$credit==0)throw new \RuntimeException('السطر رقم '.($i+1).' يجب أن يحتوي على مبلغ مدين أو دائن.');
@@ -55,10 +55,10 @@ class JournalService
                 if(!empty($line['counterparty_branch_id']))$this->assertBranch($companyId,(int)$line['counterparty_branch_id']);
                 $line['currency_code']=!empty($line['currency_code'])?strtoupper((string)$line['currency_code']):($data['currency_code']??null);
                 $line['exchange_rate']=$line['exchange_rate']??($data['exchange_rate']??null);
-                $totalDebit+=$debit;$totalCredit+=$credit;
+                $totalDebit=bcadd($totalDebit,$debit,3);$totalCredit=bcadd($totalCredit,$credit,3);
             }unset($line);
-            $totalDebit=round($totalDebit,3);$totalCredit=round($totalCredit,3);if($totalDebit<=0)throw new \RuntimeException('قيمة القيد يجب أن تكون أكبر من صفر.');
-            if(abs($totalDebit-$totalCredit)>0.0001)throw new \RuntimeException('القيد غير متوازن. المدين: '.number_format($totalDebit,3).'، الدائن: '.number_format($totalCredit,3));
+            if(bccomp($totalDebit,'0',3)<=0)throw new \RuntimeException('قيمة القيد يجب أن تكون أكبر من صفر.');
+            if(bccomp($totalDebit,$totalCredit,3)!==0)throw new \RuntimeException('القيد غير متوازن. المدين: '.number_format($totalDebit,3).'، الدائن: '.number_format($totalCredit,3));
 
             $defaultCc=$this->support->branchCostCenter($companyId,$branchId);$number=$data['entry_number']??$this->journals->nextEntryNumber($companyId,(int)$fy->id,$date);
             $entryId=$this->journals->createEntry(['company_id'=>$companyId,'branch_id'=>$branchId,'financial_year_id'=>$fy->id,'cost_center_id'=>$data['cost_center_id']??$defaultCc,

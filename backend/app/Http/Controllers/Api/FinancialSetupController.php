@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 class FinancialSetupController extends Controller
 {
     public function index(Request $r,AccountingContext $c){$v=$r->validate(['exchange_page'=>'nullable|integer|min:1','exchange_per_page'=>'nullable|integer|in:25,50,100','exchange_search'=>'nullable|string|max:50','exchange_currency'=>'nullable|string|max:10']);$cid=$c->companyId($r);$bid=$c->branchFilter($r);$exchangeSearch=trim((string)($v['exchange_search']??''));$exchangeRates=DB::table('exchange_rates')->where('company_id',$cid)->when($exchangeSearch!=='',fn($q)=>$q->where(function($x)use($exchangeSearch){$like='%'.$exchangeSearch.'%';$x->where('currency_code','like',$like)->orWhere('source','like',$like);}))->when(!empty($v['exchange_currency']),fn($q)=>$q->where('currency_code',strtoupper((string)$v['exchange_currency'])))->orderByDesc('valid_from')->orderByDesc('id')->paginate(min(100,max(25,(int)($v['exchange_per_page']??25))),['*'],'exchange_page',(int)($v['exchange_page']??1));return response()->json(['status'=>true,'data'=>[
-        'settings'=>DB::table('company_settings')->where('company_id',$cid)->first(),
+        'settings'=>DB::table('company_settings')->where('company_id',$cid)->first(),'flexible_pricing'=>app(\App\Services\ShipmentCommercialPolicy::class)->enabled(),
         'currencies'=>DB::table('company_currencies as cc')->join('currencies as c','c.currency_code','=','cc.currency_code')->where('cc.company_id',$cid)->select('c.*','cc.is_base','cc.is_active as company_active')->orderByDesc('cc.is_base')->get(),
         'available_currencies'=>DB::table('currencies')->where('is_active',1)->orderBy('currency_code')->get(['currency_code','currency_name','symbol','decimal_places']),
         'exchange_rates'=>$exchangeRates->items(),
@@ -28,9 +28,11 @@ class FinancialSetupController extends Controller
     public function settings(Request $r, AccountingContext $c)
     {
         $cid=$c->companyId($r);$v=$r->validate([
-            'country_code'=>'nullable|string|size:2','tax_inclusive_prices'=>'nullable|boolean','invoice_prefix'=>'nullable|string|max:30','purchase_prefix'=>'nullable|string|max:30',
+            'shipment_pricing_mode'=>'sometimes|nullable|in:AT_SHIPMENT,AT_INVOICE,FLEXIBLE','country_code'=>'nullable|string|size:2','tax_inclusive_prices'=>'nullable|boolean','invoice_prefix'=>'nullable|string|max:30','purchase_prefix'=>'nullable|string|max:30',
         ]);
+        if(array_key_exists('shipment_pricing_mode',$v)&&!app(\App\Services\ShipmentCommercialPolicy::class)->enabled())return response()->json(['status'=>false,'message'=>'FLEXIBLE_SHIPMENT_SCHEMA_REQUIRED'],422);
         DB::table('company_settings')->updateOrInsert(['company_id'=>$cid],[
+            ...(array_key_exists('shipment_pricing_mode',$v)?['shipment_pricing_mode'=>$v['shipment_pricing_mode']]:[]),
             'country_code'=>!empty($v['country_code'])?strtoupper(trim($v['country_code'])):null,
             'tax_inclusive_prices'=>(int)($v['tax_inclusive_prices']??0),'invoice_prefix'=>$v['invoice_prefix']??null,'purchase_prefix'=>$v['purchase_prefix']??null,'updated_at'=>now(),
         ]);

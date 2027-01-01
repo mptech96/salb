@@ -108,6 +108,9 @@ class WeighbridgeController extends Controller
     public function cancelWeight(Request $r,int $weightId,AccountingContext $c,WeighbridgeService $s)
     { $v=$r->validate(['reason'=>'required|string|min:5|max:1000']);$w=DB::table('shipment_weights')->where('company_id',$c->companyId($r))->where('id',$weightId)->first();if(!$w)return response()->json(['status'=>false,'message'=>'قراءة الوزن غير موجودة.'],404);$bf=$c->branchFilter($r);if($bf!==null&&(int)$w->branch_id!==$bf)return response()->json(['status'=>false,'message'=>'القراءة خارج نطاق فرعك.'],403);try{return response()->json(['status'=>true,'message'=>'تم إلغاء القراءة مع الاحتفاظ بها في الأثر.','data'=>$s->cancelWeight($weightId,[...$v,'company_id'=>$c->companyId($r),'branch_id'=>(int)$w->branch_id,'created_by'=>$c->userId($r)])]);}catch(\Throwable $e){return response()->json(['status'=>false,'message'=>$e->getMessage()],422);} }
 
+    public function destroy(Request $r,int $id,AccountingContext $context,\App\Services\WeighbridgeMutationService $service)
+    {try{return response()->json(['status'=>true,'message'=>'حُذف كرت الميزان وقراءاته بعد التحقق من عدم وجود آثار معتمدة، وأعيد تجهيز الشحنة للمراجعة.','data'=>$service->delete($context->companyId($r),$id,$context->userId($r),$context->branchFilter($r))]);}catch(\Throwable $e){return response()->json(['status'=>false,'message'=>\App\Support\ApiExceptionMessage::for($e)],422);}}
+
     private function branch(Request $r,int $id,AccountingContext $c): int
     { $card=DB::table('weighbridge_cards')->where('company_id',$c->companyId($r))->where('id',$id)->first();if(!$card)throw new \RuntimeException('كرت الميزان غير موجود.');$bf=$c->branchFilter($r);if($bf!==null&&(int)$card->branch_id!==$bf)throw new \RuntimeException('كرت الميزان خارج نطاق فرعك.');return (int)$card->branch_id; }
 }

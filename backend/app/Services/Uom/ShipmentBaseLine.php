@@ -11,7 +11,9 @@ final class ShipmentBaseLine
         $head=DB::table('shipments')->where('company_id',$company)->where('branch_id',$branch)->where('id',$line->shipment_id)->where('shipment_type',$type)->where('commercial_status','READY')->first();
         $source=DB::table('shipment_items')->where('company_id',$company)->where('shipment_id',$line->shipment_id)->where('id',$line->shipment_item_id)->where('item_id',$line->item_id)->lockForUpdate()->first();
         if(!$head||!$source||!OperationalDocument::isBase($source))throw new \RuntimeException('UOM_SHIPMENT_LINK_SCOPE');
-        foreach(['quantity','unit_code','base_quantity','uom_factor_snapshot','uom_price_snapshot','uom_mapping_id','base_uom_id_snapshot'] as $field)if((string)$source->$field!==(string)$line->$field)throw new \RuntimeException('UOM_SHIPMENT_SNAPSHOT_CHANGED');
+        $independentPrice=false;
+        if(!empty($line->source_pricing_snapshot)){$snapshot=json_decode($line->source_pricing_snapshot,true,512,JSON_THROW_ON_ERROR);if(($snapshot['version']??null)!=='SHIPMENT_FINAL_PRICE_V1'||(int)($snapshot['shipment_id']??0)!==(int)$head->id||(int)($snapshot['shipment_item_id']??0)!==(int)$source->id)throw new \RuntimeException('UOM_SHIPMENT_PRICING_SCOPE');if(($snapshot['source_currency']??null)!==$head->currency_code||bccomp((string)($snapshot['source_exchange_rate']??'0'),(string)$head->exchange_rate,10)!==0||($snapshot['source_unit_price']??null)!==app(\App\Services\ShipmentCommercialPolicy::class)->preliminaryPrice($source))throw new \RuntimeException('UOM_SHIPMENT_PRICING_SOURCE_CHANGED');$independentPrice=true;}
+        foreach(['quantity','unit_code','base_quantity','uom_factor_snapshot','uom_price_snapshot','uom_mapping_id','base_uom_id_snapshot'] as $field)if(!($independentPrice&&$field==='uom_price_snapshot')&&(string)$source->$field!==(string)$line->$field)throw new \RuntimeException('UOM_SHIPMENT_SNAPSHOT_CHANGED');
         return $source;
     }
     public static function values(int $company,int $shipment,object $item,array $input,string $type,string $date,string $currency,float $rate,int $position):array

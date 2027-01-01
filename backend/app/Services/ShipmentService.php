@@ -108,6 +108,7 @@ class ShipmentService
             if(!$s)throw new \RuntimeException('الشحنة غير موجودة.');
             if($branchFilter!==null&&(int)$s->branch_id!==$branchFilter)throw new \RuntimeException('الشحنة خارج نطاق فرعك.');
             if(($s->commercial_status??'DRAFT')==='INVOICED')throw new \RuntimeException('الشحنة مفوترة ولا يمكن تغيير حالتها.');
+            app(ShipmentCommercialPolicy::class)->assertOperationalReady($cid,$sid);
             if(DB::getSchemaBuilder()->hasColumn('shipment_items','uom_version')&&DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->where('uom_version','BASE_V1')->exists()){
                 $this->recalculateShipment($sid,$cid);$diff=app(\App\Services\Uom\BaseShipmentAdmission::class)->validate($cid,$s);
                 if(($s->shipment_type==='PURCHASE'&&!$s->supplier_id)||($s->shipment_type==='SALE'&&!$s->customer_id))throw new \RuntimeException('اختر طرف الشحنة قبل تجهيزها للفوترة.');
@@ -130,6 +131,7 @@ class ShipmentService
             if(abs($diff)>$tol)throw new \RuntimeException('مجموع الوزن الموزع على الأصناف لا يطابق صافي كروت الميزان. الفرق '.number_format($diff,3).' كجم، والسماحية '.number_format($tol,3).' كجم.');
             $accepted=round((float)DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->sum('accepted_qty_kg'),3);
             if($accepted<=0)throw new \RuntimeException('الكمية المقبولة للشحنة يجب أن تكون أكبر من صفر.');
+            if(app(ShipmentCommercialPolicy::class)->enabled()&&DB::table('shipment_items')->where('company_id',$cid)->where('shipment_id',$sid)->where(fn($query)=>$query->where('gross_qty_kg','<=',0)->orWhere('accepted_qty_kg','<=',0))->exists())throw new \RuntimeException('توجد بنود بلا وزن مقبول بعد تعديل الكروت؛ راجع تجهيز الشحنة وأزل البند الفارغ أو صحح وزنه قبل الجاهزية.');
             $partyDefaults=$this->defaultParties->ensure($cid,$uid);
             if(strtoupper((string)$s->shipment_type)==='PURCHASE'&&!$s->supplier_id){DB::table('shipments')->where('id',$sid)->update(['supplier_id'=>$partyDefaults['supplier']['id'],'updated_at'=>now()]);$s=DB::table('shipments')->where('id',$sid)->first();}
             if(strtoupper((string)$s->shipment_type)==='SALE'&&!$s->customer_id){DB::table('shipments')->where('id',$sid)->update(['customer_id'=>$partyDefaults['customer']['id'],'updated_at'=>now()]);$s=DB::table('shipments')->where('id',$sid)->first();}
@@ -241,6 +243,7 @@ class ShipmentService
             if(!\App\Services\Uom\OperationalDocument::isBase($row)){
                 $kg=(float)$row->accepted_qty_kg;$values['final_unit_cost_per_kg']=$kg>0?round($before/$kg,6):0;$values['average_cost']=$kg>0?round($before/($kg/1000),3):0;
             }
+            if(!empty($row->preliminary_price_snapshot)){$snapshot=json_decode($row->preliminary_price_snapshot,true,512,JSON_THROW_ON_ERROR);if($snapshot['currency_code']!==$currency||bccomp((string)$snapshot['exchange_rate'],(string)$rate,10)!==0){$prior=$snapshot;$snapshot['currency_code']=$currency;$snapshot['exchange_rate']=DocumentMoney::round($rate,10);$snapshot['previous']=$prior;}$values['preliminary_price_snapshot']=json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);}
             DB::table('shipment_items')->where('company_id',$old->company_id)->where('shipment_id',$old->id)->where('id',$row->id)->update($values);
         }
     }
@@ -269,7 +272,10 @@ class ShipmentService
             $baseItem=DB::table('items')->where('company_id',$cid)->where('id',(int)($r['item_id']??0))->where('is_active',1)->first();
             if(($baseItem->inventory_quantity_version??'LEGACY_KG')==='BASE_V1'){
                 if(($type==='PURCHASE'&&!($baseItem->can_purchase??1))||($type==='SALE'&&!($baseItem->can_sell??1)))throw new \RuntimeException('UOM_MAPPING_SCOPE_OR_SIDE');
-                $values=\App\Services\Uom\ShipmentBaseLine::values($cid,$sid,$baseItem,$r,$type,$date,$currency,$rate,$i+1);
+                $pricing=app(ShipmentCommercialPolicy::class);$pricingEnabled=$pricing->enabled();$priceState=$pricing->state($r);
+                $baseInput=$r;if($pricingEnabled&&$priceState==='MISSING')$baseInput['unit_price']='0';
+                $values=\App\Services\Uom\ShipmentBaseLine::values($cid,$sid,$baseItem,$baseInput,$type,$date,$currency,$rate,$i+1);
+                if($pricingEnabled){$values['preliminary_price_state']=$priceState;$values['preliminary_price_snapshot']=$pricing->snapshot($r,$currency,$rate,true);}
                 $id=$identityEnabled?(int)($r['id']??0):0;
                 if($id){unset($values['created_at']);$scope()->where('id',$id)->update($values);$retained[]=$id;}
                 else $retained[]=DB::table('shipment_items')->insertGetId($values+app(ShipmentLineIdentity::class)->newAttributes($identityEnabled));
@@ -283,8 +289,9 @@ class ShipmentService
             if($type==='PURCHASE'&&!($item->can_purchase??1))throw new \RuntimeException('الصنف '.$item->item_name.' غير متاح للشراء.');
             if($type==='SALE'&&!($item->can_sell??1))throw new \RuntimeException('الصنف '.$item->item_name.' غير متاح للبيع.');
             $priceUnit=strtoupper((string)($r['price_unit']??'KG'));if(!in_array($priceUnit,['KG','TON'],true))$priceUnit='KG';
+            $pricing=app(ShipmentCommercialPolicy::class);$pricingEnabled=$pricing->enabled();$priceState=$pricing->state($r);
             $entered=round((float)($r['unit_price']??$r['unit_price_per_kg']??0),6);$perKg=$priceUnit==='TON'?round($entered/1000,6):$entered;$legacyTon=round($perKg*1000,3);
-            $disc=round((float)($r['discount_amount']??0),3);$grossValue=round($accepted*$perKg,3);
+            $disc=round((float)($r['discount_amount']??0),3);$grossValue=DocumentMoney::round(bcmul($priceUnit==='TON'?bcdiv((string)$accepted,'1000',6):(string)$accepted,DocumentMoney::round($r['unit_price']??$r['unit_price_per_kg']??0,6),18));
             $tax=$this->taxes->line($cid,$grossValue,$disc,isset($r['tax_code_id'])&&$r['tax_code_id']!==''?(int)$r['tax_code_id']:null,$date,$type==='SALE'?'SALES':'PURCHASE',isset($r['vat_percent'])?(float)$r['vat_percent']:null);
             $baseBefore=round((float)$tax['total_before_vat']*$rate,3);$baseVat=round((float)$tax['vat_amount']*$rate,3);$baseAfter=round($baseBefore+$baseVat,3);
             $values=[
@@ -296,6 +303,7 @@ class ShipmentService
                 'base_total_before_vat'=>$baseBefore,'base_vat_amount'=>$baseVat,'base_total_after_vat'=>$baseAfter,'base_cost'=>$baseBefore,'allocated_cost'=>0,'final_unit_cost_per_kg'=>$accepted>0?round($baseBefore/$accepted,6):0,
                 'cost_share_percent'=>$r['cost_share_percent']??null,'manual_allocated_cost'=>$r['manual_allocated_cost']??null,'average_cost'=>$accepted>0?round($baseBefore/($accepted/1000),3):0,'distributed_cost'=>0,'profit'=>0,'inventory_created'=>0,'sorting_order'=>$i+1,'status'=>'OPEN','notes'=>$r['notes']??null,'created_at'=>now(),'updated_at'=>now(),
             ];
+            if($pricingEnabled){$values['preliminary_price_state']=$priceState;$values['preliminary_price_snapshot']=$pricing->snapshot([...$r,'price_unit'=>$priceUnit],$currency,$rate,false);}
             $id=$identityEnabled?(int)($r['id']??0):0;
             if($id){
                 unset($values['created_at']);

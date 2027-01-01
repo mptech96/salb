@@ -81,6 +81,7 @@ class EnsureRoutePermission
         $method = strtoupper($request->method());
 
         // SULB Stage6: صلاحيات على مستوى الإجراء، وليس الشاشة فقط.
+        if(in_array($uri,['shipment-costs/{id}/approve-claim','shipment-costs/{id}/settle-claim','shipment-costs/{id}/approve-operating'],true)&&$method==='POST')return 'journals.post';
         if($uri==='journal-entries'&&$method==='POST')return 'journals.post';
         if($uri==='journal-entries/{id}/reverse'&&$method==='POST')return 'journals.reverse';
         if ($uri === 'permission-matrix' || str_starts_with($uri, 'permission-matrix/')) return 'users.permissions.manage';
@@ -102,6 +103,7 @@ class EnsureRoutePermission
         }
 
         if (str_starts_with($uri, 'weighbridge')) {
+            if($method==='DELETE')return 'shipments.delete';
             if (in_array($method,['GET','HEAD'],true)) return 'weighbridge.view';
             if ($uri === 'weighbridge/cards') return 'weighbridge.open';
             if (str_contains($uri,'/link-shipment')) return 'weighbridge.link';
