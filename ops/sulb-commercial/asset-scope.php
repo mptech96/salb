@@ -98,7 +98,7 @@ function commercialAssetScope(array $sites): array
                     throw new RuntimeException('COMMERCIAL_ASSET_ENTRY_LIMIT');
                 }
                 $s = commercialAssetFacts($p);
-                $files[$p] = $s;
+                $files[$p] = hash('sha256', json_encode($s, JSON_THROW_ON_ERROR));
                 if ($s['device'] !== commercialAssetFacts($home)['device']) {
                     throw new RuntimeException('RELEASE_BACKUP_NESTED_FILESYSTEM_REVIEW');
                 }
@@ -173,7 +173,7 @@ function commercialAssetScope(array $sites): array
                 }
                 $bytes += $s['size'];
             }
-            $files[$scan] = commercialAssetFacts($scan);
+            $files[$scan] = hash('sha256', json_encode(commercialAssetFacts($scan), JSON_THROW_ON_ERROR));
         }
         // Detect ancestor and multi-directory link cycles without traversing any link.
         $colors = [];
@@ -208,7 +208,7 @@ function commercialAssetScope(array $sites): array
             }
         }
         ksort($files);
-        $scope['sites'][$site['name']] = ['site' => $site, 'roots' => $roots, 'links' => $links, 'entries' => $files, 'bytes' => $bytes];
+        $scope['sites'][$site['name']] = ['site' => $site, 'roots' => $roots, 'links' => $links, 'entry_count' => count($files), 'inventory_sha256' => hash('sha256', json_encode($files, JSON_THROW_ON_ERROR)), 'bytes' => $bytes];
     }
 
     return $scope;
