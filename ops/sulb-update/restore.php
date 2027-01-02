@@ -7,6 +7,7 @@ require_once __DIR__.'/../sulb-rc/history-native-context.php';
 ini_set('display_errors', '0');
 ini_set('log_errors', '0');
 umask(0077);
+$stage = 'VERIFY_NATIVE_CONTEXT';
 $result = ['commercial_rehearsal' => 'BLOCKED', 'snapshot_restore_rehearsal' => 'BLOCKED', 'production_connected' => false];
 try {
     commercialRequire(count($argv) === 9, 'COMMERCIAL_RESTORE_ARGUMENTS_REQUIRED');
@@ -19,16 +20,20 @@ try {
         commercialRequire(dirname($f) === $work && is_file($f) && ! is_link($f) && $st['uid'] === 0 && $st['nlink'] === 1 && ($st['mode'] & 0077) === 0, 'COMMERCIAL_PRIVATE_RESTORE_FILE_REQUIRED');
     }$key = file_get_contents($keyFile);
     $manifest = commercialPrivate($manifestFile);
+    $stage = 'AUTHENTICATE_SNAPSHOT';
     historyVerify($archive, $key, $manifest);
     $meta = commercialPrivate($work.'/backup-metadata.json');
     commercialRequire(($meta['format'] ?? null) === 'SULB_UPDATE_DATABASE_BACKUP_V1' && $meta['application_commit'] === commercialPlan()['application_commit'] && $meta['archive_sha256'] === $manifest['file_sha256'] && $meta['objects_sha256'] === hash_file('sha256', $work.'/schema-objects.enc'), 'UPDATE_BACKUP_BINDING_REQUIRED');
+    $stage = 'CREATE_OWNED_CLONE';
     $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_STRINGIFY_FETCHES => true, PDO::ATTR_EMULATE_PREPARES => false, PDO::MYSQL_ATTR_MULTI_STATEMENTS => false];
     $admin = new PDO('mysql:unix_socket='.$socket, 'root', '', $options);
     $owned = 'sulb_ship_test_'.bin2hex(random_bytes(8));
     $admin->exec('CREATE DATABASE '.historyId($owned).' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     $db = new PDO('mysql:unix_socket='.$socket.';dbname='.$owned, 'root', '', $options);
+    $stage = 'RESTORE_DATABASE_ROWS';
     $proof = historyRestore($db, $owned, $dir, $archive, $key, $manifest);
     commercialRequire($proof['foreign_key_orphans'] === 0, 'COMMERCIAL_RESTORE_ORPHANS');
+    $stage = 'RESTORE_SCHEMA_OBJECTS';
     $cipher = file_get_contents($work.'/schema-objects.enc');
     $nonce = substr($cipher, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
     $plain = sodium_crypto_secretbox_open(substr($cipher, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $key);
@@ -40,6 +45,7 @@ try {
         commercialRequire((bool) preg_match('/^CREATE\s+TRIGGER\s/i', $sql), 'COMMERCIAL_TRIGGER_DDL_SCOPE');
         $db->exec($sql);
     }sodium_memzero($key);
+    $stage = 'CHECK_RESTORED_SCHEMA_AND_ROWS';
     $before = commercialMetadata($db);
     commercialBefore($before);
     $rows = commercialRowProof($db, $before);
@@ -77,7 +83,9 @@ try {
     foreach (commercialPlan()['migrations'] as $r) {
         commercialRequire(hash_file('sha256', dirname(__DIR__, 2).'/'.$r['path']) === $r['sha256'], 'COMMERCIAL_MIGRATION_SOURCE_CHANGED');
     }
+    $stage = 'REHEARSE_EXACT_TWO_MIGRATIONS';
     $app->make('migrator')->run(array_map(fn ($r) => dirname(__DIR__, 2).'/'.$r['path'], commercialPlan()['migrations']), ['step' => false]);
+    $stage = 'VERIFY_POST_MIGRATION_INTEGRITY';
     $after = commercialMetadata($db);
     commercialAfter($before, $after);
     commercialRequire(commercialRowProof($db, $before) === $rows, 'COMMERCIAL_HISTORICAL_ROWS_CHANGED');
@@ -87,6 +95,7 @@ try {
     // Old-code boot runs in a fresh direct PID1 child before synthetic new feature data exists.
     $result = ['commercial_rehearsal' => 'PASS', 'snapshot_restore_rehearsal' => 'PASS', 'application_commit' => commercialPlan()['application_commit'], 'archive_sha256' => $manifest['file_sha256'], 'source_schema_sha256' => $manifest['inventory_sha256'], 'old_columns_and_rows_preserved' => true, 'exact_migration_scope' => true, 'foreign_key_orphans' => 0, 'production_connected' => false, 'migrations' => commercialPlan()['migrations'], 'prepared_receipt_sha256' => $meta['prepared_receipt_sha256'], 'preparation_tool_commit' => $meta['preparation_tool_commit'], 'verification_tool_commit' => $meta['verification_tool_commit'], 'financial_tests_repeated' => false, 'old_code_boot_after_schema' => 'PENDING'];
 } catch (Throwable$e) {
+    $result['failure'] = commercialFailureSummary($e, $stage);
     $result['reason'] = preg_match('/^[A-Z0-9_]+$/D', $e->getMessage()) ? $e->getMessage() : 'COMMERCIAL_PRIVATE_RESTORE_FAILURE';
 }
 if (isset($output)) {

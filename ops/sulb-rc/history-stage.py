@@ -63,6 +63,14 @@ def collector(mode,work,group):
 def restore_outcome(result):
     return 'PASS' if result.get('snapshot_restore_rehearsal')=='PASS' and result.get('historical_status','PASS')=='PASS' and result.get('owned_server_stopped') is True else 'BLOCKED'
 
+def require_prepared_restore_pass(work):
+    payload=json.loads((pathlib.Path(work)/'history-result.json').read_text())
+    if payload.get('snapshot_restore_rehearsal')!='PASS' or payload.get('commercial_rehearsal')!='PASS':
+        reason=payload.get('reason','UPDATE_PRIVATE_RESTORE_FAILED')
+        if not isinstance(reason,str) or not re.fullmatch('[A-Z][A-Z0-9_]{0,127}',reason):reason='UPDATE_PRIVATE_RESTORE_FAILED'
+        raise CheckBlocked(reason)
+    return payload
+
 def restore_child(work):
     work=pathlib.Path(work);s=json.loads((work/'launch.json').read_text());server=None
     result={'snapshot_restore_rehearsal':'BLOCKED','stage':'PRIVATE_MOUNTS','production_connected':False,'release_decision':'NO-GO'}
@@ -107,7 +115,9 @@ def restore_child(work):
         try:b.private_command(cmd,work/'restore-private.log',7200,b.clean_env(work))
         except CheckBlocked:
             if not (work/'history-result.json').is_file():raise
+        if s.get('prepared_update'):require_prepared_restore_pass(work)
         if s.get('commercial'):
+            if s.get('prepared_update'):result['stage']='PREVIOUS_CODE_READ_COMPATIBILITY'
             for action in (('old-boot',) if s.get('prepared_update') else ('old-boot','financial-smoke')):
                 b.private_command(['php','-d','memory_limit=512M','-d','display_errors=0','-d','log_errors=0',str(work/('source/ops/sulb-update/clone-check.php' if s.get('prepared_update') else 'source/ops/sulb-commercial/clone-check.php')),action,str(work)],work/('commercial-'+action+'-private.log'),900,b.clean_env(work))
         result.update(json.loads((work/'history-result.json').read_text()));result['stage']='COMPLETE' if result.get('historical_status',result['snapshot_restore_rehearsal'])=='PASS' else 'HISTORICAL_VALIDATION'

@@ -32,3 +32,4 @@ jobs:
           php -l ops/sulb-update/capture.php
           php -l ops/sulb-update/restore.php
           php -l ops/sulb-update/clone-check.php
+          python3 ops/sulb-update/test_restore_diagnostics.py

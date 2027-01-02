@@ -47,6 +47,6 @@ try {
     echo json_encode(['clone_step' => $argv[1], 'result' => 'PASS', 'production_connected' => false]).PHP_EOL;
     exit(0);
 } catch (Throwable$e) {
-    echo json_encode(['clone_step' => $argv[1] ?? null, 'result' => 'BLOCKED', 'reason' => preg_match('/^[A-Z0-9_]+$/D', $e->getMessage()) ? $e->getMessage() : 'COMMERCIAL_PRIVATE_CLONE_FAILURE', 'production_connected' => false]).PHP_EOL;
+    echo json_encode(['failure' => commercialFailureSummary($e, 'PREVIOUS_CODE_READ_COMPATIBILITY'), 'clone_step' => $argv[1] ?? null, 'result' => 'BLOCKED', 'reason' => preg_match('/^[A-Z0-9_]+$/D', $e->getMessage()) ? $e->getMessage() : 'COMMERCIAL_PRIVATE_CLONE_FAILURE', 'production_connected' => false]).PHP_EOL;
     exit(78);
 }

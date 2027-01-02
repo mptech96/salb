@@ -64,3 +64,26 @@ fix. A partial DDL state is fail-closed and never replayed automatically.
 
 Native restore PASS must come from VPS execution. Local tests/CI are not evidence
 of restoring the user's actual snapshot. No final production activation is included.
+
+## Read a stopped restore without repeating qualification
+
+`python3 ops/sulb-update/diagnose-restore.py PREPARED_DIRECTORY RESTORE_DIRECTORY`
+reads only the existing private receipt, backup reference, metadata, result JSON and
+bounded log tail. It exposes whitelisted reason/stage/SQLSTATE/driver code fields,
+never raw exceptions, SQL, environment, keys, customer rows or snapshot contents.
+It authenticates the existing encrypted stream and schema-object cipher using the
+original key, without a database connection, archive capture or native server.
+Snapshot authentication is not a claim that production has not changed since capture.
+
+In c74fe60 the stage remained AUTHENTICATED_PRIVATE_RESTORE during old-code boot.
+Also, when restore.php wrote a BLOCKED result, orchestration still ran old-code boot,
+which could obscure the first failure with OWNED_COMMAND_FAILED. The corrected
+prepared-update path stops on that BLOCKED result and preserves its reason; old-code
+boot has its own PREVIOUS_CODE_READ_COMPATIBILITY stage. New restore/boot failures
+include safe phase, source basename/line, SQLSTATE and driver code without SQL text.
+These are proven diagnostic defects; they are not evidence of the underlying
+production snapshot failure. Do not claim its original cause until stopped evidence
+has been read. This diagnostic command does not retry or qualify the failed restore.
+Keep the original backup and original capture-tool binding unchanged. A future tool
+revision must explicitly bind its new rehearsal proof to that original snapshot,
+not rewrite metadata or invoke capture again to obtain a new tool hash.
