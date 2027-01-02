@@ -4,6 +4,7 @@ use App\Support\ReleaseWriteFence;
 
 require_once __DIR__.'/../sulb-commercial/runtime.php';
 require_once __DIR__.'/../sulb-rc/history-native-context.php';
+require_once __DIR__.'/schema-compare.php';
 ini_set('display_errors', '0');
 ini_set('log_errors', '0');
 umask(0077);
@@ -21,7 +22,7 @@ try {
     }$key = file_get_contents($keyFile);
     $manifest = commercialPrivate($manifestFile);
     $stage = 'AUTHENTICATE_SNAPSHOT';
-    historyVerify($archive, $key, $manifest);
+    $sourceInventory = updateAuthenticatedInventory($archive, $key, $manifest);
     $meta = commercialPrivate($work.'/backup-metadata.json');
     commercialRequire(($meta['format'] ?? null) === 'SULB_UPDATE_DATABASE_BACKUP_V1' && $meta['application_commit'] === commercialPlan()['application_commit'] && $meta['archive_sha256'] === $manifest['file_sha256'] && $meta['objects_sha256'] === hash_file('sha256', $work.'/schema-objects.enc'), 'UPDATE_BACKUP_BINDING_REQUIRED');
     $stage = 'CREATE_OWNED_CLONE';
@@ -49,8 +50,12 @@ try {
     $before = commercialMetadata($db);
     commercialBefore($before);
     $rows = commercialRowProof($db, $before);
-    $sourceShape = historyInventoryHash(historyInventory($db));
-    commercialRequire(hash_equals($manifest['inventory_sha256'], $sourceShape), 'COMMERCIAL_RESTORED_SOURCE_SCHEMA_MISMATCH');
+    $restoredInventory = historyInventory($db);
+    $schemaComparison = updateSchemaComparison($sourceInventory, $restoredInventory);
+    $schemaComparison['original_inventory_hash_matches'] = hash_equals($manifest['inventory_sha256'], historyInventoryHash($restoredInventory));
+    historyPrivateJson($work.'/schema-comparison.json', $schemaComparison);
+    $result['schema_comparison'] = $schemaComparison;
+    commercialRequire($schemaComparison['match'], 'COMMERCIAL_RESTORED_SOURCE_SCHEMA_MISMATCH');
     commercialIntegrity($db);
     // The native context is granted to this exact PDO; host production sockets are masked.
     putenv('APP_ENV=testing');
@@ -93,7 +98,7 @@ try {
     commercialRequire(commercialNoNewMeanings($db), 'COMMERCIAL_UNEXPECTED_NEW_DATA');
     historyPrivateJson($work.'/commercial-old-boot-context.json', ['database' => $owned, 'socket' => $socket, 'datadir' => $dir, 'native_context' => $context, 'old_root' => $oldRoot]);
     // Old-code boot runs in a fresh direct PID1 child before synthetic new feature data exists.
-    $result = ['commercial_rehearsal' => 'PASS', 'snapshot_restore_rehearsal' => 'PASS', 'application_commit' => commercialPlan()['application_commit'], 'archive_sha256' => $manifest['file_sha256'], 'source_schema_sha256' => $manifest['inventory_sha256'], 'old_columns_and_rows_preserved' => true, 'exact_migration_scope' => true, 'foreign_key_orphans' => 0, 'production_connected' => false, 'migrations' => commercialPlan()['migrations'], 'prepared_receipt_sha256' => $meta['prepared_receipt_sha256'], 'preparation_tool_commit' => $meta['preparation_tool_commit'], 'verification_tool_commit' => $meta['verification_tool_commit'], 'financial_tests_repeated' => false, 'old_code_boot_after_schema' => 'PENDING'];
+    $result = ['commercial_rehearsal' => 'PASS', 'snapshot_restore_rehearsal' => 'PASS', 'application_commit' => commercialPlan()['application_commit'], 'archive_sha256' => $manifest['file_sha256'], 'source_schema_sha256' => $manifest['inventory_sha256'], 'old_columns_and_rows_preserved' => true, 'exact_migration_scope' => true, 'foreign_key_orphans' => 0, 'production_connected' => false, 'migrations' => commercialPlan()['migrations'], 'prepared_receipt_sha256' => $meta['prepared_receipt_sha256'], 'preparation_tool_commit' => $meta['preparation_tool_commit'], 'capture_tool_commit' => $meta['verification_tool_commit'], 'verification_tool_commit' => commercialPrivate($work.'/launch.json')['tool_commit'], 'schema_comparison' => $schemaComparison, 'financial_tests_repeated' => false, 'old_code_boot_after_schema' => 'PENDING'];
 } catch (Throwable$e) {
     $result['failure'] = commercialFailureSummary($e, $stage);
     $result['reason'] = preg_match('/^[A-Z0-9_]+$/D', $e->getMessage()) ? $e->getMessage() : 'COMMERCIAL_PRIVATE_RESTORE_FAILURE';

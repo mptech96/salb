@@ -28,7 +28,7 @@ class Diagnostics(unittest.TestCase):
     def test_invalid_codes_and_file_names_not_exported(self):
         self.assertEqual(d.safe({'reason':'password=abc','source_file':'customer-name.php','sqlstate':'23000 private','driver_code':'secret'}),{})
     def test_clone_stage_is_distinct_and_restore_does_not_start_new_financial_tests(self):
-        text=(HERE.parent/'sulb-rc/history-stage.py').read_text();self.assertIn("result['stage']='PREVIOUS_CODE_READ_COMPATIBILITY'",text);self.assertIn("if s.get('prepared_update'):require_prepared_restore_pass(work)",text)
+        text=(HERE.parent/'sulb-rc/history-stage.py').read_text();self.assertIn("result['stage']='PREVIOUS_CODE_READ_COMPATIBILITY'",text);self.assertIn('require_prepared_restore_pass(work)',text)
     def test_safe_error_summary_added_before_any_retry(self):
         text=(HERE/'restore.php').read_text();self.assertIn('commercialFailureSummary($e, $stage)',text);self.assertNotIn('migrate:fresh',text)
 if __name__=='__main__':unittest.main()

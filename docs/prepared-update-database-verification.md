@@ -87,3 +87,44 @@ has been read. This diagnostic command does not retry or qualify the failed rest
 Keep the original backup and original capture-tool binding unchanged. A future tool
 revision must explicitly bind its new rehearsal proof to that original snapshot,
 not rewrite metadata or invoke capture again to obtain a new tool hash.
+
+## Resume the authenticated c74 snapshot without capturing or rebuilding
+
+`bash ops/sulb-update/verify-database.sh PREPARED_DIRECTORY EXACT_NEW_TOOL_SHA --resume-existing`
+requires the original backup reference, preparation receipt/build/lock/vendor bindings,
+source identity/schema review and captured archive
+`4da003bd9887d28844c2b34c19214fdb2146f64f429c5baea4c1fa932854376f`,
+captured by `c74fe60c29804173925ee05810395a427e1e49b2`. Missing or changed evidence
+blocks. This branch cannot call capture.php, create a backup directory, npm or Composer.
+Original metadata/timestamps/signatures remain unchanged. A new private isolated
+restore directory and rehearsal proof qualified by verification-tool SHA preserve
+prior failed attempts; these are test evidence, not additional database snapshots.
+
+The old mismatch compared serialized SHOW CREATE output and column metadata arrays
+against a hash, without explaining differences. The new comparator first authenticates
+the original archive and reconstructs its original inventory hash exactly. It then
+compares all table definitions, column order/type/default/nullability/comments,
+index definitions, FK definitions, checks, options and column metadata. Only table
+map/metadata-key order, SQL whitespace outside quoted values/comments, independent
+index/constraint declaration order and table next AUTO_INCREMENT values may normalize.
+Column AUTO_INCREMENT, column order, index field order, quoted string whitespace,
+collation and every unrecognized definition/option remain significant. No original
+fingerprint is rewritten. Missing/extra/changed objects block; comparison evidence
+exports counts/categories and hashes, never customer data or DDL. It distinguishes
+original hash equality from canonical full-definition equality. The particular VPS
+representation category is established by its new schema_comparison result, not
+inferred from a synthetic regression test.
+
+PRIVATE_EVIDENCE_REQUIRED from old-boot was secondary in the reported attempt:
+commercial-old-boot-context.json is created only after schema comparison, migrations
+and integrity succeed. The old orchestration attempted old-boot after failed restore;
+the previous diagnostic fix now stops earlier and retains the original reason.
+Any independent private-context failure after a successful restore still blocks.
+
+Successful output includes isolated_restore, migration_000028_rehearsal,
+migration_000029_rehearsal and database_qualification PASS, while production_activation
+remains NOT_AUTHORIZED. Actual VPS results are mandatory before owner approval.
+The activation/forward-fix plan above still applies: qualify this snapshot/build now,
+then request final approval once, acquire the short live window, reject live drift,
+apply exactly two migrations and activate both apps with code-only rollback eligibility
+checks and readiness before reopening. This command performs none of those live changes.

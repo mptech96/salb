@@ -115,7 +115,9 @@ def restore_child(work):
         try:b.private_command(cmd,work/'restore-private.log',7200,b.clean_env(work))
         except CheckBlocked:
             if not (work/'history-result.json').is_file():raise
-        if s.get('prepared_update'):require_prepared_restore_pass(work)
+        if s.get('prepared_update'):
+            result.update(json.loads((work/'history-result.json').read_text()))
+            require_prepared_restore_pass(work)
         if s.get('commercial'):
             if s.get('prepared_update'):result['stage']='PREVIOUS_CODE_READ_COMPATIBILITY'
             for action in (('old-boot',) if s.get('prepared_update') else ('old-boot','financial-smoke')):
@@ -247,7 +249,7 @@ def main(argv):
     if mode in ['--verify-release-backup','--verify-reset-plan','--verify-commercial-backup','--verify-prepared-update'] and result.get('history_status')=='PASS':
         try:
             if result.get('host_production_identities_unchanged')is not True or result.get('owned_cgroup_removed')is not True:raise CheckBlocked('BACKUP_CLEANUP_NOT_PROVEN')
-            proof=original/('prepared-update-rehearsal.json' if mode=='--verify-prepared-update' else 'commercial-rehearsal.json' if mode=='--verify-commercial-backup' else ('reset-rehearsal.json' if mode=='--verify-reset-plan' else 'backup-verification.json'))
+            proof=original/('prepared-update-rehearsal-'+result['commercial_tool_commit']+'.json' if mode=='--verify-prepared-update' else 'commercial-rehearsal.json' if mode=='--verify-commercial-backup' else ('reset-rehearsal.json' if mode=='--verify-reset-plan' else 'backup-verification.json'))
             with open(proof,'x',encoding='utf-8')as f:os.chmod(proof,0o600);json.dump(result,f,indent=2);f.flush();os.fsync(f.fileno())
         except Exception:result.update(history_status='BLOCKED',reason='BACKUP_VERIFICATION_PUBLISH_FAILED')
     print(json.dumps(result,indent=2));return 0 if result.get('history_status')=='PASS' else 78

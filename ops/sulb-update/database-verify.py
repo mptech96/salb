@@ -49,13 +49,35 @@ def bind(work,tool):
 def verify_proof(proof,meta):
     for key in ('application_commit','prepared_receipt_sha256','preparation_tool_commit','verification_tool_commit','archive_sha256'):
         need(proof.get(key)==meta[key],'UPDATE_REHEARSAL_BINDING_MISMATCH')
+    comparison=proof.get('schema_comparison',{})
+    need(proof.get('source_schema_sha256')==meta['schema_sha256'] and comparison.get('match') is True and comparison.get('affected_tables')==0 and isinstance(comparison.get('source_canonical_sha256'),str) and re.fullmatch('[a-f0-9]{64}',comparison['source_canonical_sha256']) is not None and comparison['source_canonical_sha256']==comparison.get('restored_canonical_sha256'),'UPDATE_SCHEMA_COMPARISON_PROOF_REQUIRED')
     for key in ('owned_server_stopped','host_production_identities_unchanged','owned_cgroup_removed','old_columns_and_rows_preserved','exact_migration_scope'):
         need(proof.get(key) is True,'UPDATE_REHEARSAL_INCOMPLETE')
     need(proof.get('commercial_rehearsal')=='PASS' and proof.get('snapshot_restore_rehearsal')=='PASS' and proof.get('old_code_boot_after_schema')=='PASS' and proof.get('production_connected') is False and proof.get('foreign_key_orphans')==0 and proof.get('migrations')==PLAN['migrations'],'UPDATE_REHEARSAL_INCOMPLETE')
 
+CAPTURE_TOOL='c74fe60c29804173925ee05810395a427e1e49b2'
+CAPTURE_ARCHIVE='4da003bd9887d28844c2b34c19214fdb2146f64f429c5baea4c1fa932854376f'
+
+def existing_backup(work,binding):
+    reference=read(work/'database-backup-reference.json');backup=Path(reference['directory'])
+    need(re.fullmatch(r'/home/mgye-api-sulb/sulb-release-backup\.[a-f0-9]{16}',str(backup)) is not None,'UPDATE_BACKUP_PATH_REFUSED');private(backup,True)
+    meta=read(backup/'backup-metadata.json');manifest=read(backup/'manifest-private.json')
+    need(meta.get('format')=='SULB_UPDATE_DATABASE_BACKUP_V1' and meta.get('verification_tool_commit')==CAPTURE_TOOL,'UPDATE_CAPTURE_TOOL_BINDING_REQUIRED')
+    need(reference['prepared_receipt_sha256']==binding['prepared_receipt_sha256'],'UPDATE_EXISTING_BACKUP_RECEIPT_MISMATCH')
+    for key in ('application_commit','preparation_tool_commit','prepared_receipt_sha256','prepared_backend','vendor_tree_sha256','compiled_artifact_sha256','migrations'):
+        need(meta.get(key)==binding[key],'UPDATE_EXISTING_BACKUP_BUILD_MISMATCH')
+    need(meta['archive_sha256']==manifest['file_sha256']==CAPTURE_ARCHIVE==sha(private(backup/'snapshot.enc')),'UPDATE_EXISTING_ARCHIVE_MISMATCH')
+    need(meta['objects_sha256']==sha(private(backup/'schema-objects.enc')),'UPDATE_EXISTING_OBJECTS_MISMATCH')
+    need(meta['schema_sha256']==manifest['inventory_sha256'] and meta['consistent_snapshot'] is True,'UPDATE_EXISTING_SCHEMA_BINDING_MISMATCH')
+    review=read(work/'database-review-private.json');need(review['identity']['uuid']==meta['server_uuid'] and review['current']['schema_sha256']==meta['schema_sha256'],'UPDATE_EXISTING_SOURCE_BINDING_MISMATCH')
+    private(BASE/'sulb-history-keys'/(backup.name.removeprefix('sulb-release-backup.')+'.key'))
+    return backup,meta
+
 def main(args):
-    need(sys.platform=='linux' and os.geteuid()==0 and len(args)==2,'UPDATE_LINUX_ROOT_REQUIRED');os.umask(0o077)
+    need(sys.platform=='linux' and os.geteuid()==0 and len(args) in (2,3),'UPDATE_LINUX_ROOT_REQUIRED');os.umask(0o077)
     import resource;resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    resume=len(args)==3
+    need(not resume or args[2]=='--resume-existing','UPDATE_EXPLICIT_RESUME_REQUIRED')
     work=Path(args[0]);tool=args[1];need(re.fullmatch('[a-f0-9]{40}',tool) is not None,'UPDATE_TOOL_SHA_REQUIRED')
     need(subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==tool and not subprocess.check_output(['git','status','--porcelain'],text=True).strip(),'UPDATE_TOOL_OR_WORKTREE_CHANGED')
     binding=bind(work,tool);binding_file=work/('database-binding-'+tool+'.json')
@@ -69,29 +91,36 @@ def main(args):
     try:preflight.create()
     finally:preflight.cleanup()
     before=native.b.m.process_state();data,sockets,_=native.b.m.production_paths(before[0]);need(data=='/home/mysql','UPDATE_NATIVE_MAPPING_CHANGED');native.exact_socket_plan(before[1],data,sockets,uuid.uuid4().hex)
-    ref=work/'database-backup-reference.json'
-    if ref.exists():backup=Path(read(ref)['directory']);private(backup,True)
+    if resume:
+        backup,meta=existing_backup(work,binding)
     else:
-        backup=BASE/('sulb-release-backup.'+uuid.uuid4().hex[:16]);backup.mkdir(mode=0o700);save(ref,{'directory':str(backup),'prepared_receipt_sha256':binding['prepared_receipt_sha256']})
-    need(re.fullmatch(r'/home/mgye-api-sulb/sulb-release-backup\.[a-f0-9]{16}',str(backup)) is not None,'UPDATE_BACKUP_PATH_REFUSED')
-    proc=subprocess.Popen(['php8.5','-d','memory_limit=512M','-d','display_errors=0','-d','log_errors=0',str(ROOT/'ops/sulb-update/capture.php'),str(work),str(backup),tool],stdin=subprocess.DEVNULL)
-    from history_pressure import SourcePressureGuard,host_pressure
-    guard=SourcePressureGuard();start=time.monotonic()
-    try:
-        while proc.poll() is None:
-            time.sleep(1);guard.observe(host_pressure());need(time.monotonic()-start<4200,'UPDATE_CAPTURE_TIMEOUT')
-            need(__import__('shutil').disk_usage(backup).free>2147483648,'UPDATE_CAPTURE_DISK_PRESSURE')
-    except BaseException:
-        if proc.poll() is None:
-            proc.terminate()
-            try:proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=10)
-        raise
-    need(proc.returncode==0,'UPDATE_DATABASE_CAPTURE_BLOCKED')
-    meta=read(backup/'backup-metadata.json');proof_path=backup/'prepared-update-rehearsal.json'
+        ref=work/'database-backup-reference.json'
+        if ref.exists():backup=Path(read(ref)['directory']);private(backup,True)
+        else:
+            backup=BASE/('sulb-release-backup.'+uuid.uuid4().hex[:16]);backup.mkdir(mode=0o700);save(ref,{'directory':str(backup),'prepared_receipt_sha256':binding['prepared_receipt_sha256']})
+        need(re.fullmatch(r'/home/mgye-api-sulb/sulb-release-backup\.[a-f0-9]{16}',str(backup)) is not None,'UPDATE_BACKUP_PATH_REFUSED')
+        proc=subprocess.Popen(['php8.5','-d','memory_limit=512M','-d','display_errors=0','-d','log_errors=0',str(ROOT/'ops/sulb-update/capture.php'),str(work),str(backup),tool],stdin=subprocess.DEVNULL)
+        from history_pressure import SourcePressureGuard,host_pressure
+        guard=SourcePressureGuard();start=time.monotonic()
+        try:
+            while proc.poll() is None:
+                time.sleep(1);guard.observe(host_pressure());need(time.monotonic()-start<4200,'UPDATE_CAPTURE_TIMEOUT')
+                need(__import__('shutil').disk_usage(backup).free>2147483648,'UPDATE_CAPTURE_DISK_PRESSURE')
+        except BaseException:
+            if proc.poll() is None:
+                proc.terminate()
+                try:proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=10)
+            raise
+        need(proc.returncode==0,'UPDATE_DATABASE_CAPTURE_BLOCKED')
+        meta=read(backup/'backup-metadata.json')
+    proof_path=backup/('prepared-update-rehearsal-'+tool+'.json')
     if not proof_path.exists():need(native.main(['--verify-prepared-update',str(backup)])==0,'UPDATE_ISOLATED_REHEARSAL_BLOCKED')
-    verify_proof(read(proof_path),meta);need(bind(work,tool)==binding,'UPDATE_PREPARED_BUILD_DRIFT')
-    result={'database_qualification':'PASS','application_commit':APP,'verification_tool_commit':tool,'backup_capture':'PASS','isolated_restore':'PASS','migrations_000028_000029':'PASS_ON_CLONE_ONLY','historical_rows_preserved':True,'foreign_key_orphans':0,'code_rollback_compatibility':'PASS_BEFORE_NEW_FEATURE_WRITES','prepared_directory':str(work),'backup_directory':str(backup),'rehearsal_sha256':sha(proof_path),'production_activation':'NOT_AUTHORIZED','activation_ready':False,'pending':['FINAL_OWNER_APPROVAL','LIVE_WINDOW_WRITE_FENCE_AND_SOURCE_DRIFT_CHECK'],'migrations_executed_on_production':0,'maintenance_changed':False,'services_changed':False}
+    expected=meta|{'verification_tool_commit':tool}
+    verify_proof(read(proof_path),expected);
+    if resume:need(read(proof_path).get('capture_tool_commit')==CAPTURE_TOOL,'UPDATE_CAPTURE_PROOF_BINDING_MISMATCH')
+    need(bind(work,tool)==binding,'UPDATE_PREPARED_BUILD_DRIFT')
+    result={'database_qualification':'PASS','application_commit':APP,'verification_tool_commit':tool,'backup_capture':'PASS','backup_reused_without_capture':resume,'isolated_restore':'PASS','migrations_000028_000029':'PASS_ON_CLONE_ONLY','migration_000028_rehearsal':'PASS','migration_000029_rehearsal':'PASS','historical_rows_preserved':True,'foreign_key_orphans':0,'code_rollback_compatibility':'PASS_BEFORE_NEW_FEATURE_WRITES','prepared_directory':str(work),'backup_directory':str(backup),'rehearsal_sha256':sha(proof_path),'production_activation':'NOT_AUTHORIZED','activation_ready':False,'pending':['FINAL_OWNER_APPROVAL','LIVE_WINDOW_WRITE_FENCE_AND_SOURCE_DRIFT_CHECK'],'migrations_executed_on_production':0,'maintenance_changed':False,'services_changed':False}
     target=work/('database-qualification-'+tool+'.json')
     if not target.exists():save(target,result)
     print(json.dumps(result))
