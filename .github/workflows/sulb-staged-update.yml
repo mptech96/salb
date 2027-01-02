@@ -5,6 +5,8 @@ on:
     paths:
       - 'ops/sulb-update/**'
       - '.github/workflows/sulb-staged-update.yml'
+      - 'ops/sulb-rc/history-stage.py'
+      - 'ops/sulb-rc/rehearse-native-schema.py'
 permissions:
   contents: read
 jobs:
@@ -25,3 +27,8 @@ jobs:
           python3 ops/sulb-update/test_prepare.py
           php -l ops/sulb-update/inspect.php
           php ops/sulb-update/test-inspect.php
+          bash -n ops/sulb-update/verify-database.sh
+          sudo python3 ops/sulb-update/test_database_verify.py
+          php -l ops/sulb-update/capture.php
+          php -l ops/sulb-update/restore.php
+          php -l ops/sulb-update/clone-check.php

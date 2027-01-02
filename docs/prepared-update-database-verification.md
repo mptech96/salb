@@ -1,0 +1,66 @@
+# Verify the existing prepared update database (no activation)
+
+Application: `bbfdacb4a1bdf2d81daa3d50bcdd23235781ec36`.
+Prepared directory: `/home/sulb-release-staging/update-c2dfd9e4c50af86a`.
+Preparation tool: `b51d2901893d6c5525b86d35398607484c89e196`.
+
+Run `bash ops/sulb-update/verify-database.sh PREPARED_DIRECTORY EXACT_TOOL_SHA`
+from a clean, exact official GitHub checkout at `/home/sulb-release` as root.
+This entry cannot activate applications or migrate production. It never invokes
+`ops/sulb-commercial --qualify`, Composer, npm, asset archives, maintenance, fences
+or service commands. Existing reviewed crypto/native isolation/schema libraries
+are reused; their older commercial pipeline is not run.
+
+1. Verify the saved receipt, exact two migration hashes, Backend scope, Next build,
+   lockfiles, current environment hashes and unchanged old live Backend scope.
+   Recompute the protected staged vendor tree and installed lock versions. The
+   original b51 receipt vendor hash was accidentally the last previous-file hash;
+   retain that original receipt and bind the actual tree separately. Future prepare
+   receipts use the corrected variable. Do not rebuild this prepared release.
+2. Check native Percona identity, the previously reviewed mount/socket mapping,
+   available memory and owned cgroup enforcement before snapshot capture.
+3. Persist one private backup reference in the existing prepared directory.
+   Capture all InnoDB tables in a consistent read-only encrypted stream with bounded
+   page/rate/query/wall-time, host pressure and disk reserve guards. Preserve trigger
+   DDL encrypted separately. Reject routines/events/unreviewed table types. Keys
+   remain private outside applications and separate from the snapshot. Authenticate
+   every archive before restoring. Never expose data, credentials or key material.
+4. Restore into a new owned Percona instance in private mount/network/PID namespaces
+   with resource limits, masked production sockets/data/app directories, and no
+   production connection. Apply exactly 000028/000029 to the clone, preserve old
+   column row digests, exact additive schema/FKs/indexes, zero FK orphans and balanced
+   journals. Boot old code in a fresh process against the resulting clone, read-only
+   and before any new feature meanings. This is compatibility testing, not a replay
+   of completed historical financial/Backfill/LOT=GL suites.
+5. Stop only the owned test server, remove only its owned cgroup, prove host identities
+   unchanged, and publish private proof bound to application/preparation/verification
+   commits, prepared receipt, compiled artifact, migrations and snapshot hashes.
+
+A repeat command authenticates and reuses this same completed backup and proof.
+A partial snapshot is preserved and blocks automatic recapture. New code/tool or
+build drift blocks; no timestamps, original receipts or old backups are overwritten.
+The backup directory is `sulb-release-backup.<nonce>` outside application roots.
+No application attachments or settings are altered or copied by this DB-only step.
+
+## Activation plan, pending separate owner approval
+
+Keep production running during this rehearsal. PASS qualifies this captured snapshot
+and existing build for review; it is never production GO. Live data may change after
+capture. Within the subsequently approved short window: drain writers/workers and
+sessions; preserve current environment/storage/attachments; verify source identity,
+schema, original rows against this snapshot, exact migrations not yet applied and
+all artifact bindings **before DDL**. If rows drift, stop for an explicitly reviewed
+current-backup decision rather than silently reusing stale data or taking multiple
+snapshots now. Execute just the two pinned migration files once, then switch both
+prepared applications while retaining old code. Check API/Frontend HTTP, deployed
+code/OPcache, integrity and compatibility before approved fence/maintenance release.
+No shared FPM/MySQL/Cron restart. Never restore an older database automatically.
+
+Before DDL, failure leaves the old applications live. After additive DDL, code-only
+rollback is allowed only if the tested old baseline still matches and no new feature
+meanings have been written (commercialNoNewMeanings plus integrity). Preserve the
+new schema; do not call down/reset/rollback. Otherwise retain isolation and forward
+fix. A partial DDL state is fail-closed and never replayed automatically.
+
+Native restore PASS must come from VPS execution. Local tests/CI are not evidence
+of restoring the user's actual snapshot. No final production activation is included.

@@ -66,7 +66,7 @@ def main(args):
         work,live=map(Path,args[1:]);user=pwd.getpwnam('mgye-api-sulb');verify_backend(work/'backend')
         need(sha(live/'composer.lock')==PLAN['composer_lock_sha256'],'PRODUCTION_VENDOR_LOCK_MISMATCH')
         spec=importlib.util.spec_from_file_location('copy_vendor',ROOT/'ops/sulb-commercial/vendor_copy.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        digest=module.copy_locked_vendor(live/'vendor',work/'backend/vendor',live/'composer.lock',PLAN['composer_lock_sha256'],user.pw_uid)
+        vendor_digest=module.copy_locked_vendor(live/'vendor',work/'backend/vendor',live/'composer.lock',PLAN['composer_lock_sha256'],user.pw_uid)
         baseline={}
         for row in PLAN['backend_files']:
             source=live/row['path'];target=work/'previous-backend'/row['path']
@@ -79,7 +79,7 @@ def main(args):
             digest=env_copy(source,target,user.pw_uid,user.pw_gid,(0,0))
             need(digest in (row['previous_sha256'],row['sha256']),'PRODUCTION_BACKEND_CODE_DRIFT');baseline[row['path']]=digest
         envsha=env_copy(live/'.env',work/'backend/.env',user.pw_uid,user.pw_gid,(0,0))
-        print(json.dumps({'dependencies':'REUSED_LOCKED_COPY','vendor_sha256':digest,'env_sha256':envsha,'composer_executed':False,'production_files_changed':False,'previous_backend':str(work/'previous-backend'),'previous_hashes':baseline}))
+        print(json.dumps({'dependencies':'REUSED_LOCKED_COPY','vendor_sha256':vendor_digest,'env_sha256':envsha,'composer_executed':False,'production_files_changed':False,'previous_backend':str(work/'previous-backend'),'previous_hashes':baseline}))
     elif mode=='frontend-env':
         import pwd
         live,target=map(Path,args[1:]);user=pwd.getpwnam('mgye-sulb');hashes={}
