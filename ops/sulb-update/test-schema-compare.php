@@ -15,4 +15,18 @@ $b=$a;$b['qa']['columns']=array_reverse($columns);check(!updateSchemaComparison(
 $b=$a;$b['qa']['columns'][0]['EXTRA']='';check(!updateSchemaComparison($a,$b)['match']);
 check(!str_contains(json_encode($r),'keep  two spaces'));check(!str_contains(json_encode($r),'parent'));
 $b=$a;$a['qa']['ddl']=str_replace("'keep  two spaces'","'keep\r\ntwo spaces'",$ddl);$b['qa']['ddl']=str_replace("'keep  two spaces'","'keep\ntwo spaces'",$ddl);check(!updateSchemaComparison($a,$b)['match']);
+$mapping=['utf8mb4_general_ci'=>'utf8mb4','utf8mb4_bin'=>'utf8mb4','latin1_swedish_ci'=>'latin1'];
+$before=['qa'=>['ddl'=>"CREATE TABLE `qa` (`name` varchar(100) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'safe') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",'columns'=>[]]];
+$after=$before;$after['qa']['ddl']=str_replace('COLLATE utf8mb4_general_ci','CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci',$before['qa']['ddl']);
+check(!updateSchemaComparison($before,$after)['match']);$r=updateSchemaComparison($before,$after,$mapping);check($r['match']);check($r['column_diagnostics']['charset_representation_only_columns']===1);
+check(array_keys($r['column_diagnostics']['properties'])===['REDUNDANT_CHARACTER_SET_DECLARATION']);
+check(updateSchemaComparison($after,$before,$mapping)['match']);
+foreach(['CHARACTER SET utf8mb4'=>'CHARACTER SET latin1','varchar(100)'=>'varchar(101)','utf8mb4_general_ci'=>'utf8mb4_bin','NOT NULL'=>'NULL',"DEFAULT 'safe'"=>"DEFAULT 'changed'"] as $old=>$new){$bad=$after;$bad['qa']['ddl']=str_replace($old,$new,$after['qa']['ddl']);check(!updateSchemaComparison($before,$bad,$mapping)['match']);}
+check(!updateSchemaComparison($before,$after,['utf8mb4_general_ci'=>'latin1'])['match']);
+$bad=$after;$bad['qa']['ddl']=str_replace('varchar(100)','decimal(12,3)',$after['qa']['ddl']);$r=updateSchemaComparison($before,$bad,$mapping);check(isset($r['column_diagnostics']['properties']['TYPE_LENGTH_PRECISION']));
+check(!str_contains(json_encode($r),"'safe'"));check(!str_contains(json_encode($r),'`name`'));
+$numeric=['qa'=>['ddl'=>'CREATE TABLE `qa` (`amount` decimal(12,3) NOT NULL) ENGINE=InnoDB','columns'=>[]]];$bad=$numeric;$bad['qa']['ddl']=str_replace('decimal(12,3)','decimal(12,4)',$numeric['qa']['ddl']);check(!updateSchemaComparison($numeric,$bad,$mapping)['match']);
+$generated=['qa'=>['ddl'=>"CREATE TABLE `qa` (`name` varchar(100) COLLATE utf8mb4_general_ci GENERATED ALWAYS AS (concat('x','y')) STORED) ENGINE=InnoDB",'columns'=>[]]];
+$bad=$generated;$bad['qa']['ddl']=str_replace("concat('x','y')","concat('x','z')",$generated['qa']['ddl']);check(!updateSchemaComparison($generated,$bad,$mapping)['match']);
+$bad=$generated;$bad['qa']['ddl']=str_replace('STORED','VIRTUAL',$generated['qa']['ddl']);check(!updateSchemaComparison($generated,$bad,$mapping)['match']);
 echo json_encode(['schema_comparison_tests'=>'PASS','assertions'=>$n,'database_connections'=>0]).PHP_EOL;

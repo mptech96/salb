@@ -10,6 +10,30 @@ final class PreparedUpdateDatabaseTest extends TestCase
         parent::setUp();require_once __DIR__.'/../../Support/SyntheticShipmentCommercialFixture.php';SyntheticShipmentCommercialFixture::install();require_once base_path('../ops/sulb-commercial/schema-contract.php');
     }
     protected function tearDown():void {DB::disconnect();parent::tearDown();}
+    public function test_actual_mysql_ddl_replay_preserves_column_definitions():void
+    {
+        require_once base_path('../ops/sulb-update/schema-compare.php');
+        $db=DB::connection()->getPdo();$db->setAttribute(\PDO::ATTR_STRINGIFY_FETCHES,true);
+        $source=\historyInventory($db);$name='sulb_ship_test_'.bin2hex(random_bytes(8));
+        $db->exec('CREATE DATABASE '.\historyId($name).' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+        try {
+            $clone=new \PDO('mysql:host=127.0.0.1;port=3339;dbname='.$name,'root','',[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_STRINGIFY_FETCHES=>true]);
+            $clone->exec("SET SESSION sql_mode=CONCAT(@@sql_mode,',NO_AUTO_VALUE_ON_ZERO')");$clone->exec('SET FOREIGN_KEY_CHECKS=0');
+            foreach($source as $table)$clone->exec($table['ddl']);
+            $clone->exec('SET FOREIGN_KEY_CHECKS=1');
+            $restored=\historyInventory($clone);
+            $raw=\updateSchemaComparison($source,$restored);
+            self::assertFalse($raw['match']);self::assertGreaterThan(0,$raw['differences']['column_definitions']);
+            $comparison=\updateSchemaComparison($source,$restored,\updateCollationCharsets($clone));
+            self::assertTrue($comparison['match'],json_encode($comparison));
+            self::assertSame(0,$comparison['affected_tables']);self::assertGreaterThan(0,$comparison['column_diagnostics']['charset_representation_only_columns']);
+            self::assertSame(['REDUNDANT_CHARACTER_SET_DECLARATION'],array_keys($comparison['column_diagnostics']['properties']));
+            $clone->exec('ALTER TABLE accounting_settings MODIFY setting_key varchar(101) COLLATE utf8mb4_general_ci NOT NULL');
+            $changed=\updateSchemaComparison($source,\historyInventory($clone),\updateCollationCharsets($clone));
+            self::assertFalse($changed['match']);self::assertSame(1,$changed['affected_tables']);
+
+        } finally {$db->exec('DROP DATABASE '.\historyId($name));}
+    }
     public function test_schema_comparison_accepts_representation_only_and_rejects_real_new_schema():void
     {
         require_once base_path('../ops/sulb-update/schema-compare.php');

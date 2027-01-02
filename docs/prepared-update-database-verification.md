@@ -128,3 +128,30 @@ The activation/forward-fix plan above still applies: qualify this snapshot/build
 then request final approval once, acquire the short live window, reject live drift,
 apply exactly two migrations and activate both apps with code-only rollback eligibility
 checks and readiness before reopening. This command performs none of those live changes.
+
+## Column-only mismatch reproduced and fixed
+
+The actual MySQL 8.4 DDL replay regression reproduced the reported pattern locally:
+110 source/restored tables, 99 column-definition mismatches and zero index/FK/check/
+option/column-metadata differences. Source example (synthetic fixture only):
+`varchar(100) COLLATE utf8mb4_general_ci NOT NULL` becomes
+`varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL` after CREATE.
+MySQL makes the implied character-set declaration explicit. The old comparator
+incorrectly treated these token lists as different definitions.
+
+The fix adds the implied CHARACTER SET token only when an explicit column COLLATE
+is present and its exact character set is confirmed from the owned server's
+information_schema.COLLATIONS. It does not guess a charset prefix, strip COLLATE,
+remove explicit CHARSET, or normalize type/length/precision/null/default/generated
+properties. An explicit conflicting charset, changed collation, unknown mapping or
+any other definition difference still blocks. No archive hash/DDL/data is edited.
+
+Column diagnostics report property names, affected-column counts and at most five
+opaque column references plus definition hashes. No identifiers, row data, default
+values, comments, credentials or raw DDL are exported. TYPE_LENGTH_PRECISION,
+CHARACTER_SET, COLLATION, NULLABILITY, DEFAULT, GENERATED and other attributes are
+classified independently when mismatches remain. The MySQL regression first proves
+the old mismatch, then requires full schema match with this narrow normalization,
+and finally alters one synthetic varchar length and requires rejection. This is not
+an assertion that the VPS test passed: the unchanged --resume-existing command must
+prove its schema/rows and two migrations against the existing authenticated snapshot.

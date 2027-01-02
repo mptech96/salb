@@ -51,7 +51,7 @@ try {
     commercialBefore($before);
     $rows = commercialRowProof($db, $before);
     $restoredInventory = historyInventory($db);
-    $schemaComparison = updateSchemaComparison($sourceInventory, $restoredInventory);
+    $schemaComparison = updateSchemaComparison($sourceInventory, $restoredInventory, updateCollationCharsets($db));
     $schemaComparison['original_inventory_hash_matches'] = hash_equals($manifest['inventory_sha256'], historyInventoryHash($restoredInventory));
     historyPrivateJson($work.'/schema-comparison.json', $schemaComparison);
     $result['schema_comparison'] = $schemaComparison;
